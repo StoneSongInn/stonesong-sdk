@@ -1,0 +1,27 @@
+{
+  "name": "tabletopsdk",
+  "version": "0.1.0",
+  "description": "Computational tools for tabletop role-playing games.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src/"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ashahide/tabletopsdk.git",
+    "directory": "js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

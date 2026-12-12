@@ -1,0 +1,82 @@
+# Architecture
+
+tabletopsdk is a set of matching libraries in Python, Go, and JavaScript. They
+are built bottom-up: a generic dice engine at the base, with game-specific
+behavior added in higher layers and, wherever possible, in data.
+
+## Layers
+
+Each layer depends only on the layers below it. Layers L0 to L3 contain nothing
+specific to any game.
+
+| Layer | Package    | Responsibility                                                         |
+|-------|------------|------------------------------------------------------------------------|
+| L0    | `rng`      | `RandomSource` interface; a seedable deterministic generator and a system (cryptographic) generator |
+| L1    | `dice`     | Parse dice notation into an expression tree; evaluate it into a `RollResult` that records every die |
+| L2    | `engine`   | `Check`, `Modifier`, `Stat`, `Resource`, `Effect`, and the resolution `Pipeline` |
+| L3    | `units`    | `Unit`, the base for creatures, characters, monsters, and other game entities |
+| L4    | `rulesets` | `Ruleset` interface, registry, and configuration loading; the `core` and `dnd5e` rulesets |
+| L5    | overlays   | Optional or homebrew rules stacked on a base ruleset                   |
+
+### Resolution pipeline
+
+Every resolution (a check, an attack, a saving throw) passes through named
+stages:
+
+```
+build -> modify -> roll -> evaluate -> finalize
+```
+
+Rulesets and overlays attach hooks to these stages. For example, D&D 5e adds
+advantage in `modify` and critical hits in `evaluate`. This is how game rules
+are added without changing the core.
+
+### Selecting a ruleset
+
+Rulesets are passed explicitly where possible (for example, `Ruleset.load("dnd5e")`).
+For convenience, a default can come from the `TABLETOPSDK_RULESET` environment
+variable or a `tabletopsdk.json` configuration file. Overlays stack on a base:
+
+```json
+{ "ruleset": "dnd5e", "overlays": ["flanking"] }
+```
+
+## Cross-language contracts
+
+The [`spec/`](../spec/) directory defines every shared behavior once:
+
+- **Grammar** for dice notation and rule formulas.
+- **JSON Schemas** for serialized types. The canonical JSON form of a type is
+  identical in every language, so data written by one implementation can be
+  read by the others.
+- **Conformance vectors**: JSON files with inputs and expected outputs. Each
+  language's test suite runs all of them.
+- **The RNG algorithm.** The built-in random generators of the three languages
+  all differ, so the deterministic generator and its range reduction are
+  specified exactly. The same seed produces the same rolls everywhere.
+
+## Object model
+
+The libraries are object-oriented in a way that suits each language:
+
+| Concept        | Python               | Go                          | JavaScript             |
+|----------------|----------------------|-----------------------------|------------------------|
+| Interface      | `abc.ABC`, `Protocol`| `interface`                 | Base class with JSDoc  |
+| Value type     | frozen `dataclass`   | `struct`                    | `class` (frozen)       |
+| Specialization | Subclass             | Struct embedding            | Subclass               |
+
+Go has no inheritance, so specialization favors composition (components and
+modifiers attached to a unit) over deep class hierarchies in every language.
+Names match across languages, adjusted only for each language's casing rules.
+
+## JavaScript portability
+
+Core modules use only language built-ins (`Math`, `JSON`, classes, and
+`crypto.getRandomValues`), so the same files run in browsers and in Node. Code
+that needs a host environment lives in separate modules. For example,
+`js/src/html/` renders HTML strings (escaped) or DOM elements. `make check`
+enforces this boundary.
+
+## Decision records
+
+Significant decisions are recorded in [`docs/adr/`](adr/).

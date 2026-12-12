@@ -1,0 +1,24 @@
+# Project metadata for the Python implementation of tabletopsdk.
+#
+# There is intentionally no [build-system] table yet: building a distribution
+# would download a build backend from PyPI, which ADR-0002 forbids during
+# development. Until packaging is introduced, use the package directly from
+# `src/` (for example, `PYTHONPATH=python/src`).
+
+[project]
+name = "tabletopsdk"
+version = "0.1.0"
+description = "Computational tools for tabletop role-playing games."
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+authors = [{ name = "Andy Shahidehpour" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment :: Role-Playing",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ashahide/tabletopsdk"
