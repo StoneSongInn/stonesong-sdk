@@ -1,0 +1,10 @@
+# Only GitHub Actions are tracked: the project has no package dependencies.
+# Dependabot proposes SHA-pinned updates, which are reviewed like any change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci

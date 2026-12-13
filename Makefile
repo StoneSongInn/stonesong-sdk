@@ -1,0 +1,53 @@
+# Development tasks for tabletopsdk. Uses only Python, Go, and Node built-ins.
+
+PYTHON ?= python3
+GO     ?= go
+NODE   ?= node
+
+export GOTOOLCHAIN := local
+export PYTHONDONTWRITEBYTECODE := 1
+
+.PHONY: all test test-py test-go test-js lint lint-py lint-go lint-js fmt check wiki-diff wiki-publish adr
+
+all: check lint test
+
+test: test-py test-go test-js
+
+test-py:
+	cd python && PYTHONPATH=src $(PYTHON) -m unittest discover -s tests -t . -v
+
+test-go:
+	cd go && $(GO) test ./...
+
+test-js:
+	cd js && $(NODE) --test
+
+lint: lint-py lint-go lint-js
+
+lint-py:
+	$(PYTHON) -m compileall -q python tools
+
+lint-go:
+	cd go && $(GO) vet ./...
+	@unformatted="$$(cd go && gofmt -l .)"; \
+	if [ -n "$$unformatted" ]; then echo "gofmt needed:"; echo "$$unformatted"; exit 1; fi
+
+lint-js:
+	@find js -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 $(NODE) --check
+
+fmt:
+	cd go && gofmt -w .
+
+check:
+	$(PYTHON) tools/check_policy.py
+
+wiki-diff:
+	$(PYTHON) tools/sync_wiki.py
+
+wiki-publish:
+	$(PYTHON) tools/sync_wiki.py --push
+
+# Usage: make adr TITLE="Use a pipeline for check resolution"
+adr:
+	@test -n "$(TITLE)" || { echo 'usage: make adr TITLE="..."'; exit 2; }
+	$(PYTHON) tools/new_adr.py "$(TITLE)"

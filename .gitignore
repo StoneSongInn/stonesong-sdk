@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+
+# Go
+*.test
+*.out
+/go/bin/
+
+# JavaScript
+node_modules/
+*.tgz
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Local tool state
+.claude/settings.local.json
