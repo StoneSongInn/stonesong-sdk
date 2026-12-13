@@ -7,6 +7,7 @@ import unittest
 
 import tabletopsdk.rulesets
 import tabletopsdk.rulesets.documents
+import tabletopsdk.rulesets.srd52
 from tabletopsdk.engine import Resolution, Stage
 from tabletopsdk.units import IntakeStage, Pipelines
 from tabletopsdk.errors import ErrorCode, SpecError
@@ -15,7 +16,7 @@ from tabletopsdk.rulesets import Config, Registry, RulesetDefinition, default_re
 
 
 def load_tests(loader, tests, ignore):  # noqa: ANN001, ANN201 - unittest protocol
-    for module in (tabletopsdk.rulesets, tabletopsdk.rulesets.documents):
+    for module in (tabletopsdk.rulesets, tabletopsdk.rulesets.documents, tabletopsdk.rulesets.srd52):
         tests.addTests(doctest.DocTestSuite(module))
     return tests
 
@@ -89,7 +90,7 @@ class Composition(unittest.TestCase):
             RulesetDefinition(doc("x"), install="no")  # type: ignore[arg-type]
 
     def test_default_registry_holds_bundled_rulesets(self) -> None:
-        self.assertEqual(default_registry().ids(), ["core"])
+        self.assertEqual(default_registry().ids(), ["core", "srd52"])
 
     def test_default_registries_are_independent(self) -> None:
         default_registry().register(doc("extra"))

@@ -80,4 +80,5 @@ export {
   isRulesetId,
   load,
   resolveConfig,
+  srd52,
 } from "./rulesets/index.js";

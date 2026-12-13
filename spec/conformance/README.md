@@ -24,6 +24,7 @@ directory and run every case.
 | `rulesets/compose.json` | `documents`, `base`, `overlays` → `components`, normalized `template`, and `units`; or `error` |
 | `rulesets/config.json` | optional `explicit`, `environment`, `file` → effective configuration; or `error` |
 | `rulesets/bundled.json` | `base`, `overlays` (from the default registry), `unit` → `components`, `template`, `resolution` |
+| `rulesets/srd52/*.json` | The fifth edition ruleset composed from the default registry; see `spec/srd52.md` for each file. Results listing `variables` compare only the listed stats |
 
 ## Rules for test suites
 

@@ -1,0 +1,850 @@
+{
+  "description": "Compose srd52 from the default registry and create a unit from the data. Results give the resolved values of the listed stats (other stats are not compared). The composed template is given for reference. See spec/srd52.md.",
+  "template": {
+    "stats": {
+      "ability.cha": {
+        "base": 10,
+        "tags": [
+          "ability"
+        ]
+      },
+      "ability.cha_mod": {
+        "formula": "(ability.cha - 10) / 2"
+      },
+      "ability.con": {
+        "base": 10,
+        "tags": [
+          "ability"
+        ]
+      },
+      "ability.con_mod": {
+        "formula": "(ability.con - 10) / 2"
+      },
+      "ability.dex": {
+        "base": 10,
+        "tags": [
+          "ability"
+        ]
+      },
+      "ability.dex_mod": {
+        "formula": "(ability.dex - 10) / 2"
+      },
+      "ability.int": {
+        "base": 10,
+        "tags": [
+          "ability"
+        ]
+      },
+      "ability.int_mod": {
+        "formula": "(ability.int - 10) / 2"
+      },
+      "ability.str": {
+        "base": 10,
+        "tags": [
+          "ability"
+        ]
+      },
+      "ability.str_mod": {
+        "formula": "(ability.str - 10) / 2"
+      },
+      "ability.wis": {
+        "base": 10,
+        "tags": [
+          "ability"
+        ]
+      },
+      "ability.wis_mod": {
+        "formula": "(ability.wis - 10) / 2"
+      },
+      "armor_class": {
+        "formula": "10 + ability.dex_mod"
+      },
+      "hit_point_maximum": {
+        "base": 1
+      },
+      "initiative": {
+        "formula": "ability.dex_mod"
+      },
+      "level": {
+        "base": 1
+      },
+      "proficiency.save.cha": {
+        "base": 0
+      },
+      "proficiency.save.con": {
+        "base": 0
+      },
+      "proficiency.save.dex": {
+        "base": 0
+      },
+      "proficiency.save.int": {
+        "base": 0
+      },
+      "proficiency.save.str": {
+        "base": 0
+      },
+      "proficiency.save.wis": {
+        "base": 0
+      },
+      "proficiency.skill.acrobatics": {
+        "base": 0
+      },
+      "proficiency.skill.animal_handling": {
+        "base": 0
+      },
+      "proficiency.skill.arcana": {
+        "base": 0
+      },
+      "proficiency.skill.athletics": {
+        "base": 0
+      },
+      "proficiency.skill.deception": {
+        "base": 0
+      },
+      "proficiency.skill.history": {
+        "base": 0
+      },
+      "proficiency.skill.insight": {
+        "base": 0
+      },
+      "proficiency.skill.intimidation": {
+        "base": 0
+      },
+      "proficiency.skill.investigation": {
+        "base": 0
+      },
+      "proficiency.skill.medicine": {
+        "base": 0
+      },
+      "proficiency.skill.nature": {
+        "base": 0
+      },
+      "proficiency.skill.perception": {
+        "base": 0
+      },
+      "proficiency.skill.performance": {
+        "base": 0
+      },
+      "proficiency.skill.persuasion": {
+        "base": 0
+      },
+      "proficiency.skill.religion": {
+        "base": 0
+      },
+      "proficiency.skill.sleight_of_hand": {
+        "base": 0
+      },
+      "proficiency.skill.stealth": {
+        "base": 0
+      },
+      "proficiency.skill.survival": {
+        "base": 0
+      },
+      "proficiency_bonus": {
+        "formula": "2 + (level - 1) / 4"
+      },
+      "save.cha": {
+        "formula": "ability.cha_mod + proficiency_bonus * proficiency.save.cha"
+      },
+      "save.con": {
+        "formula": "ability.con_mod + proficiency_bonus * proficiency.save.con"
+      },
+      "save.dex": {
+        "formula": "ability.dex_mod + proficiency_bonus * proficiency.save.dex"
+      },
+      "save.int": {
+        "formula": "ability.int_mod + proficiency_bonus * proficiency.save.int"
+      },
+      "save.str": {
+        "formula": "ability.str_mod + proficiency_bonus * proficiency.save.str"
+      },
+      "save.wis": {
+        "formula": "ability.wis_mod + proficiency_bonus * proficiency.save.wis"
+      },
+      "skill.acrobatics": {
+        "formula": "ability.dex_mod + proficiency_bonus * proficiency.skill.acrobatics"
+      },
+      "skill.animal_handling": {
+        "formula": "ability.wis_mod + proficiency_bonus * proficiency.skill.animal_handling"
+      },
+      "skill.arcana": {
+        "formula": "ability.int_mod + proficiency_bonus * proficiency.skill.arcana"
+      },
+      "skill.athletics": {
+        "formula": "ability.str_mod + proficiency_bonus * proficiency.skill.athletics"
+      },
+      "skill.deception": {
+        "formula": "ability.cha_mod + proficiency_bonus * proficiency.skill.deception"
+      },
+      "skill.history": {
+        "formula": "ability.int_mod + proficiency_bonus * proficiency.skill.history"
+      },
+      "skill.insight": {
+        "formula": "ability.wis_mod + proficiency_bonus * proficiency.skill.insight"
+      },
+      "skill.intimidation": {
+        "formula": "ability.cha_mod + proficiency_bonus * proficiency.skill.intimidation"
+      },
+      "skill.investigation": {
+        "formula": "ability.int_mod + proficiency_bonus * proficiency.skill.investigation"
+      },
+      "skill.medicine": {
+        "formula": "ability.wis_mod + proficiency_bonus * proficiency.skill.medicine"
+      },
+      "skill.nature": {
+        "formula": "ability.int_mod + proficiency_bonus * proficiency.skill.nature"
+      },
+      "skill.perception": {
+        "formula": "ability.wis_mod + proficiency_bonus * proficiency.skill.perception"
+      },
+      "skill.performance": {
+        "formula": "ability.cha_mod + proficiency_bonus * proficiency.skill.performance"
+      },
+      "skill.persuasion": {
+        "formula": "ability.cha_mod + proficiency_bonus * proficiency.skill.persuasion"
+      },
+      "skill.religion": {
+        "formula": "ability.int_mod + proficiency_bonus * proficiency.skill.religion"
+      },
+      "skill.sleight_of_hand": {
+        "formula": "ability.dex_mod + proficiency_bonus * proficiency.skill.sleight_of_hand"
+      },
+      "skill.stealth": {
+        "formula": "ability.dex_mod + proficiency_bonus * proficiency.skill.stealth"
+      },
+      "skill.survival": {
+        "formula": "ability.wis_mod + proficiency_bonus * proficiency.skill.survival"
+      }
+    },
+    "resources": {
+      "hit_points": {
+        "maximum": "hit_point_maximum",
+        "minimum": "0"
+      },
+      "temporary_hit_points": {
+        "maximum": "9007199254740991",
+        "minimum": "0",
+        "initial": "0"
+      }
+    },
+    "checks": {
+      "check.cha": {
+        "roll": "1d20 + ability.cha_mod",
+        "tags": [
+          "ability_check",
+          "charisma"
+        ],
+        "comparator": "at_least"
+      },
+      "check.con": {
+        "roll": "1d20 + ability.con_mod",
+        "tags": [
+          "ability_check",
+          "constitution"
+        ],
+        "comparator": "at_least"
+      },
+      "check.dex": {
+        "roll": "1d20 + ability.dex_mod",
+        "tags": [
+          "ability_check",
+          "dexterity"
+        ],
+        "comparator": "at_least"
+      },
+      "check.initiative": {
+        "roll": "1d20 + initiative",
+        "tags": [
+          "ability_check",
+          "dexterity",
+          "initiative"
+        ],
+        "comparator": "at_least"
+      },
+      "check.int": {
+        "roll": "1d20 + ability.int_mod",
+        "tags": [
+          "ability_check",
+          "intelligence"
+        ],
+        "comparator": "at_least"
+      },
+      "check.save.cha": {
+        "roll": "1d20 + save.cha",
+        "tags": [
+          "charisma",
+          "saving_throw"
+        ],
+        "comparator": "at_least"
+      },
+      "check.save.con": {
+        "roll": "1d20 + save.con",
+        "tags": [
+          "constitution",
+          "saving_throw"
+        ],
+        "comparator": "at_least"
+      },
+      "check.save.dex": {
+        "roll": "1d20 + save.dex",
+        "tags": [
+          "dexterity",
+          "saving_throw"
+        ],
+        "comparator": "at_least"
+      },
+      "check.save.int": {
+        "roll": "1d20 + save.int",
+        "tags": [
+          "intelligence",
+          "saving_throw"
+        ],
+        "comparator": "at_least"
+      },
+      "check.save.str": {
+        "roll": "1d20 + save.str",
+        "tags": [
+          "saving_throw",
+          "strength"
+        ],
+        "comparator": "at_least"
+      },
+      "check.save.wis": {
+        "roll": "1d20 + save.wis",
+        "tags": [
+          "saving_throw",
+          "wisdom"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.acrobatics": {
+        "roll": "1d20 + skill.acrobatics",
+        "tags": [
+          "ability_check",
+          "dexterity",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.animal_handling": {
+        "roll": "1d20 + skill.animal_handling",
+        "tags": [
+          "ability_check",
+          "skill",
+          "wisdom"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.arcana": {
+        "roll": "1d20 + skill.arcana",
+        "tags": [
+          "ability_check",
+          "intelligence",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.athletics": {
+        "roll": "1d20 + skill.athletics",
+        "tags": [
+          "ability_check",
+          "skill",
+          "strength"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.deception": {
+        "roll": "1d20 + skill.deception",
+        "tags": [
+          "ability_check",
+          "charisma",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.history": {
+        "roll": "1d20 + skill.history",
+        "tags": [
+          "ability_check",
+          "intelligence",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.insight": {
+        "roll": "1d20 + skill.insight",
+        "tags": [
+          "ability_check",
+          "skill",
+          "wisdom"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.intimidation": {
+        "roll": "1d20 + skill.intimidation",
+        "tags": [
+          "ability_check",
+          "charisma",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.investigation": {
+        "roll": "1d20 + skill.investigation",
+        "tags": [
+          "ability_check",
+          "intelligence",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.medicine": {
+        "roll": "1d20 + skill.medicine",
+        "tags": [
+          "ability_check",
+          "skill",
+          "wisdom"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.nature": {
+        "roll": "1d20 + skill.nature",
+        "tags": [
+          "ability_check",
+          "intelligence",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.perception": {
+        "roll": "1d20 + skill.perception",
+        "tags": [
+          "ability_check",
+          "skill",
+          "wisdom"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.performance": {
+        "roll": "1d20 + skill.performance",
+        "tags": [
+          "ability_check",
+          "charisma",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.persuasion": {
+        "roll": "1d20 + skill.persuasion",
+        "tags": [
+          "ability_check",
+          "charisma",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.religion": {
+        "roll": "1d20 + skill.religion",
+        "tags": [
+          "ability_check",
+          "intelligence",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.sleight_of_hand": {
+        "roll": "1d20 + skill.sleight_of_hand",
+        "tags": [
+          "ability_check",
+          "dexterity",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.stealth": {
+        "roll": "1d20 + skill.stealth",
+        "tags": [
+          "ability_check",
+          "dexterity",
+          "skill"
+        ],
+        "comparator": "at_least"
+      },
+      "check.skill.survival": {
+        "roll": "1d20 + skill.survival",
+        "tags": [
+          "ability_check",
+          "skill",
+          "wisdom"
+        ],
+        "comparator": "at_least"
+      },
+      "check.str": {
+        "roll": "1d20 + ability.str_mod",
+        "tags": [
+          "ability_check",
+          "strength"
+        ],
+        "comparator": "at_least"
+      },
+      "check.wis": {
+        "roll": "1d20 + ability.wis_mod",
+        "tags": [
+          "ability_check",
+          "wisdom"
+        ],
+        "comparator": "at_least"
+      }
+    },
+    "actions": {
+      "unarmed_strike": {
+        "check": {
+          "roll": "1d20 + ability.str_mod + proficiency_bonus",
+          "tags": [
+            "attack_roll",
+            "melee"
+          ],
+          "comparator": "at_least"
+        },
+        "against": "armor_class",
+        "damage": [
+          {
+            "type": "bludgeoning",
+            "roll": "1 + ability.str_mod",
+            "tags": []
+          }
+        ]
+      }
+    },
+    "damage": {
+      "resource": "hit_points",
+      "buffers": [
+        "temporary_hit_points"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "ability modifiers follow the table",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.str": {
+            "base": 1
+          },
+          "ability.dex": {
+            "base": 2
+          },
+          "ability.con": {
+            "base": 3
+          },
+          "ability.int": {
+            "base": 10
+          },
+          "ability.wis": {
+            "base": 11
+          },
+          "ability.cha": {
+            "base": 30
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "ability.str_mod": -5,
+          "ability.dex_mod": -4,
+          "ability.con_mod": -4,
+          "ability.int_mod": 0,
+          "ability.wis_mod": 0,
+          "ability.cha_mod": 10
+        }
+      }
+    },
+    {
+      "name": "odd scores round down",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.str": {
+            "base": 15
+          },
+          "ability.dex": {
+            "base": 9
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "ability.str_mod": 2,
+          "ability.dex_mod": -1
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 1",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 1
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 2
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 4",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 4
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 2
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 5",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 5
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 3
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 8",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 8
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 3
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 9",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 9
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 4
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 12",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 12
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 4
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 13",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 13
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 5
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 16",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 16
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 5
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 17",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 17
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 6
+        }
+      }
+    },
+    {
+      "name": "proficiency bonus at level 20",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 20
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "proficiency_bonus": 6
+        }
+      }
+    },
+    {
+      "name": "saving throw proficiency adds the proficiency bonus",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 5
+          },
+          "ability.dex": {
+            "base": 16
+          },
+          "proficiency.save.dex": {
+            "base": 1
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "save.dex": 6,
+          "save.str": 0
+        }
+      }
+    },
+    {
+      "name": "skills use their ability",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.str": {
+            "base": 12
+          },
+          "ability.dex": {
+            "base": 14
+          },
+          "ability.con": {
+            "base": 10
+          },
+          "ability.int": {
+            "base": 8
+          },
+          "ability.wis": {
+            "base": 16
+          },
+          "ability.cha": {
+            "base": 6
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "skill.athletics": 1,
+          "skill.acrobatics": 2,
+          "skill.arcana": -1,
+          "skill.insight": 3,
+          "skill.persuasion": -2,
+          "skill.sleight_of_hand": 2,
+          "skill.animal_handling": 3
+        }
+      }
+    },
+    {
+      "name": "skill proficiency and Expertise",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "level": {
+            "base": 9
+          },
+          "ability.wis": {
+            "base": 14
+          },
+          "ability.dex": {
+            "base": 15
+          },
+          "proficiency.skill.perception": {
+            "base": 1
+          },
+          "proficiency.skill.stealth": {
+            "base": 2
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "skill.perception": 6,
+          "skill.stealth": 10
+        }
+      }
+    },
+    {
+      "name": "Armor Class and Initiative from Dexterity",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          }
+        }
+      },
+      "result": {
+        "variables": {
+          "armor_class": 12,
+          "initiative": 2
+        }
+      }
+    }
+  ]
+}

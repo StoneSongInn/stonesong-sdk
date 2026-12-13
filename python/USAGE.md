@@ -158,6 +158,7 @@ unit = ruleset.create_unit({"id": "box"})
 | `resolve_config(explicit=None, environment=None, file=None)` | Pure precedence function |
 | `load_config(explicit=None, *, environ=None, directory=None)` | Reads `TABLETOPSDK_RULESET` and `tabletopsdk.json` when needed |
 | `default_registry()`, `load(config=None)` | Bundled rulesets (copied by `make bundle` into `rulesets/data/`) |
+| `rulesets.srd52` | `install(pipelines)` (registered for `srd52`), hooks `advantage`, `natural_results`, `critical_damage`, `damage_defenses`, `HOOK_ORDER` (100) |
 
 Modules prefixed `_` (`dice._lexer`, `dice._parser`, `engine._common`,
 `rulesets._bundled`) are private.

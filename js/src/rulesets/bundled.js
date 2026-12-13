@@ -6,6 +6,7 @@
  */
 import { byCode } from "../engine/common.js";
 import { BUNDLED } from "./data/index.js";
+import * as srd52 from "./srd52.js";
 
 /** @typedef {import("./documents.js").Installer} Installer */
 
@@ -13,7 +14,7 @@ import { BUNDLED } from "./data/index.js";
  * Hook installers of bundled rulesets, by id. `core` has none.
  * @type {Readonly<Record<string, Installer>>}
  */
-export const INSTALLERS = Object.freeze({});
+export const INSTALLERS = Object.freeze({ srd52: srd52.install });
 
 /**
  * The bundled ruleset documents, in id order.

@@ -134,5 +134,72 @@ class RulesetVectors(EngineVectorTest):
                 self.assertEqual(got, case["result"])
 
 
+
+class Srd52Vectors(EngineVectorTest):
+    """spec/srd52.md: the bundled fifth edition ruleset and its hooks."""
+
+    def setUp(self) -> None:
+        self.ruleset = default_registry().compose("srd52")
+
+    def unit(self, data: dict[str, Any]) -> Unit:
+        if "ready_made" in data:
+            return self.ruleset.unit(data["ready_made"], data["ready_made"])
+        return self.ruleset.create_unit(data)
+
+    def test_template(self) -> None:
+        data = load_file("rulesets/srd52/template.json")
+        self.assertEqual(self.ruleset.template.to_dict(), data["template"])
+        for case in data["cases"]:
+            with self.subTest(case["name"]):
+                values = self.unit(case["unit"]).variables()
+                expected = case["result"]["variables"]
+                self.assertEqual({name: values[name] for name in expected}, expected)
+
+    def test_units(self) -> None:
+        for case in load_file("rulesets/srd52/units.json")["cases"]:
+            with self.subTest(case["name"]):
+                unit = self.ruleset.unit(case["name"], case["name"])
+                values = unit.variables()
+                expected = case["result"]["variables"]
+                self.assertEqual({name: values[name] for name in expected}, expected)
+                self.assertEqual(list(unit.actions), case["result"]["actions"])
+
+    def test_checks(self) -> None:
+        for case in load_file("rulesets/srd52/checks.json")["cases"]:
+            with self.subTest(case["name"]):
+                call = case["check"]
+                result = self.unit(case["unit"]).check(
+                    call["name"],
+                    target_number=call.get("target_number"),
+                    modifiers=[Modifier.from_dict(m) for m in call.get("modifiers", [])],
+                    rng=Xoshiro128StarStar(case["seed"]),
+                )
+                self.assertEqual(result.to_dict(), case["result"])
+
+    def test_actions(self) -> None:
+        for case in load_file("rulesets/srd52/actions.json")["cases"]:
+            with self.subTest(case["name"]):
+                actor, target = self.unit(case["actor"]), self.unit(case["target"])
+                call = case["act"]
+                result = actor.act(
+                    call["name"], target,
+                    modifiers=[Modifier.from_dict(m) for m in call.get("modifiers", [])],
+                    rng=Xoshiro128StarStar(case["seed"]),
+                ).to_dict()
+                self.assertEqual({**result, "target_resources": target.resolve().to_dict()["resources"]}, case["result"])
+
+    def test_damage(self) -> None:
+        for case in load_file("rulesets/srd52/damage.json")["cases"]:
+            with self.subTest(case["name"]):
+                target = self.unit(case["target"])
+                intake = target.take_damage(case["instances"]).to_dict()
+                resources = target.resolve().resources
+                self.assertEqual(
+                    {"intake": intake, "hit_points": resources["hit_points"].current,
+                     "temporary_hit_points": resources["temporary_hit_points"].current},
+                    case["result"],
+                )
+
+
 if __name__ == "__main__":
     unittest.main()

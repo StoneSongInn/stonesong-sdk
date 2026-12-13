@@ -108,7 +108,7 @@ itself.)
 | Ruleset | What it is                                                         |
 |---------|--------------------------------------------------------------------|
 | `core`  | Empty on purpose: the default, and a starting point for others     |
-| `srd52` | Coming next: the fifth edition rules from the SRD 5.2.1            |
+| `srd52` | The fifth edition rules from the SRD 5.2.1; see [[Fifth Edition]] |
 
 The rulesets ship inside each language's package, so they work without the
 repository's files and in web browsers.

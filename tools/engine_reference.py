@@ -357,7 +357,9 @@ def after_roll(total: int, effective: list[dict[str, Any]], variables: dict[str,
     return total
 
 
-def resolve_check_rng(data: dict[str, Any], rng: ref.Xoshiro128StarStar) -> dict[str, Any]:
+def resolve_check_rng(data: dict[str, Any], rng: ref.Xoshiro128StarStar, hooks: dict | None = None) -> dict[str, Any]:
+    """hooks maps "modify" and "evaluate" to functions of the state, run after the defaults."""
+    hooks = hooks or {}
     # Validation (request creation).
     name = data.get("name")
     subject = name if is_name(name) else None
@@ -384,6 +386,10 @@ def resolve_check_rng(data: dict[str, Any], rng: ref.Xoshiro128StarStar) -> dict
     # modify
     added: set[str] = set()
     effective, suppressed, base = modify_part(name, tags, modifiers, data["roll"], added)
+    state = {"tags": added, "request_tags": set(tags), "base": base, "target_number": target_number}
+    if "modify" in hooks:
+        hooks["modify"](state)
+    base = state["base"]
 
     # roll
     expression = combined(base, effective)
@@ -406,6 +412,10 @@ def resolve_check_rng(data: dict[str, Any], rng: ref.Xoshiro128StarStar) -> dict
         margin = total - target_number
         if not -MAX_SAFE <= margin <= MAX_SAFE:
             raise SpecError("overflow", None, name)
+    state.update(roll=result, success=success)
+    if "evaluate" in hooks:
+        hooks["evaluate"](state)
+    success = state["success"]
 
     # finalize
     return {
@@ -431,7 +441,9 @@ DAMAGE_FIELDS = {"name", "tags", "parts", "modifiers", "variables"}
 PART_FIELDS = {"type", "roll", "tags"}
 
 
-def resolve_damage(data: dict[str, Any], rng: ref.Xoshiro128StarStar) -> dict[str, Any]:
+def resolve_damage(data: dict[str, Any], rng: ref.Xoshiro128StarStar, hooks: dict | None = None) -> dict[str, Any]:
+    """hooks maps "modify" to a function of (tags, part states), run after the default."""
+    hooks = hooks or {}
     name = data.get("name")
     subject = name if is_name(name) else None
     bad = SpecError("invalid_definition", None, subject)
@@ -465,6 +477,9 @@ def resolve_damage(data: dict[str, Any], rng: ref.Xoshiro128StarStar) -> dict[st
         part_tags = sorted(set(tags) | set(part.get("tags", [])))
         effective, suppressed, base = modify_part(f"damage.{part['type']}", part_tags, modifiers, part["roll"], added)
         states.append({"part": part, "effective": effective, "suppressed": suppressed, "expression": combined(base, effective)})
+
+    if "modify" in hooks:
+        hooks["modify"](added, states)
 
     # roll: in part order, one generator
     for state in states:

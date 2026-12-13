@@ -26,6 +26,7 @@ import { Registry } from "./documents.js";
 export { INSTALLERS } from "./bundled.js";
 export { CONFIG_FILE, Config, ENVIRONMENT_VARIABLE, isRulesetId, resolveConfig } from "./config.js";
 export { Registry, Ruleset, RulesetDefinition } from "./documents.js";
+export * as srd52 from "./srd52.js";
 
 /**
  * A new registry holding the bundled rulesets and their hook installers.

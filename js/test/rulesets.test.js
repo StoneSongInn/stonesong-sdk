@@ -183,7 +183,7 @@ describe("composition", () => {
   });
 
   test("the default registry holds the bundled rulesets", () => {
-    assert.deepEqual(defaultRegistry().ids(), ["core"]);
+    assert.deepEqual(defaultRegistry().ids(), ["core", "srd52"]);
     assert.ok(Object.isFrozen(INSTALLERS));
   });
 

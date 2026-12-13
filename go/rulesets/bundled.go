@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"io/fs"
 	"path"
+
+	"github.com/ashahide/tabletopsdk/go/rulesets/srd52"
 )
 
 // data holds the bundled rulesets, copied from the repository's rulesets/
@@ -16,7 +18,7 @@ var data embed.FS
 
 // installers holds the hook installers of bundled rulesets, by id. core has
 // none.
-var installers = map[string]Installer{}
+var installers = map[string]Installer{"srd52": srd52.Install}
 
 // bundledDocuments returns the bundled ruleset documents, in id order.
 func bundledDocuments() ([]map[string]any, error) {
