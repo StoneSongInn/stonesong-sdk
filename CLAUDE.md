@@ -38,6 +38,6 @@ people. Update both when behavior changes.
 ## Skills and tools
 
 Project skills live in `.claude/skills/` (`implement-contract`, `preflight`,
-`new-adr`, `sync-wiki`). Supporting scripts live in `tools/` (stdlib Python).
+`new-adr`, `sync-wiki`, `release`). Supporting scripts live in `tools/` (stdlib Python).
 When a repeated workflow emerges, add a skill or script for it rather than
 repeating the steps by hand.

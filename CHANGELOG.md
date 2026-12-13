@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-13
+
 ### Added
 
 - Repository scaffolding: Python, Go, and JavaScript packages, CI, policy
@@ -51,7 +53,6 @@ All notable changes to this project are documented here. The format follows
   tags and damage parts conditional on a result tag; taking damage through an
   intake pipeline that spends buffer resources first; and ready-made units in
   ruleset documents.
-
 - The fifth edition ruleset `srd52` (SRD 5.2.1, CC-BY-4.0) in Python, Go, and
   JavaScript: abilities, proficiency, saving throws, all eighteen skills with
   Expertise, Armor Class, Initiative, hit points and temporary hit points;
@@ -66,7 +67,5 @@ All notable changes to this project are documented here. The format follows
   strict Content-Security-Policy, now enforced by `make check`. New wiki page:
   Web Pages.
 
-### Changed
-
-- A unit's `pipeline` is now `pipelines` (check, damage, and intake), and a
-  ruleset hook installer receives all three pipelines.
+[Unreleased]: https://github.com/ashahide/tabletopsdk/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ashahide/tabletopsdk/releases/tag/v0.1.0

@@ -73,3 +73,5 @@ All implementations share one version, stored in the root `VERSION` file and
 mirrored in each language (`make check` verifies they match). Releases follow
 [Semantic Versioning](https://semver.org/) and are recorded in
 [CHANGELOG.md](CHANGELOG.md). See [ADR-0003](docs/adr/0003-versioning.md).
+`tools/release.py X.Y.Z` prepares a release pull request; tags are pushed
+after it is merged.
