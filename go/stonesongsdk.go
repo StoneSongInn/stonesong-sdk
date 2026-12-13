@@ -8,4 +8,4 @@ package stonesongsdk
 
 // Version is the shared stonesong-sdk version. It must match the repository
 // VERSION file.
-const Version = "0.2.0"
+const Version = "0.3.0"
