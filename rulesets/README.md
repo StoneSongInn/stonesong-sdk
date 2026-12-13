@@ -10,4 +10,4 @@ Planned rulesets:
 | Ruleset | Description                                                        |
 |---------|--------------------------------------------------------------------|
 | `core`  | A minimal ruleset with no game-specific rules, used as a base and for tests |
-| `dnd5e` | Dungeons & Dragons 5th edition, limited to System Reference Document content (CC-BY-4.0) |
+| `srd52` | Fifth edition rules from the System Reference Document 5.2.1 (CC-BY-4.0); see `LEGAL.md` |

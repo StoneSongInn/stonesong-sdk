@@ -10,6 +10,8 @@ Checks, each of which must pass in CI:
 * ``js``            JS imports are relative or ``node:``; core modules are portable
 * ``web``           HTML and CSS load nothing from remote origins
 * ``workflows``     GitHub Actions are SHA-pinned and least-privilege
+* ``rulesets``      every ruleset folder carries an ATTRIBUTION.md (LEGAL.md)
+* ``trademarks``    publisher trademarks appear only where LEGAL.md permits
 
 Run ``python3 tools/check_policy.py`` from anywhere; exits non-zero on failure.
 Uses only the Python standard library (see ADR-0002).
@@ -238,6 +240,41 @@ def check_workflows() -> Problems:
     return problems
 
 
+def check_rulesets() -> Problems:
+    rulesets = ROOT / "rulesets"
+    if not rulesets.is_dir():
+        return []
+    return [
+        f"{rel(folder)}: missing ATTRIBUTION.md (see LEGAL.md)"
+        for folder in sorted(rulesets.iterdir())
+        if folder.is_dir() and not (folder / "ATTRIBUTION.md").is_file()
+    ]
+
+
+# Publisher names and trademarks may appear only in LEGAL.md and ATTRIBUTION.md
+# files; see LEGAL.md. Patterns are assembled so this file does not match itself.
+TRADEMARKS = re.compile(
+    "|".join([r"D&(?:amp;)?D\b", "Dungeons" + r"\s*(?:&|and)\s*Dragons", "Wizards" + r"\s+of\s+the\s+Coast"]),
+    re.IGNORECASE,
+)
+TRADEMARK_ALLOWED = {"LEGAL.md", "ATTRIBUTION.md"}
+
+
+def check_trademarks() -> Problems:
+    problems: Problems = []
+    for path in walk():
+        if path.name in TRADEMARK_ALLOWED or path.suffix in {".pdf", ".png", ".jpg", ".ico"}:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for match in TRADEMARKS.finditer(text):
+            line = text.count("\n", 0, match.start()) + 1
+            problems.append(f"{rel(path)}:{line}: trademark {match.group(0)!r} is only allowed in LEGAL.md or ATTRIBUTION.md")
+    return problems
+
+
 CHECKS: dict[str, Callable[[], Problems]] = {
     "versions": check_versions,
     "manifests": check_manifests,
@@ -246,6 +283,8 @@ CHECKS: dict[str, Callable[[], Problems]] = {
     "js": check_js,
     "web": check_web,
     "workflows": check_workflows,
+    "rulesets": check_rulesets,
+    "trademarks": check_trademarks,
 }
 
 

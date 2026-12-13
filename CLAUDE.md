@@ -15,7 +15,10 @@ implementations. Public repository: keep history and docs clean.
 - **Spec first**: shared behavior is defined in `spec/` (grammar, schemas,
   conformance vectors) and implemented in all three languages in the same change.
 - **Rules as data** in `rulesets/`; lower layers never depend on a specific ruleset.
-- **SRD-only** D&D content (CC-BY-4.0), with attribution.
+- **Legal compliance** (`LEGAL.md`): openly licensed game content only (fifth
+  edition: SRD 5.2.1, CC-BY-4.0); every `rulesets/<id>/` needs `ATTRIBUTION.md`.
+  Publisher names and trademarks appear only in `LEGAL.md` and `ATTRIBUTION.md`;
+  elsewhere say "fifth edition" or "5E compatible".
 - Conventional Commits, feature branches, squash-merged pull requests. See `CONTRIBUTING.md`.
 
 ## Where things are documented

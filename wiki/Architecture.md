@@ -9,13 +9,13 @@ the layers beneath it, and the lower floors know nothing about any specific game
 | 1     | dice     | Reads dice notation such as `2d6+3` and rolls it, recording every die |
 | 2     | engine   | General game concepts: checks against a target, modifiers, stats, resources such as hit points |
 | 3     | units    | Game entities: creatures, characters, monsters                        |
-| 4     | rulesets | A specific game's rules, such as D&D 5e, selected by configuration    |
+| 4     | rulesets | A specific game's rules, such as fifth edition, selected by configuration |
 | 5     | overlays | Optional or house rules added on top of a ruleset                     |
 
 ## Rolls come first
 
 A d20 in the dice layer is just a twenty-sided die. Whether a natural 20 is a
-critical hit is a D&D rule, so it is defined in the D&D ruleset, not in the dice
+critical hit is a fifth edition rule, so it is defined in that ruleset, not in the dice
 layer. Keeping the foundation generic lets the same engine serve any game.
 
 ## How rules plug in
@@ -27,7 +27,7 @@ through a fixed sequence of steps:
 build -> modify -> roll -> evaluate -> finalize
 ```
 
-A ruleset attaches its rules to those steps. D&D 5e, for example, applies
+A ruleset attaches its rules to those steps. Fifth edition, for example, applies
 advantage during *modify* and decides critical hits during *evaluate*. House
 rules (overlays) attach to the same steps, so they can be added or removed
 without touching anything else.
