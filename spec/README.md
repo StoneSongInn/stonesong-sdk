@@ -9,6 +9,7 @@ the implementation is wrong. The spec is versioned with the repository
 |------|----------|
 | [`rng.md`](rng.md) | `RandomSource`, the deterministic generator (xoshiro128\*\*), seeding, and range reduction |
 | [`expressions.md`](expressions.md) | Dice notation and formulas: syntax, semantics, limits, errors, canonical form, roll results |
+| [`engine.md`](engine.md) | Modifiers, stats, resources, checks, and the resolution pipeline (v0 draft) |
 | [`grammar/expression.ebnf`](grammar/expression.ebnf) | Formal grammar for expressions |
 | [`schemas/`](schemas/) | JSON Schemas for serialized types |
 | [`conformance/`](conformance/) | Shared test vectors run by every implementation |
