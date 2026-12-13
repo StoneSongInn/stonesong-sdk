@@ -32,14 +32,20 @@ default stats, resource definitions, and check definitions.
 }
 ```
 
-All three fields are optional and default to `{}`. Unknown fields are
+All fields (`stats`, `resources`, `checks`, `actions`, `damage`) are optional;
+the maps default to `{}` and `damage` to `null`. Unknown fields are
 `invalid_definition` (no subject).
 
 | Entry                | Fields                                                          |
 |----------------------|-----------------------------------------------------------------|
 | stat                 | As in an engine stat block: exactly one of `base` and `formula`; optional `tags` |
-| resource definition  | `maximum`: dice-free expression text; `minimum`: dice-free expression text, default `"0"` |
+| resource definition  | `maximum`: dice-free expression text; `minimum`: dice-free expression text, default `"0"`; `initial`: dice-free expression text, the starting amount, default the maximum |
 | check definition     | `roll`: expression text; `tags`: names, default `[]`; `comparator`: default `"at_least"` |
+| action definition    | See [Actions](#actions)                                         |
+
+`damage` names where damage goes (see [Taking damage](#taking-damage)):
+`{"resource": name, "buffers": [names]}`, every name a resource of the template
+(`invalid_definition`, subject `damage`, otherwise).
 
 A template is validated when it is created, in this order, reporting the first
 error: stats, as an engine stat block; then resource definitions in name order;
@@ -120,7 +126,8 @@ Resolving a unit computes, in this order, reporting the first error:
    `minimum > maximum` or wider than `2^53 - 1` is `invalid_definition`
    (subject: the resource).
 3. **Clamping.** Each resource's `current` is clamped into its range. A resource
-   whose `current` was never set starts at its `maximum`. The clamped value is
+   whose `current` was never set starts at its `initial` amount (evaluated like
+   the bounds), or its `maximum` if it has none. The clamped value is
    kept: when a maximum falls, the current amount falls with it and does not
    return when the maximum rises again.
 
@@ -151,6 +158,8 @@ by resolution is kept even if the operation then fails.
 | `change_resource(name, amount)`            | An engine resource change, after resolution                 |
 | `set_resource(name, amount)`               | An engine resource change, after resolution                 |
 | `check(name, target_number?, modifiers?, variables?, rng?)` | A check result                             |
+| `act(name, target, modifiers?, variables?, rng?)` | An action result (see [Actions](#actions))                |
+| `take_damage(instances)`                   | An intake result (see [Taking damage](#taking-damage))      |
 | `add_modifier(modifier)`, `remove_modifier(id)` | Change the unit's modifiers; removal returns whether one was removed, and removes the first with that id |
 | `to_dict()`                                | The unit's data, as above, without resolving                |
 
@@ -161,8 +170,7 @@ A resource name that is not one of the unit's resources is `unknown_resource`
 ### Checks
 
 `check(name, ...)` resolves the unit, then resolves an engine check request
-through the unit's pipeline (see [rulesets](rulesets.md); without a ruleset, the
-engine's default pipeline):
+through the unit's check pipeline (see [Pipelines](#pipelines)):
 
 | Request field   | Value                                                           |
 |-----------------|-----------------------------------------------------------------|
@@ -174,6 +182,76 @@ engine's default pipeline):
 
 A name with no check definition is `unknown_check` (subject: the name). Errors
 from resolving the unit or the check are reported as they are.
+
+### Actions
+
+An action is something a unit does to a target: an attack is the usual
+example. Templates define actions by name in `actions`; a unit's own `actions`
+field (same form) adds to them, replacing by name.
+
+```json
+{
+  "scimitar": {
+    "check": { "roll": "1d20 + 4", "tags": ["attack_roll", "melee", "weapon"] },
+    "against": "armor_class",
+    "damage": [
+      { "type": "slashing", "roll": "1d6 + 2", "tags": ["weapon"] },
+      { "type": "slashing", "roll": "1d4", "when": "advantage" }
+    ]
+  }
+}
+```
+
+| Field     | Meaning                                                                |
+|-----------|------------------------------------------------------------------------|
+| `check`   | A check definition: the roll the actor makes                           |
+| `against` | A stat of the target whose value is the check's target number; optional |
+| `damage`  | Damage parts dealt when the action succeeds; optional. A part's optional `when` is a tag: the part is dealt only if the check result has that tag |
+
+`act(name, target, ...)` performs, in order, reporting the first error:
+
+1. An unknown action name is `unknown_action` (subject: the name).
+2. Resolve the actor, then the target. The check's target number is the
+   target's resolved value of `against` (`unknown_variable`, subject the action,
+   if the target has no such stat), or `null` without `against`.
+3. **Check.** As for `check`, through the actor's check pipeline, with name the
+   action's name, the actor's stats as variables (then the call's), the actor's
+   modifiers then the call's, and tags: the definition's tags plus `vs.<tag>`
+   for each of the target's tags. So a modifier targeting `#vs.undead` applies
+   to actions against undead targets.
+4. **Damage**, if the action has damage parts and the check succeeded (or has
+   no target number): an engine damage request named after the action, with
+   the parts whose `when` is absent or among the check result's tags, the
+   check result's tags as its tags, and the same modifiers and variables,
+   through the actor's damage pipeline with the same random source.
+5. **Intake**: the target takes the damage's parts as instances (below).
+
+The **action result** is `{ "check", "damage", "intake" }`; `damage` and `intake`
+are `null` when no damage was dealt.
+
+### Taking damage
+
+`take_damage(instances)` applies damage to the unit. Each instance is
+`{ "type": name, "amount": non-negative safe integer }`; the parts of a damage
+result can be passed directly. A unit whose template has no `damage` entry
+cannot take damage (`invalid_definition`, subject: the unit's id). Damage passes
+through the unit's **intake pipeline**:
+
+| Stage    | Default behavior                                                         | Typical ruleset use |
+|----------|--------------------------------------------------------------------------|---------------------|
+| `adjust` | For each instance, applies the unit's modifiers matching a target named after the damage type with tag `damage_taken` (dice-free, as for a value), then raises the result to at least `0` | Resistance, vulnerability, immunity |
+| `apply`  | Spends the adjusted total from each buffer resource in order, then from the damage resource, recording each resource change | Instant death, concentration |
+
+The **intake result** is `{ "instances": [{ "type", "amount", "adjusted" }],
+"total", "changes": { resource: resource change }, "tags" }`, with `changes`
+listing only resources that were touched, in the order they were spent.
+
+### Pipelines
+
+Each unit has three pipelines, each with the engine's default hooks plus any
+added by a ruleset: **check** (the engine's check pipeline), **damage** (the
+engine's damage pipeline), and **intake** (above). Hooks follow the engine's
+rules in all three.
 
 `to_dict()` returns the unit's data: `id`, `name`, `tags`, `stats` (the unit's
 own, normalized as in templates), `resources`, and `modifiers` (each with all
@@ -189,6 +267,7 @@ These extend the engine's errors.
 |--------------------|----------------|-----------------------------------------------|
 | `unknown_resource` | resource name  | A resource operation names no resource of the unit |
 | `unknown_check`    | check name     | `check` names no check definition             |
+| `unknown_action`   | action name    | `act` names no action definition              |
 
 ## Conformance vectors
 

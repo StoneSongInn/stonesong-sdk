@@ -34,8 +34,8 @@ A modifier changes a value and records why.
 | `id`        | name            | Identifies the modifier in results                             |
 | `source`    | string          | What produced it, for display ("spell.bless"); optional, default `""` |
 | `target`    | string          | A stat or check name (`strength`), or a tag prefixed with `#` (`#attack`) |
-| `operation` | enum            | `set`, `add`, `multiply`, `divide`, `minimum`, `maximum`       |
-| `value`     | expression text | Evaluated with the variables of the value being modified       |
+| `operation` | enum            | `set`, `add`, `multiply`, `divide`, `minimum`, `maximum`, `tag` |
+| `value`     | expression text | Evaluated with the variables of the value being modified; for `tag`, a name |
 | `priority`  | integer         | Breaks ties (see below); optional, default `0`                 |
 | `group`     | name or `null`  | Modifiers sharing a group do not stack; optional, default `null` |
 
@@ -80,6 +80,21 @@ positive is an `invalid_modifier` error.
 The outcome of applying modifiers records which modifiers were **applied**, in
 application order (phase, then listed order), and which were **suppressed**, in
 listed order. Modifiers that did not match appear in neither list.
+
+### Tag modifiers
+
+A `tag` modifier marks a check or damage roll instead of changing a number: its
+`value` is a name (not an expression), and an effective `tag` modifier adds that
+name to the resolution's tags in the `modify` stage, where hooks can read it.
+For example, a ruleset represents advantage as a `tag` modifier with value
+`advantage` and a hook that acts on it. Tags are a set, so several modifiers
+adding the same tag have the same effect as one.
+
+`tag` modifiers take part in matching and in groups like any other. They come
+before every phase in application order (in listed order). When resolving
+stats or applying modifiers to a value, `tag` modifiers are ignored: they are
+not applied, suppressed, or listed. A `tag` value that is not a valid name is
+`invalid_modifier`.
 
 ### Dice in modifier values
 
@@ -253,8 +268,70 @@ order, before anything is rolled.
 ```
 
 `applied` and `suppressed` list modifier ids in application order and in listed
-order respectively. `tags` is a sorted list of names added by pipeline hooks
-(for example, a ruleset might add `critical`); the default pipeline adds none.
+order respectively. `tags` is the sorted list of the resolution's tags: those
+added by effective `tag` modifiers and those added by pipeline hooks (for
+example, a ruleset might add `critical_hit`). The check request's own `tags`
+are not repeated there.
+
+## Damage
+
+A damage roll rolls one or more typed **parts**, applies modifiers to each, and
+reports the amount of each part. It is resolved by the damage pipeline (below).
+
+```json
+{
+  "name": "scimitar",
+  "tags": ["critical_hit"],
+  "parts": [
+    { "type": "slashing", "roll": "1d6 + 2", "tags": ["weapon"] },
+    { "type": "fire", "roll": "1d4" }
+  ],
+  "modifiers": [ ],
+  "variables": { }
+}
+```
+
+| Field       | Meaning                                                               |
+|-------------|-----------------------------------------------------------------------|
+| `name`      | Name of the damage roll, for display                                   |
+| `tags`      | Optional tags, read by hooks (for example `critical_hit`)              |
+| `parts`     | At least one part: a damage `type` (name), a `roll` (expression), optional `tags` |
+| `modifiers` | Candidate modifiers                                                    |
+| `variables` | Values for variables in rolls and modifier values                      |
+
+A damage request is validated when it is created, like a check request
+(`invalid_definition`, subject: the damage roll's name; parse errors keep their
+code and position with that subject; `invalid_variable`). An empty `parts` list
+is `invalid_definition`.
+
+**Matching.** Each part is matched as a target whose name is the part's `type`
+and whose tags are the request's tags and the part's tags. So a modifier
+targeting `fire` changes fire parts, and one targeting `#weapon` changes parts
+tagged `weapon`.
+
+**Computing each part.** For each part, in order, exactly as a check computes
+its total (modifier selection, `set` replacing the roll, a combined expression
+of the base and each `add` value, then the remaining phases), except that the
+combined expression is built in the `modify` stage, the parts are rolled in the
+`roll` stage in order with the same random source, and the part's **amount** is
+the result raised to at least `0`: damage is never negative.
+
+**Damage result.**
+
+```json
+{
+  "name": "scimitar",
+  "parts": [
+    { "type": "slashing", "expression": "(1d6 + 2)", "roll": { }, "amount": 6, "applied": [], "suppressed": [] }
+  ],
+  "total": 6,
+  "tags": ["critical_hit"]
+}
+```
+
+`total` is the sum of the amounts (`overflow`, subject the damage roll, if
+outside the safe range). `tags` is the sorted set of the request's tags and the
+tags added during resolution.
 
 ## Resolution pipeline
 
@@ -286,6 +363,21 @@ change what happens, without changing the engine.
 
 The hook mechanism is behavior, so it is tested by each implementation's own
 tests. Conformance vectors cover the default pipeline.
+
+### The damage pipeline
+
+Damage rolls have their own pipeline with the same stages and hook rules. Its
+resolution holds the request, the random source, the tags, and one part
+resolution per part (effective and suppressed modifiers, base expression,
+combined expression, roll, amount).
+
+| Stage      | Default behavior                                                     | Typical ruleset use                  |
+|------------|----------------------------------------------------------------------|--------------------------------------|
+| `build`    | None                                                                 | Add damage from features             |
+| `modify`   | Per part: selects modifiers; builds base and combined expressions; adds tags from `tag` modifiers | Double dice on a critical hit |
+| `roll`     | Evaluates each part's combined expression, in part order             | Reroll low damage dice               |
+| `evaluate` | Applies the remaining phases; raises amounts to at least `0`         | Minimum damage                       |
+| `finalize` | Produces the damage result                                           | Record history                       |
 
 ## Errors
 
