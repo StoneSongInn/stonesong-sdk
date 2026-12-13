@@ -94,6 +94,7 @@
               "current": 0
             }
           },
+          "actions": {},
           "modifiers": []
         }
       }
@@ -193,6 +194,7 @@
               "current": 13
             }
           },
+          "actions": {},
           "modifiers": []
         }
       }
@@ -238,6 +240,7 @@
               "current": 28
             }
           },
+          "actions": {},
           "modifiers": [
             {
               "id": "boost",
@@ -273,6 +276,7 @@
           "tags": [],
           "stats": {},
           "resources": {},
+          "actions": {},
           "modifiers": []
         }
       }
@@ -324,6 +328,7 @@
               "current": 28
             }
           },
+          "actions": {},
           "modifiers": [
             {
               "id": "m",
@@ -404,6 +409,7 @@
               "current": 1
             }
           },
+          "actions": {},
           "modifiers": []
         }
       }
@@ -431,6 +437,7 @@
               "minimum": "-10"
             }
           },
+          "actions": {},
           "modifiers": []
         }
       }

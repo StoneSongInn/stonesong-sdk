@@ -56,6 +56,7 @@ result, err = expr.Evaluate(rng.NewXoshiro128StarStar(42), map[string]int64{"bon
 | `dice.Node` | Sealed interface; `*NumberNode`, `*DiceNode`, `*VariableNode`, `*UnaryNode`, `*BinaryNode`, `*CallNode` |
 
 | `(*Expression).DiceNodes()`, `Node.Children()` | Dice terms in evaluation order; tree walking |
+| `(*Expression).ScaleDice(factor)`, `ReplaceDice(index, term)` | Dice transforms: new `*Expression` whose text is canonical; re-parsed so limits apply; bad factor/index/term is `invalid_range` (no position) |
 | `specerr.Error.Subject`, `specerr.WithSubject(err, s)` | Stat, check, or modifier involved in an engine error (`""` = none) |
 
 ### Engine (`github.com/ashahide/tabletopsdk/go/engine`)
@@ -70,21 +71,28 @@ result, err := engine.ResolveCheck(req, rng.NewXoshiro128StarStar(42)) // Total 
 
 p := engine.NewPipeline()                       // defaults registered at order 0
 p.AddHook(engine.Evaluate, myHook, 1)           // func(*engine.Resolution) error
+
+dmg, _ := engine.NewDamageRequest("scimitar", []engine.DamagePart{{Type: "slashing", Roll: "1d6 + 2"}}, engine.DamageOptions{})
+damage, err := engine.ResolveDamage(dmg, rng.NewXoshiro128StarStar(42)) // Total 7
 ```
 
 | Symbol | Description |
 |--------|-------------|
-| `Operation` consts | `Set, Add, Multiply, Divide, Minimum, Maximum` (phase order) |
-| `NewModifier(id, target, op, value, ModifierOptions)`, `ModifierFromMap` | Validated; `Group ""` = none; `(*Modifier).Matches(Target)` |
+| `Operation` consts | `Set, Add, Multiply, Divide, Minimum, Maximum` (phase order), `Tag`; `Valid()`, `Numeric()` (false for `Tag`) |
+| `NewModifier(id, target, op, value, ModifierOptions)`, `ModifierFromMap` | Validated; `Group ""` = none; `(*Modifier).Matches(Target)`. `Text` is the value as given; `Value` is the parsed expression, nil for `Tag` (value is a name, never parsed) |
 | `Named(n)`, `Tagged(t)`, `ParseTarget(text)` | `ModifierTarget{Kind TargetKind, Value}`; `String()` and text marshaling give `"name"` or `"#tag"` |
 | `Target{Name, Tags}` | What modifiers match |
-| `ApplyModifiers(target, base, mods, vars)` | Dice-free; `*ModifierOutcome{Value, Applied, Suppressed}` |
+| `ApplyModifiers(target, base, mods, vars)` | Dice-free; `*ModifierOutcome{Value, Applied, Suppressed}`; `Tag` modifiers ignored (also by `StatBlock.Resolve`) |
 | `NewBaseStat`, `NewFormulaStat`, `NewStatBlock`, `StatBlockFromMap` | `(*StatBlock).Resolve(mods)` returns `map[string]*ModifierOutcome`; `Names()`, `Stat(name)` |
 | `NewResource(min, max, current)`, `ResourceFromMap` | `Change(n)`, `Set(n)` return `ResourceChange`; failed operations change nothing |
 | `NewCheckRequest(name, roll, CheckOptions)`, `CheckRequestFromMap` | Exported mutable fields for hooks |
 | `Comparator` consts | `AtLeast` (default), `GreaterThan`, `AtMost`, `LessThan`, `Equal`; `Compare` |
-| `CheckResult` | JSON tags give the spec form; nullable fields are pointers |
+| `CheckResult` | JSON tags give the spec form; nullable fields are pointers; `Tags` includes effective `Tag` modifier values |
 | `Stage` consts, `Stages`, `Resolution`, `Hook`, `NewPipeline`, `ResolveCheck` | `(*Pipeline).AddHook`, `Hooks(stage)`, `Resolve`; a hook error stops resolution |
+| `DamagePart{Type, Roll, Tags}`, `NewDamageRequest(name, parts, DamageOptions{Tags, Modifiers, Variables})`, `DamageRequestFromMap` | Validated; `DamageRequest` fields exported for hooks; `IsDamageType(s)` = name without dots |
+| `DamagePipeline`, `NewDamagePipeline`, `DamageHook`, `DamageResolution{Request, Source, Parts, Tags, Total, Result}`, `PartResolution`, `ResolveDamage` | Same stages and hook rules as checks; parts match target `damage.<type>` with request and part tags; combined expression built in `Modify` (hooks may rewrite `PartResolution.Expression`) |
+| `DamageResult{Name, Parts, Total, Tags}`, `DamagePartResult` | JSON tags give the spec form |
+| `StagedPipeline[S, R]`, `NewStagedPipeline(stages)` | Generic ordered hooks per stage (`AddHook`, `Hooks`, `Run`); backs the check, damage, and intake pipelines |
 
 `...FromMap` functions take maps from `encoding/json` decoded with
 `UseNumber()`; integers may be `json.Number`, `int`, `int64`, or whole `float64`.
@@ -97,35 +105,45 @@ Also exported for higher layers: `IsName(s)`, `SafeInt(v)`,
 
 ```go
 template, _ := units.UnitTemplateFromMap(templateData)
-scout, _ := units.UnitFromMap(map[string]any{"id": "scout"}, template, nil) // nil pipeline = engine default
+scout, _ := units.UnitFromMap(map[string]any{"id": "scout"}, template, nil) // nil = units.NewPipelines()
 change, err := scout.ChangeResource("hit_points", -5)
 result, err := scout.Check("initiative", units.CheckCallOptions{TargetNumber: &dc, Source: src})
+hit, err := scout.Act("strike", goblin, units.ActCallOptions{Source: src}) // *ActionResult{Check, Damage, Intake}
+intake, err := goblin.TakeDamage([]units.DamageInstance{{Type: "fire", Amount: 3}})
 ```
 
 | Symbol | Description |
 |--------|-------------|
-| `NewUnitTemplate(stats, resources, checks)`, `UnitTemplateFromMap`, `ToMap()` | Immutable; `Stats()`, `Resources()`, `Checks()` name-sorted; lookups `Stat`, `Resource`, `Check` |
-| `NewResourceDefinition(name, maximum, minimum)` | Pass `"0"` for the default minimum |
+| `NewUnitTemplate(stats, resources, checks)`, `NewUnitTemplateWith(..., TemplateOptions{Actions, Damage, Partial})`, `UnitTemplateFromMap`, `PartialUnitTemplateFromMap`, `ToMap()` | Immutable; `Stats()`, `Resources()`, `Checks()`, `Actions()` name-sorted; lookups `Stat`, `Resource`, `Check`, `Action`; `Damage()` (copy or nil). Partial: damage entry may name undefined resources (ruleset documents) |
+| `NewResourceDefinition(name, maximum, minimum)`, `(*ResourceDefinition).WithInitial(text)`, `Initial()` | Pass `"0"` for the default minimum; initial (template only) is the starting amount while current was never set, clamped |
+| `ActionDefinitionFromMap(name, m)`, `ActionDefinition` (`Name`, `Check`, `Against`, `Damage`, `ToMap`), `ActionPart{Type, Roll, Tags, When}` | Actions; `When ""` = always |
+| `DamageEntry{Resource, Buffers}` | Where damage goes; validated by the template (subject `damage`) |
 | `NewCheckDefinition(name, roll, CheckDefinitionOptions{Tags, Comparator})` | Empty comparator = `at_least` |
-| `NewUnit(id, UnitOptions{...})`, `UnitFromMap(m, template, pipeline)` | Mutable; every operation resolves first |
+| `NewUnit(id, UnitOptions{..., Actions, Pipelines})`, `UnitFromMap(m, template, pipelines)` | Mutable; every operation resolves first. Breaking: `Pipeline` became `Pipelines` |
 | `NewResourceEntry(name, ResourceEntryOptions{Current, Maximum, Minimum})` | Pointers; nil = absent |
 | `(*Unit).Resolve()`, `Variables()` | `*UnitResolution{Stats, Resources}` (JSON tags); `ResourceState{Current, Minimum, Maximum}` |
 | `ChangeResource`, `SetResource` | Return `engine.ResourceChange` |
-| `Check(name, CheckCallOptions{TargetNumber, Modifiers, Variables, Source})` | Through `Pipeline()`; call variables replace stats |
-| `AddModifier`, `RemoveModifier`, `ToMap()`, `Modifiers()` (copy) | `ToMap` does not resolve |
+| `Check(name, CheckCallOptions{TargetNumber, Modifiers, Variables, Source})` | Through `Pipelines().Check`; call variables replace stats |
+| `Act(name, target, ActCallOptions{Modifiers, Variables, Source})` | `*ActionResult` (JSON: `check`, `damage`, `intake`; nil = null); check tags add `vs.<tag>` per target tag; `unknown_action` |
+| `TakeDamage([]DamageInstance)`, `DamageInstancesFromAny(v)` | `*IntakeResult{Instances, Total, Changes []ResourceSpend, Tags}`; no damage entry is `invalid_definition` (subject unit id), checked first; bad instance is `invalid_amount` |
+| `Actions()` (merged, name order), `Action(name)`, `Pipelines()` | Unit's own actions replace the template's by name |
+| `Pipelines{Check, Damage, Intake}`, `NewPipelines()` | A unit's three pipelines, default hooks only |
+| `IntakePipeline`, `NewIntakePipeline`, `IntakeStage` (`Adjust`, `Apply`), `IntakeStages`, `IntakeHook`, `IntakeResolution{Unit, Resolution, Instances, Total, Changes, Tags}` | Adjust hooks set `Instances[i].Adjusted`; engine hook rules |
+| `AddModifier`, `RemoveModifier`, `ToMap()`, `Modifiers()` (copy) | `ToMap` does not resolve; includes the unit's own `actions` |
 
 ### Rulesets (`github.com/ashahide/tabletopsdk/go/rulesets`)
 
 ```go
 ruleset, err := rulesets.Load(nil) // TABLETOPSDK_RULESET, ./tabletopsdk.json, or core
 unit, err := ruleset.CreateUnit(map[string]any{"id": "box"})
+rat, err := ruleset.Unit("rat", "rat_1") // ready-made unit with a new id
 ```
 
 | Symbol | Description |
 |--------|-------------|
-| `NewRulesetDefinition(document, install)`, `Installer func(*engine.Pipeline)` | Validated document plus optional hooks |
+| `NewRulesetDefinition(document, install)`, `Installer func(*units.Pipelines)` | Validated document (with `actions`, `damage`, `units`) plus optional hooks; `Units()` (copy) |
 | `NewRegistry()`, `Register`, `RegisterDefinition`, `Get`, `IDs`, `Compose(base, overlays...)`, `Load(Config)` | Mutable registry |
-| `(*Ruleset).Components()`, `Template()`, `Pipeline()` (new each call), `CreateUnit(data)` | A composition |
+| `(*Ruleset).Components()`, `Template()`, `Units()` (copy), `Pipelines()` (new each call), `CreateUnit(data)`, `Unit(name, id)` | A composition; `Unit` fails with `unknown_unit` (subject name) |
 | `Config{Ruleset, Overlays}`, `NewConfig`, `ConfigFromMap` | `ResolveConfig(explicit, environment, file)` is the pure precedence function |
 | `LoadConfig(explicit)`, `LoadConfigFrom(explicit, getenv, dir)` | Read the environment and file when needed |
 | `DefaultRegistry()`, `Load(explicit)` | Bundled rulesets embedded from `rulesets/data/` (generated by `make bundle`) |

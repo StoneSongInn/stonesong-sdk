@@ -15,7 +15,11 @@ __all__ = ["Modifier", "ModifierOutcome", "ModifierTarget", "Operation", "Target
 
 
 class Operation(StrEnum):
-    """Modifier operations, listed in the order of their phases."""
+    """Modifier operations, listed in the order of their phases.
+
+    ``TAG`` marks a check or damage roll instead of changing a number; it comes
+    before every phase and is ignored for stats and values.
+    """
 
     SET = "set"
     ADD = "add"
@@ -23,11 +27,17 @@ class Operation(StrEnum):
     DIVIDE = "divide"
     MINIMUM = "minimum"
     MAXIMUM = "maximum"
+    TAG = "tag"
 
     @property
     def phase(self) -> int:
-        """Zero-based phase in which this operation applies."""
-        return _PHASES.index(self)
+        """Zero-based phase in which this operation applies; ``-1`` for ``TAG``."""
+        return -1 if self is Operation.TAG else _PHASES.index(self)
+
+    @property
+    def numeric(self) -> bool:
+        """Whether this operation changes a number (every operation but ``TAG``)."""
+        return self is not Operation.TAG
 
     @property
     def allows_dice_in_checks(self) -> bool:
@@ -35,7 +45,8 @@ class Operation(StrEnum):
         return self in (Operation.SET, Operation.ADD)
 
 
-_PHASES = list(Operation)
+_PHASES = [operation for operation in Operation if operation is not Operation.TAG]
+_OPERATIONS = list(Operation)
 _FIELDS = frozenset({"id", "source", "target", "operation", "value", "priority", "group"})
 
 
@@ -105,7 +116,9 @@ class Modifier:
         target: A :class:`ModifierTarget`. The serialized text form
             (``"armor_class"``, ``"#attack"``) is also accepted.
         operation: An :class:`Operation`. Its string value is also accepted.
-        value: Expression text, evaluated with the target's variables.
+        value: Expression text, evaluated with the target's variables; for
+            ``TAG``, a name. :attr:`text` keeps it as given; :attr:`value` is
+            the parsed expression, or ``None`` for ``TAG``.
         source: What produced the modifier, for display.
         priority: Breaks ties in groups and among ``set`` modifiers.
         group: Modifiers sharing a group do not stack.
@@ -117,7 +130,8 @@ class Modifier:
     id: str
     target: ModifierTarget
     operation: Operation
-    value: Expression
+    value: Expression | None
+    text: str
     source: str
     priority: int
     group: str | None
@@ -140,15 +154,20 @@ class Modifier:
             target = ModifierTarget.parse(target)
         if not isinstance(target, ModifierTarget) or target.kind not in list(TargetKind) or not is_name(target.value):
             raise invalid
-        if operation not in _PHASES:
+        if operation not in _OPERATIONS:
             raise invalid
         if not isinstance(source, str) or not is_safe_int(priority):
             raise invalid
         if group is not None and not is_name(group):
             raise invalid
-        expression = parse(value, id, invalid)
+        if operation == Operation.TAG:
+            if not is_name(value):
+                raise invalid
+            expression = None
+        else:
+            expression = parse(value, id, invalid)
         for name, attribute in (
-            ("id", id), ("target", target), ("operation", Operation(operation)), ("value", expression),
+            ("id", id), ("target", target), ("operation", Operation(operation)), ("value", expression), ("text", value),
             ("source", source), ("priority", priority), ("group", group),
         ):
             object.__setattr__(self, name, attribute)
@@ -170,7 +189,7 @@ class Modifier:
     def to_dict(self) -> dict[str, Any]:
         return {
             "id": self.id, "source": self.source, "target": str(self.target), "operation": self.operation.value,
-            "value": self.value.text, "priority": self.priority, "group": self.group,
+            "value": self.text, "priority": self.priority, "group": self.group,
         }
 
     def matches(self, target: Target) -> bool:
@@ -239,9 +258,10 @@ def apply_operation(value: int, modifier: Modifier, amount: int) -> int:
 
 
 def apply_dice_free(base: int, effective: Iterable[Modifier], variables: Mapping[str, int]) -> int:
-    """Apply effective modifiers in application order; ``set`` replaces base."""
+    """Apply effective numeric modifiers in application order; ``set`` replaces base."""
     value = base
     for modifier in effective:
+        assert modifier.value is not None, "tag modifiers are filtered out before applying"
         amount = evaluate_dice_free(modifier.value, variables, modifier.id)
         value = amount if modifier.operation is Operation.SET else apply_operation(value, modifier, amount)
     return value
@@ -264,7 +284,7 @@ def apply_modifiers(
         SpecError: ``dice_not_allowed`` for a matching modifier with dice, or
             an error from evaluating or applying a modifier.
     """
-    matching = [m for m in modifiers if m.matches(target)]
+    matching = [m for m in modifiers if m.operation.numeric and m.matches(target)]
     for modifier in matching:
         require_no_dice(modifier.value, modifier.id)
     effective, suppressed = select(matching)

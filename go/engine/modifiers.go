@@ -13,8 +13,10 @@ import (
 // Operation is what a modifier does to a value.
 type Operation string
 
-// Modifier operations, listed in the order of their phases. The string values
-// are part of the cross-language contract.
+// Modifier operations, listed in the order of their phases, then Tag. The
+// string values are part of the cross-language contract. Tag marks a check or
+// damage roll instead of changing a number: it comes before every phase, and
+// is ignored when resolving stats or applying modifiers to a value.
 const (
 	Set      Operation = "set"
 	Add      Operation = "add"
@@ -22,19 +24,30 @@ const (
 	Divide   Operation = "divide"
 	Minimum  Operation = "minimum"
 	Maximum  Operation = "maximum"
+	Tag      Operation = "tag"
 )
 
 var phases = []Operation{Set, Add, Multiply, Divide, Minimum, Maximum}
 
-// phase returns the zero-based phase of op, or -1 if op is unknown.
+// phase returns the zero-based phase of op; -1 for Tag, which comes before
+// every phase, and -2 if op is unknown.
 func (op Operation) phase() int {
 	for i, p := range phases {
 		if p == op {
 			return i
 		}
 	}
-	return -1
+	if op == Tag {
+		return -1
+	}
+	return -2
 }
+
+// Valid reports whether op is one of the operations above.
+func (op Operation) Valid() bool { return op.phase() > -2 }
+
+// Numeric reports whether op changes a number (every operation but Tag).
+func (op Operation) Numeric() bool { return op != Tag }
 
 // allowsDiceInChecks reports whether a check modifier with this operation may
 // contain dice.
@@ -130,8 +143,12 @@ type Modifier struct {
 	Source string
 	// Operation is what the modifier does.
 	Operation Operation
-	// Value is evaluated with the variables of the value being modified.
+	// Value is the parsed expression, evaluated with the variables of the
+	// value being modified; nil for Tag.
 	Value *dice.Expression
+	// Text is the value as given: expression text, or for Tag the name to add
+	// to the resolution's tags.
+	Text string
 	// Priority breaks ties in groups and among set modifiers.
 	Priority int64
 	// Group names a set of modifiers that do not stack; "" means none.
@@ -181,7 +198,7 @@ func (in modifierInput) build() (*Modifier, error) {
 	if !in.targetOK || !in.target.valid() {
 		return nil, invalid
 	}
-	if !in.operationOK || Operation(in.operation).phase() < 0 {
+	if !in.operationOK || !Operation(in.operation).Valid() {
 		return nil, invalid
 	}
 	if !in.sourceOK || !in.priorityOK || !inSafeRange(in.priority) {
@@ -193,9 +210,16 @@ func (in modifierInput) build() (*Modifier, error) {
 	if !in.valueOK {
 		return nil, invalid
 	}
-	expr, err := parseExpression(in.value, in.id)
-	if err != nil {
-		return nil, err
+	var expr *dice.Expression
+	if Operation(in.operation) == Tag {
+		if !isName(in.value) {
+			return nil, invalid
+		}
+	} else {
+		var err error
+		if expr, err = parseExpression(in.value, in.id); err != nil {
+			return nil, err
+		}
 	}
 	group := ""
 	if in.groupIsSet {
@@ -207,15 +231,17 @@ func (in modifierInput) build() (*Modifier, error) {
 		Source:    in.source,
 		Operation: Operation(in.operation),
 		Value:     expr,
+		Text:      in.value,
 		Priority:  in.priority,
 		Group:     group,
 	}, nil
 }
 
 // NewModifier creates a validated modifier. target is usually Named(...) or
-// Tagged(...); value is expression text. It
+// Tagged(...); value is expression text, or for Tag a name (not parsed). It
 // fails with specerr.InvalidModifier (subject: id) for an invalid id, target,
-// operation, priority, or group, or with the parse error of value.
+// operation, priority, or group, or a Tag value that is not a name; or with
+// the parse error of value.
 func NewModifier(id string, target ModifierTarget, op Operation, value string, opts ModifierOptions) (*Modifier, error) {
 	return modifierInput{
 		id: id, idOK: true,
@@ -267,8 +293,8 @@ func ModifierFromMap(m map[string]any) (*Modifier, error) {
 }
 
 // ToMap returns the modifier's serialized form, with all seven fields:
-// "id", "source", "target" (text form), "operation", "value" (expression
-// text), "priority", and "group" (nil for none).
+// "id", "source", "target" (text form), "operation", "value" (Text),
+// "priority", and "group" (nil for none).
 func (m *Modifier) ToMap() map[string]any {
 	var group any
 	if m.Group != "" {
@@ -279,7 +305,7 @@ func (m *Modifier) ToMap() map[string]any {
 		"source":    m.Source,
 		"target":    m.Target.String(),
 		"operation": string(m.Operation),
-		"value":     m.Value.Text(),
+		"value":     m.Text,
 		"priority":  m.Priority,
 		"group":     group,
 	}
@@ -309,10 +335,12 @@ func ids(modifiers []*Modifier) []string {
 	return out
 }
 
-func matching(modifiers []*Modifier, target Target) []*Modifier {
+// matching returns the modifiers matching target; with numericOnly, Tag
+// modifiers are left out.
+func matching(modifiers []*Modifier, target Target, numericOnly bool) []*Modifier {
 	out := []*Modifier{}
 	for _, m := range modifiers {
-		if m.Matches(target) {
+		if m.Matches(target) && (!numericOnly || m.Operation.Numeric()) {
 			out = append(out, m)
 		}
 	}
@@ -432,8 +460,8 @@ func magnitude(x int64) uint64 {
 	return uint64(x)
 }
 
-// applyDiceFree applies effective modifiers in application order; set
-// replaces the base.
+// applyDiceFree applies effective numeric modifiers in application order;
+// set replaces the base.
 func applyDiceFree(base int64, effective []*Modifier, variables map[string]int64) (int64, error) {
 	value := base
 	for _, m := range effective {
@@ -455,8 +483,9 @@ func applyDiceFree(base int64, effective []*Modifier, variables map[string]int64
 // ApplyModifiers applies the modifiers matching target to base, without
 // dice. vars supplies the variables of the modifier values; nil means none.
 // A matching modifier whose value contains dice is specerr.DiceNotAllowed.
+// Tag modifiers are ignored: not applied, suppressed, or listed.
 func ApplyModifiers(target Target, base int64, mods []*Modifier, vars map[string]int64) (*ModifierOutcome, error) {
-	candidates := matching(mods, target)
+	candidates := matching(mods, target, true)
 	for _, m := range candidates {
 		if err := requireNoDice(m.Value, m.ID); err != nil {
 			return nil, err

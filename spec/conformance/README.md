@@ -10,14 +10,18 @@ directory and run every case.
 | `rng/int-between.json` | `seed`, `lo`, `hi` → `values` from repeated `int_between(lo, hi)` and total `draws`; or `error` |
 | `dice/parse.json` | `expression` → `canonical` form; or `error` with `code` and `position` |
 | `dice/evaluate.json` | `expression`, `seed`, optional `variables` → `result` (a full RollResult); or `error` |
+| `dice/transforms.json` | `expression`, `transform` (`{"scale": factor}` or `{"replace": [index, term]}`) → canonical text; or `error` |
 | `engine/modifiers.json` | `target`, `base`, `modifiers`, optional `variables` → `value`, `applied`, `suppressed`; or `error` |
 | `engine/stats.json` | `stat_block`, `modifiers` → every stat's outcome; or `error` |
 | `engine/resources.json` | `resource`, `operations` → `initial` and resource `changes`; or `error` |
 | `engine/checks.json` | `request`, `seed` → check result; or `error` |
+| `engine/damage.json` | `request`, `seed` → damage result; or `error` |
 | `units/resolve.json` | `template`, `unit` → resolution; or `error` |
 | `units/operations.json` | file-level `template`; `unit`, `operations` → `results` and serialized `unit`; or `error` |
 | `units/checks.json` | file-level `template`; `unit`, `check`, `seed` → check result; or `error` |
-| `rulesets/compose.json` | `documents`, `base`, `overlays` → `components` and normalized `template`; or `error` |
+| `units/actions.json` | file-level `template`; `actor`, `target`, `act`, `seed` → action result and `target_resources`; or `error` |
+| `units/damage.json` | file-level `template` (or the case's); `unit`, `calls` → intake `results`, `hit_points`, `temporary_hit_points`; or `error` |
+| `rulesets/compose.json` | `documents`, `base`, `overlays` → `components`, normalized `template`, and `units`; or `error` |
 | `rulesets/config.json` | optional `explicit`, `environment`, `file` → effective configuration; or `error` |
 | `rulesets/bundled.json` | `base`, `overlays` (from the default registry), `unit` → `components`, `template`, `resolution` |
 

@@ -30,7 +30,11 @@ func TestComposeVectors(t *testing.T) {
 				if err != nil {
 					return nil, err
 				}
-				return map[string]any{"components": ruleset.Components(), "template": ruleset.Template().ToMap()}, nil
+				return map[string]any{
+					"components": ruleset.Components(),
+					"template":   ruleset.Template().ToMap(),
+					"units":      ruleset.Units(),
+				}, nil
 			})
 		})
 	}

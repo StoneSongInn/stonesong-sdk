@@ -1,0 +1,1010 @@
+{
+  "description": "Create a unit from the template below (or the case's own template), then call take_damage with each list of instances in calls. Results give each intake result and the unit's current hit_points and temporary_hit_points afterwards. See spec/units.md.",
+  "template": {
+    "stats": {
+      "ability.str": {
+        "base": 14
+      },
+      "ability.str_mod": {
+        "formula": "(ability.str - 10) / 2"
+      },
+      "proficiency": {
+        "base": 2
+      },
+      "armor_class": {
+        "base": 12
+      },
+      "hit_point_maximum": {
+        "base": 20
+      }
+    },
+    "resources": {
+      "hit_points": {
+        "maximum": "hit_point_maximum"
+      },
+      "temporary_hit_points": {
+        "maximum": "1000",
+        "initial": "0"
+      }
+    },
+    "actions": {
+      "strike": {
+        "check": {
+          "roll": "1d20 + ability.str_mod + proficiency",
+          "tags": [
+            "attack",
+            "melee"
+          ]
+        },
+        "against": "armor_class",
+        "damage": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + ability.str_mod",
+            "tags": [
+              "weapon"
+            ]
+          },
+          {
+            "type": "fire",
+            "roll": "1d4",
+            "when": "flaming"
+          }
+        ]
+      },
+      "shove": {
+        "check": {
+          "roll": "1d20 + ability.str_mod"
+        },
+        "against": "armor_class"
+      },
+      "bolt": {
+        "check": {
+          "roll": "1d20"
+        },
+        "damage": [
+          {
+            "type": "force",
+            "roll": "2d4"
+          }
+        ]
+      },
+      "gaze": {
+        "check": {
+          "roll": "1d20"
+        },
+        "against": "willpower",
+        "damage": [
+          {
+            "type": "psychic",
+            "roll": "1"
+          }
+        ]
+      }
+    },
+    "damage": {
+      "resource": "hit_points",
+      "buffers": [
+        "temporary_hit_points"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "damage reduces hit points",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "slashing",
+            "amount": 7
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "slashing",
+                "amount": 7,
+                "adjusted": 7
+              }
+            ],
+            "total": 7,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 13,
+                "requested": -7,
+                "applied": -7
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 13,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "instances are summed",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "slashing",
+            "amount": 4
+          },
+          {
+            "type": "fire",
+            "amount": 3
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "slashing",
+                "amount": 4,
+                "adjusted": 4
+              },
+              {
+                "type": "fire",
+                "amount": 3,
+                "adjusted": 3
+              }
+            ],
+            "total": 7,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 13,
+                "requested": -7,
+                "applied": -7
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 13,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "hit points stop at the minimum",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 25
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 25,
+                "adjusted": 25
+              }
+            ],
+            "total": 25,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 0,
+                "requested": -25,
+                "applied": -20
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 0,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "zero damage changes nothing",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 0
+          }
+        ],
+        []
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 0,
+                "adjusted": 0
+              }
+            ],
+            "total": 0,
+            "changes": [],
+            "tags": []
+          },
+          {
+            "instances": [],
+            "total": 0,
+            "changes": [],
+            "tags": []
+          }
+        ],
+        "hit_points": 20,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "buffers are spent first",
+      "unit": {
+        "id": "target",
+        "resources": {
+          "temporary_hit_points": {
+            "current": 5
+          }
+        }
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 8
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 8,
+                "adjusted": 8
+              }
+            ],
+            "total": 8,
+            "changes": [
+              {
+                "resource": "temporary_hit_points",
+                "before": 5,
+                "after": 0,
+                "requested": -5,
+                "applied": -5
+              },
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 17,
+                "requested": -3,
+                "applied": -3
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 17,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "a buffer that covers everything",
+      "unit": {
+        "id": "target",
+        "resources": {
+          "temporary_hit_points": {
+            "current": 5
+          }
+        }
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 5
+          }
+        ],
+        [
+          {
+            "type": "cold",
+            "amount": 1
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 5,
+                "adjusted": 5
+              }
+            ],
+            "total": 5,
+            "changes": [
+              {
+                "resource": "temporary_hit_points",
+                "before": 5,
+                "after": 0,
+                "requested": -5,
+                "applied": -5
+              }
+            ],
+            "tags": []
+          },
+          {
+            "instances": [
+              {
+                "type": "cold",
+                "amount": 1,
+                "adjusted": 1
+              }
+            ],
+            "total": 1,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 19,
+                "requested": -1,
+                "applied": -1
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 19,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "an empty buffer is skipped",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 2
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 2,
+                "adjusted": 2
+              }
+            ],
+            "total": 2,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 18,
+                "requested": -2,
+                "applied": -2
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 18,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "calls accumulate",
+      "unit": {
+        "id": "target",
+        "resources": {
+          "hit_points": {
+            "current": 10
+          }
+        }
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 3
+          }
+        ],
+        [
+          {
+            "type": "fire",
+            "amount": 4
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 3,
+                "adjusted": 3
+              }
+            ],
+            "total": 3,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 10,
+                "after": 7,
+                "requested": -3,
+                "applied": -3
+              }
+            ],
+            "tags": []
+          },
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 4,
+                "adjusted": 4
+              }
+            ],
+            "total": 4,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 7,
+                "after": 3,
+                "requested": -4,
+                "applied": -4
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 3,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "modifiers on all damage taken",
+      "unit": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "aura",
+            "target": "#damage_taken",
+            "operation": "add",
+            "value": "-5"
+          }
+        ]
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 28
+          },
+          {
+            "type": "cold",
+            "amount": 3
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 28,
+                "adjusted": 23
+              },
+              {
+                "type": "cold",
+                "amount": 3,
+                "adjusted": 0
+              }
+            ],
+            "total": 23,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 0,
+                "requested": -23,
+                "applied": -20
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 0,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "modifiers on one damage type",
+      "unit": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "ward",
+            "target": "damage_taken.fire",
+            "operation": "divide",
+            "value": "2"
+          },
+          {
+            "id": "immune",
+            "target": "damage_taken.poison",
+            "operation": "multiply",
+            "value": "0"
+          }
+        ]
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 7
+          },
+          {
+            "type": "poison",
+            "amount": 9
+          },
+          {
+            "type": "cold",
+            "amount": 2
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 7,
+                "adjusted": 3
+              },
+              {
+                "type": "poison",
+                "amount": 9,
+                "adjusted": 0
+              },
+              {
+                "type": "cold",
+                "amount": 2,
+                "adjusted": 2
+              }
+            ],
+            "total": 5,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 15,
+                "requested": -5,
+                "applied": -5
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 15,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "dealt-damage modifiers do not apply",
+      "unit": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "hot",
+            "target": "damage.fire",
+            "operation": "add",
+            "value": "5"
+          }
+        ]
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 2
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 2,
+                "adjusted": 2
+              }
+            ],
+            "total": 2,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 18,
+                "requested": -2,
+                "applied": -2
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 18,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "modifier values use stats",
+      "unit": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "soak",
+            "target": "#damage_taken",
+            "operation": "add",
+            "value": "-ability.str_mod"
+          }
+        ]
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 5
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 5,
+                "adjusted": 3
+              }
+            ],
+            "total": 3,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 17,
+                "requested": -3,
+                "applied": -3
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 17,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "tag modifiers are ignored",
+      "unit": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "t",
+            "target": "#damage_taken",
+            "operation": "tag",
+            "value": "brave"
+          }
+        ]
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 2
+          }
+        ]
+      ],
+      "result": {
+        "results": [
+          {
+            "instances": [
+              {
+                "type": "fire",
+                "amount": 2,
+                "adjusted": 2
+              }
+            ],
+            "total": 2,
+            "changes": [
+              {
+                "resource": "hit_points",
+                "before": 20,
+                "after": 18,
+                "requested": -2,
+                "applied": -2
+              }
+            ],
+            "tags": []
+          }
+        ],
+        "hit_points": 18,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "dice in a damage-taken modifier",
+      "unit": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "d",
+            "target": "#damage_taken",
+            "operation": "add",
+            "value": "-1d4"
+          }
+        ]
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 2
+          }
+        ]
+      ],
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 1,
+        "subject": "d"
+      }
+    },
+    {
+      "name": "negative amount",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": -1
+          }
+        ]
+      ],
+      "error": {
+        "code": "invalid_amount"
+      }
+    },
+    {
+      "name": "amount not an integer",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 1.5
+          }
+        ]
+      ],
+      "error": {
+        "code": "invalid_amount"
+      }
+    },
+    {
+      "name": "type not a name",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "Fire",
+            "amount": 1
+          }
+        ]
+      ],
+      "error": {
+        "code": "invalid_amount"
+      }
+    },
+    {
+      "name": "type with a dot",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "fire.magic",
+            "amount": 1
+          }
+        ]
+      ],
+      "error": {
+        "code": "invalid_amount"
+      }
+    },
+    {
+      "name": "unknown instance field",
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 1,
+            "source": "x"
+          }
+        ]
+      ],
+      "error": {
+        "code": "invalid_amount"
+      }
+    },
+    {
+      "name": "resolution errors are reported",
+      "unit": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "bad",
+            "target": "proficiency",
+            "operation": "add",
+            "value": "x"
+          }
+        ]
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 1
+          }
+        ]
+      ],
+      "error": {
+        "code": "unknown_variable",
+        "position": 0,
+        "subject": "bad"
+      }
+    },
+    {
+      "name": "a template without a damage entry",
+      "template": {
+        "stats": {
+          "ability.str": {
+            "base": 14
+          },
+          "ability.str_mod": {
+            "formula": "(ability.str - 10) / 2"
+          },
+          "proficiency": {
+            "base": 2
+          },
+          "armor_class": {
+            "base": 12
+          },
+          "hit_point_maximum": {
+            "base": 20
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "hit_point_maximum"
+          },
+          "temporary_hit_points": {
+            "maximum": "1000",
+            "initial": "0"
+          }
+        },
+        "actions": {
+          "strike": {
+            "check": {
+              "roll": "1d20 + ability.str_mod + proficiency",
+              "tags": [
+                "attack",
+                "melee"
+              ]
+            },
+            "against": "armor_class",
+            "damage": [
+              {
+                "type": "slashing",
+                "roll": "1d6 + ability.str_mod",
+                "tags": [
+                  "weapon"
+                ]
+              },
+              {
+                "type": "fire",
+                "roll": "1d4",
+                "when": "flaming"
+              }
+            ]
+          },
+          "shove": {
+            "check": {
+              "roll": "1d20 + ability.str_mod"
+            },
+            "against": "armor_class"
+          },
+          "bolt": {
+            "check": {
+              "roll": "1d20"
+            },
+            "damage": [
+              {
+                "type": "force",
+                "roll": "2d4"
+              }
+            ]
+          },
+          "gaze": {
+            "check": {
+              "roll": "1d20"
+            },
+            "against": "willpower",
+            "damage": [
+              {
+                "type": "psychic",
+                "roll": "1"
+              }
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "calls": [
+        [
+          {
+            "type": "fire",
+            "amount": 1
+          }
+        ]
+      ],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "target"
+      }
+    }
+  ]
+}

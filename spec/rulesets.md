@@ -4,7 +4,7 @@ Status: v0 (draft). Conformance vectors: [`conformance/rulesets/`](conformance/r
 
 Rulesets are layer 4: the rules of a particular game, as data wherever
 possible. A ruleset provides a [unit template](units.md) and, optionally, code
-that adds hooks to the [resolution pipeline](engine.md#resolution-pipeline).
+that adds hooks to the [unit pipelines](units.md#pipelines).
 Overlays (layer 5) are rulesets stacked on another. See
 [ADR-0007](../docs/adr/0007-units-and-rulesets.md).
 
@@ -32,12 +32,18 @@ Each ruleset is a JSON document, `rulesets/<id>/ruleset.json`:
 | `version`   | string         | The ruleset's own version, for display                   |
 | `license`   | string         | SPDX identifier of the content's license (`MIT`, `CC-BY-4.0`) |
 | `extends`   | ruleset id or `null` | The ruleset this one builds on; optional, default `null` |
-| `stats`, `resources`, `checks` | | Unit template entries (see [units](units.md)); optional, default `{}` |
+| `stats`, `resources`, `checks`, `actions` | | Unit template entries (see [units](units.md)); optional, default `{}` |
+| `damage`    | object or `null` | The template's damage entry; optional                  |
+| `units`     | map            | Ready-made unit data (for example, monsters), by name, without `id`; optional, default `{}` |
 
 `id`, `name`, `version`, and `license` are required. A missing or ill-typed
 field, an invalid id, or an unknown field is `invalid_definition` with the
-ruleset's id as subject (no subject if the id is not a string). The template
-entries are then validated as a unit template, with their own subjects.
+ruleset's id as subject (no subject if the id is not a string); so is a `units`
+key that is not a name or a value that is not an object or has an `id`. The
+template entries are then validated as a unit template, with their own
+subjects, except that a `damage` entry may name resources the document does not
+define (they may be inherited); the composed template checks them. Ready-made unit data is validated against the composed template only
+when a unit is created from it.
 
 ## Composition
 
@@ -54,18 +60,22 @@ ruleset that reaches itself through `extends` is `circular_dependency`
 (subject: the first id on the cycle that is reached twice).
 
 **Merging.** Starting from an empty template, each component's `stats`,
-`resources`, and `checks` entries are added in component order; an entry
-replaces any earlier entry with the same name, whole. The merged template is
+`resources`, `checks`, and `actions` entries and `units` are added in component
+order; an entry replaces any earlier entry with the same name, whole. The last
+non-null `damage` entry wins. The merged template is
 then validated as a unit template; it is reported in normalized form (see
-[units](units.md)).
+[units](units.md)), with `units` in name order.
 
-**Hooks.** A composition's pipeline is a new engine pipeline to which each
-component's hook installer (if it has one) is applied in component order. Hooks
-with equal order therefore run base first, overlays last.
+**Hooks.** A composition's pipelines are new check, damage, and intake
+pipelines (see [units](units.md#pipelines)) to which each component's hook
+installer (if it has one) is applied in component order. Hooks with equal order
+therefore run base first, overlays last.
 
 A composition exposes its component ids in order, the merged template, a
-pipeline factory (a new pipeline each time, so callers may add hooks), and a way
-to create units from its template that use its pipeline.
+pipelines factory (new pipelines each time, so callers may add hooks), and ways
+to create units from its template that use its pipelines: from unit data, or
+from one of its `units` by id with a new unit id (`unknown_unit`, subject the
+id, if there is none).
 
 ## Registry
 
@@ -123,6 +133,7 @@ These extend the engine's and units' errors.
 | Code              | Subject     | When                                             |
 |-------------------|-------------|--------------------------------------------------|
 | `unknown_ruleset` | ruleset id  | A composition names an unregistered ruleset      |
+| `unknown_unit`    | unit id     | No ready-made unit with that id                  |
 
 `invalid_definition` covers malformed documents, duplicate registration, and
 bad configuration; `circular_dependency` covers `extends` cycles.

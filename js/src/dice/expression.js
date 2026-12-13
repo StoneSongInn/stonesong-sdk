@@ -5,7 +5,7 @@
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { RandomSource, SystemRandom } from "../rng/source.js";
-import { DiceNode } from "./nodes.js";
+import { BinaryNode, CallNode, DiceNode, UnaryNode } from "./nodes.js";
 import { parse } from "./parser.js";
 import { RollResult } from "./result.js";
 
@@ -92,6 +92,70 @@ export class Expression {
   }
 
   /**
+   * Multiply every dice term's count by factor; see "Dice transforms" in
+   * spec/expressions.md. Selectors are unchanged.
+   *
+   * @example
+   * Expression.parse("1d6 + 2").scaleDice(2).text; // "(2d6 + 2)"
+   *
+   * @param {number} factor An integer >= 1.
+   * @returns {Expression} A new expression whose text is the canonical form.
+   * @throws {SpecError} `invalid_range` (no position) for a bad factor, or a
+   *   parse error (such as `dice_count_out_of_range`) in the result.
+   */
+  scaleDice(factor) {
+    if (!Number.isSafeInteger(factor) || factor < 1) {
+      throw new SpecError(ErrorCode.INVALID_RANGE);
+    }
+    return this.#transform((node) => diceText(node, String(BigInt(node.count) * BigInt(factor))));
+  }
+
+  /**
+   * Replace the dice term at index (evaluation order) with term; see "Dice
+   * transforms" in spec/expressions.md.
+   *
+   * @example
+   * Expression.parse("1d20 + 5").replaceDice(0, "2d20kh1").text; // "(2d20kh1 + 5)"
+   *
+   * @param {number} index Zero-based index into {@link Expression#diceNodes}.
+   * @param {string} term A single dice term in dice notation.
+   * @returns {Expression} A new expression whose text is the canonical form.
+   * @throws {SpecError} `invalid_range` (no position) if there is no dice
+   *   term at index or term is not exactly one dice term.
+   */
+  replaceDice(index, term) {
+    const dice = this.diceNodes();
+    if (!Number.isSafeInteger(index) || index < 0 || index >= dice.length) {
+      throw new SpecError(ErrorCode.INVALID_RANGE);
+    }
+    let replacement = null;
+    if (typeof term === "string") {
+      try {
+        replacement = parse(term);
+      } catch (error) {
+        if (!(error instanceof SpecError)) {
+          throw error;
+        }
+      }
+    }
+    if (!(replacement instanceof DiceNode)) {
+      throw new SpecError(ErrorCode.INVALID_RANGE);
+    }
+    const target = dice[index];
+    const text = replacement.canonical();
+    return this.#transform((node) => (node === target ? text : node.canonical()));
+  }
+
+  /**
+   * Parse the canonical form with each dice term's text given by diceText.
+   * @param {(node: DiceNode) => string} diceText
+   * @returns {Expression}
+   */
+  #transform(diceText) {
+    return Expression.parse(render(this.#root, diceText));
+  }
+
+  /**
    * Roll the dice and compute the total.
    *
    * @param {RandomSource} [rng] Defaults to a new {@link SystemRandom}.
@@ -118,6 +182,37 @@ export class Expression {
   toString() {
     return this.#text;
   }
+}
+
+/**
+ * A dice term's notation with count replaced.
+ * @param {DiceNode} node
+ * @param {string} count
+ */
+function diceText(node, count) {
+  return `${count}d${node.sides}${node.selector ? node.selector.notation : ""}`;
+}
+
+/**
+ * The canonical form of node, with each dice term's text given by diceText.
+ * @param {import("./nodes.js").Node} node
+ * @param {(node: DiceNode) => string} diceText
+ * @returns {string}
+ */
+function render(node, diceText) {
+  if (node instanceof DiceNode) {
+    return diceText(node);
+  }
+  if (node instanceof UnaryNode) {
+    return `(${node.operator}${render(node.operand, diceText)})`;
+  }
+  if (node instanceof BinaryNode) {
+    return `(${render(node.left, diceText)} ${node.operator} ${render(node.right, diceText)})`;
+  }
+  if (node instanceof CallNode) {
+    return `${node.name}(${node.arguments.map((argument) => render(argument, diceText)).join(", ")})`;
+  }
+  return node.canonical();
 }
 
 /**

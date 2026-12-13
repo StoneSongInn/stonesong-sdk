@@ -7,7 +7,8 @@ import unittest
 
 import tabletopsdk.rulesets
 import tabletopsdk.rulesets.documents
-from tabletopsdk.engine import Pipeline, Resolution, Stage
+from tabletopsdk.engine import Resolution, Stage
+from tabletopsdk.units import IntakeStage, Pipelines
 from tabletopsdk.errors import ErrorCode, SpecError
 from tabletopsdk.rng import Xoshiro128StarStar
 from tabletopsdk.rulesets import Config, Registry, RulesetDefinition, default_registry, load, load_config
@@ -24,12 +25,12 @@ def doc(id: str, **fields: object) -> dict[str, object]:
 
 
 def tagger(tag: str, log: list[str]):  # noqa: ANN201
-    def install(pipeline: Pipeline) -> None:
+    def install(pipelines: Pipelines) -> None:
         def hook(resolution: Resolution) -> None:
             log.append(tag)
             resolution.tags.add(tag)
 
-        pipeline.add_hook(Stage.EVALUATE, hook, order=1)
+        pipelines.check.add_hook(Stage.EVALUATE, hook, order=1)
 
     return install
 
@@ -47,9 +48,9 @@ class Composition(unittest.TestCase):
 
     def test_each_pipeline_is_new(self) -> None:
         ruleset = default_registry().compose("core")
-        first = ruleset.pipeline()
+        first = ruleset.pipelines().check
         first.add_hook(Stage.BUILD, lambda r: None)
-        self.assertEqual(len(ruleset.pipeline().hooks(Stage.BUILD)), 1)
+        self.assertEqual(len(ruleset.pipelines().check.hooks(Stage.BUILD)), 1)
 
     def test_register_a_definition(self) -> None:
         registry = Registry()
@@ -60,7 +61,28 @@ class Composition(unittest.TestCase):
 
     def test_definition_round_trips(self) -> None:
         data = doc("x", extends="core", stats={"a": {"base": 1}})
-        self.assertEqual(RulesetDefinition(data).to_dict(), {**data, "resources": {}, "checks": {}})
+        self.assertEqual(RulesetDefinition(data).to_dict(), {**data, "resources": {}, "checks": {}, "actions": {}, "damage": None, "units": {}})
+
+    def test_installers_receive_every_pipeline(self) -> None:
+        def install(pipelines: Pipelines) -> None:
+            pipelines.damage.add_hook(Stage.FINALIZE, lambda r: None)
+            pipelines.intake.add_hook(IntakeStage.APPLY, lambda r: None)
+
+        registry = Registry()
+        registry.register(doc("x"), install)
+        pipelines = registry.compose("x").pipelines()
+        self.assertEqual(len(pipelines.damage.hooks(Stage.FINALIZE)), 2)
+        self.assertEqual(len(pipelines.intake.hooks(IntakeStage.APPLY)), 2)
+
+    def test_ready_made_units(self) -> None:
+        registry = Registry()
+        registry.register(doc("x", stats={"level": {"base": 1}}, units={"rat": {"name": "Rat", "stats": {"level": {"base": 2}}}}))
+        ruleset = registry.compose("x")
+        rat = ruleset.unit("rat", "rat_1")
+        self.assertEqual((rat.id, rat.name, rat.variables()), ("rat_1", "Rat", {"level": 2}))
+        with self.assertRaises(SpecError) as raised:
+            ruleset.unit("wolf", "wolf_1")
+        self.assertEqual((raised.exception.code, raised.exception.subject), (ErrorCode.UNKNOWN_UNIT, "wolf"))
 
     def test_installer_must_be_callable(self) -> None:
         with self.assertRaises(TypeError):

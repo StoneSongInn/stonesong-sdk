@@ -54,9 +54,11 @@ const (
 	// Units.
 	UnknownResource Code = "unknown_resource"
 	UnknownCheck    Code = "unknown_check"
+	UnknownAction   Code = "unknown_action"
 
 	// Rulesets.
 	UnknownRuleset Code = "unknown_ruleset"
+	UnknownUnit    Code = "unknown_unit"
 )
 
 // NoPosition is the Position of an error that has no location.

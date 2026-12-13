@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 
 import {
   CheckDefinition,
+  DamageInstance,
   ErrorCode,
+  Expression,
+  IntakeStage,
   Modifier,
   ModifierTarget,
   Operation,
@@ -94,8 +97,48 @@ describe("unit check vectors", () => {
   }
 });
 
+describe("unit action vectors", () => {
+  const data = loadFile("units/actions.json");
+  const template = UnitTemplate.fromJSON(data.template);
+  for (const c of data.cases) {
+    vectorCount++;
+    test(c.name, () =>
+      runCase(c, () => {
+        const actor = Unit.fromJSON(c.actor, template);
+        const target = Unit.fromJSON(c.target, template);
+        const call = c.act;
+        const result = actor.act(call.name, target, {
+          modifiers: (call.modifiers ?? []).map((/** @type {any} */ m) => Modifier.fromJSON(m)),
+          variables: call.variables,
+          rng: new Xoshiro128StarStar(c.seed),
+        });
+        return { ...result.toJSON(), target_resources: target.resolve().toJSON().resources };
+      }),
+    );
+  }
+});
+
+describe("unit damage vectors", () => {
+  const data = loadFile("units/damage.json");
+  for (const c of data.cases) {
+    vectorCount++;
+    test(c.name, () =>
+      runCase(c, () => {
+        const unit = makeUnit(c.template ?? data.template, c.unit);
+        const results = c.calls.map((/** @type {any} */ call) => unit.takeDamage(call));
+        const resources = unit.resolve().resources;
+        return {
+          results,
+          hit_points: resources.get("hit_points")?.current,
+          temporary_hit_points: resources.get("temporary_hit_points")?.current,
+        };
+      }),
+    );
+  }
+});
+
 test("every unit vector ran", () => {
-  assert.equal(vectorCount, 61);
+  assert.equal(vectorCount, 119);
 });
 
 /**
@@ -193,7 +236,7 @@ describe("unit behavior", () => {
 
   test("unit pipeline hooks apply to checks", () => {
     const unit = new Unit("u", { template: TEMPLATE });
-    unit.pipeline.addHook(Stage.FINALIZE, (resolution) => resolution.tags.add("seen"), -1);
+    unit.pipelines.check.addHook(Stage.FINALIZE, (resolution) => resolution.tags.add("seen"), -1);
     const result = unit.check("save", { rng: new Xoshiro128StarStar(1) });
     assert.deepEqual(result.tags, ["seen"]);
   });
@@ -226,5 +269,84 @@ describe("unit behavior", () => {
   test("the units subpath exports the same API", () => {
     assert.equal(units.Unit, Unit);
     assert.equal(units.UnitTemplate, UnitTemplate);
+  });
+});
+
+const COMBAT = UnitTemplate.fromJSON({
+  stats: { armor_class: { base: 10 } },
+  resources: { hit_points: { maximum: "20" }, shield: { maximum: "10", initial: "0" } },
+  actions: {
+    hit: {
+      check: { roll: "20", tags: ["attack"] },
+      against: "armor_class",
+      damage: [{ type: "fire", roll: "1d6" }],
+    },
+  },
+  damage: { resource: "hit_points", buffers: ["shield"] },
+});
+
+describe("combat", () => {
+  test("damage hooks can double dice", () => {
+    const actor = new Unit("a", { template: COMBAT });
+    const target = new Unit("t", { template: COMBAT });
+    actor.pipelines.damage.addHook(
+      Stage.MODIFY,
+      (resolution) => {
+        for (const part of resolution.parts) {
+          part.expression = Expression.parse(part.expression).scaleDice(2).text;
+        }
+      },
+      1,
+    );
+    const result = actor.act("hit", target, { rng: new Xoshiro128StarStar(42) });
+    assert.equal(result.damage?.parts[0].expression, "2d6");
+  });
+
+  test("intake hooks run on the target", () => {
+    const actor = new Unit("a", { template: COMBAT });
+    const target = new Unit("t", { template: COMBAT, tags: ["fireproof"] });
+    target.pipelines.intake.addHook(
+      IntakeStage.ADJUST,
+      (resolution) => {
+        if (resolution.unit.tags.includes("fireproof")) {
+          for (const instance of resolution.instances) {
+            if (instance.type === "fire") {
+              instance.adjusted = 0;
+            }
+          }
+        }
+        resolution.tags.add("immune");
+      },
+      1,
+    );
+    const result = actor.act("hit", target, { rng: new Xoshiro128StarStar(42) });
+    assert.deepEqual(plain(result.intake), { instances: plain(result.intake?.instances), total: 0, changes: [], tags: ["immune"] });
+    assert.equal(target.resolve().resources.get("hit_points")?.current, 20);
+  });
+
+  test("takeDamage accepts instances and plain objects", () => {
+    const unit = new Unit("t", { template: COMBAT });
+    assert.equal(unit.takeDamage([new DamageInstance("cold", 3)]).total, 3);
+    assert.equal(unit.takeDamage([{ type: "cold", amount: 2 }]).total, 2);
+    assert.equal(unit.resolve().resources.get("hit_points")?.current, 15);
+    throwsSpec(() => unit.takeDamage([{ type: "cold", amount: -1 }]), ErrorCode.INVALID_AMOUNT, null);
+    throwsSpec(() => new Unit("x").takeDamage([]), ErrorCode.INVALID_DEFINITION, "x");
+  });
+
+  test("tag modifiers keep their text", () => {
+    const modifier = new Modifier({ id: "adv", target: ModifierTarget.tagged("attack"), operation: Operation.TAG, value: "advantage" });
+    assert.equal(modifier.value, null);
+    assert.equal(modifier.toJSON().value, "advantage");
+    assert.deepEqual(Modifier.fromJSON(modifier.toJSON()), modifier);
+  });
+
+  test("template actions and unit actions merge", () => {
+    const unit = Unit.fromJSON({ id: "u", actions: { kick: { check: { roll: "1d20" } } } }, COMBAT);
+    assert.deepEqual([...unit.actions.keys()], ["hit", "kick"]);
+    throwsSpec(() => unit.act("nope", unit), ErrorCode.UNKNOWN_ACTION, "nope");
+  });
+
+  test("initial sets the starting amount", () => {
+    assert.equal(new Unit("u", { template: COMBAT }).resolve().resources.get("shield")?.current, 0);
   });
 });

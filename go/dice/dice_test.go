@@ -127,3 +127,46 @@ func TestStringPreservesInput(t *testing.T) {
 		t.Errorf("String() = %q", expr.String())
 	}
 }
+
+func TestTransformVectors(t *testing.T) {
+	var cases []struct {
+		Name       string `json:"name"`
+		Expression string `json:"expression"`
+		Transform  struct {
+			Scale   *int64 `json:"scale"`
+			Replace []any  `json:"replace"`
+		} `json:"transform"`
+		Result string                 `json:"result"`
+		Error  *conformance.ErrorCase `json:"error"`
+	}
+	conformance.Load(t, "dice/transforms.json", &cases)
+	for _, tc := range cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			conformance.RunCase(t, tc.Result, tc.Error, func() (any, error) {
+				expr, err := Parse(tc.Expression)
+				if err != nil {
+					return nil, err
+				}
+				var out *Expression
+				if tc.Transform.Scale != nil {
+					out, err = expr.ScaleDice(*tc.Transform.Scale)
+				} else {
+					out, err = expr.ReplaceDice(int(tc.Transform.Replace[0].(float64)), tc.Transform.Replace[1].(string))
+				}
+				if err != nil {
+					return nil, err
+				}
+				return out.Text(), nil
+			})
+		})
+	}
+}
+
+func TestScaleDiceBeyondInt(t *testing.T) {
+	expr, _ := Parse("2d6")
+	_, err := expr.ScaleDice(rng.MaxSafeInteger)
+	var specErr *specerr.Error
+	if !errors.As(err, &specErr) {
+		t.Fatalf("error = %v, want a parse error", err)
+	}
+}

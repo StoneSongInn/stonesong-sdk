@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * The engine (layer 2): modifiers, stats, resources, checks, and the
- * resolution pipeline. See spec/engine.md.
+ * The engine (layer 2): modifiers, stats, resources, checks, damage, and
+ * the resolution pipelines. See spec/engine.md.
  *
  * @example
  * const bless = new Modifier({ id: "bless", target: ModifierTarget.tagged("attack"), operation: Operation.ADD, value: "1d4" });
@@ -14,7 +14,17 @@
  * @module tabletopsdk/engine
  */
 export { CheckRequest, CheckResult, Comparator } from "./checks.js";
+export {
+  DamagePart,
+  DamagePartResult,
+  DamagePipeline,
+  DamageRequest,
+  DamageResolution,
+  DamageResult,
+  PartResolution,
+  resolveDamage,
+} from "./damage.js";
 export { Modifier, ModifierOutcome, ModifierTarget, Operation, Target, TargetKind, applyModifiers } from "./modifiers.js";
-export { Pipeline, Resolution, STAGES, Stage, resolveCheck } from "./pipeline.js";
+export { Pipeline, Resolution, STAGES, Stage, StagedPipeline, resolveCheck } from "./pipeline.js";
 export { Resource, ResourceChange } from "./resources.js";
 export { Stat, StatBlock } from "./stats.js";

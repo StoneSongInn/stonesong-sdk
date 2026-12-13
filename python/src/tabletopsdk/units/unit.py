@@ -11,9 +11,11 @@ from tabletopsdk.dice import Expression
 from tabletopsdk.engine import (
     CheckRequest,
     CheckResult,
+    DamagePart,
+    DamageRequest,
+    DamageResult,
     Modifier,
     ModifierOutcome,
-    Pipeline,
     Resource,
     ResourceChange,
     Stat,
@@ -21,13 +23,14 @@ from tabletopsdk.engine import (
 )
 from tabletopsdk.engine._common import evaluate_dice_free, is_name, is_safe_int
 from tabletopsdk.errors import ErrorCode, SpecError
-from tabletopsdk.rng import RandomSource
+from tabletopsdk.rng import RandomSource, SystemRandom
 from tabletopsdk.rng.source import MAX_SAFE_INTEGER
-from tabletopsdk.units.templates import UnitTemplate, bound, valid_tags
+from tabletopsdk.units.intake import DamageInstance, IntakeResult, Pipelines
+from tabletopsdk.units.templates import ActionDefinition, UnitTemplate, bound, valid_tags
 
-__all__ = ["ResourceEntry", "ResourceState", "Unit", "UnitResolution"]
+__all__ = ["ActionResult", "ResourceEntry", "ResourceState", "Unit", "UnitResolution"]
 
-_UNIT_FIELDS = frozenset({"id", "name", "tags", "stats", "resources", "modifiers"})
+_UNIT_FIELDS = frozenset({"id", "name", "tags", "stats", "resources", "actions", "modifiers"})
 _ENTRY_FIELDS = frozenset({"current", "maximum", "minimum"})
 
 
@@ -84,6 +87,23 @@ class UnitResolution:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class ActionResult:
+    """The outcome of an action: its check, and the damage dealt and taken
+    (both ``None`` when no damage was dealt)."""
+
+    check: CheckResult
+    damage: DamageResult | None
+    intake: IntakeResult | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "check": self.check.to_dict(),
+            "damage": None if self.damage is None else self.damage.to_dict(),
+            "intake": None if self.intake is None else self.intake.to_dict(),
+        }
+
+
 class Unit:
     """A game entity made from a template and its own data. Mutable.
 
@@ -106,14 +126,19 @@ class Unit:
         tags: Descriptive labels; they do not affect modifier matching.
         stats: Stats added to, or replacing by name, the template's.
         resources: The unit's resource entries.
-        modifiers: Apply to the unit's stats and checks.
-        pipeline: Resolves the unit's checks; default a new engine pipeline.
+        actions: Actions added to, or replacing by name, the template's.
+        modifiers: Apply to the unit's stats, checks, actions, and damage.
+        pipelines: Resolve the unit's checks, damage, and damage taken;
+            default a new :class:`Pipelines`.
 
     Raises:
         SpecError: As ``spec/units.md`` defines for unit validation.
     """
 
-    __slots__ = ("_block", "_current", "_entries", "_id", "_modifiers", "_name", "_pipeline", "_stats", "_tags", "_template")
+    __slots__ = (
+        "_actions", "_block", "_current", "_entries", "_id", "_modifiers", "_name", "_pipelines", "_stats", "_tags",
+        "_template",
+    )
 
     def __init__(
         self,
@@ -124,8 +149,9 @@ class Unit:
         tags: Iterable[str] = (),
         stats: Iterable[Stat] = (),
         resources: Iterable[ResourceEntry] = (),
+        actions: Iterable[ActionDefinition] = (),
         modifiers: Iterable[Modifier] = (),
-        pipeline: Pipeline | None = None,
+        pipelines: Pipelines | None = None,
     ) -> None:
         invalid = SpecError(ErrorCode.INVALID_DEFINITION, subject=id if isinstance(id, str) else None)
         if not is_name(id) or not isinstance(name, str) or not valid_tags(tags):
@@ -143,13 +169,14 @@ class Unit:
         self._tags = frozenset(tags)
         self._stats = own
         self._entries = entries
+        self._actions = {a.name: a for a in sorted(actions, key=lambda a: a.name)}
         self._modifiers = list(modifiers)
-        self._pipeline = pipeline if pipeline is not None else Pipeline()
+        self._pipelines = pipelines if pipelines is not None else Pipelines()
         names = sorted(set(self._template.resources) | set(entries))
         self._current: dict[str, int | None] = {n: entries[n].current if n in entries else None for n in names}
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any], template: UnitTemplate | None = None, pipeline: Pipeline | None = None) -> Unit:
+    def from_dict(cls, data: Mapping[str, Any], template: UnitTemplate | None = None, pipelines: Pipelines | None = None) -> Unit:
         """Create a unit from its serialized form, validating in the order
         ``spec/units.md`` defines."""
         template = template if template is not None else UnitTemplate()
@@ -159,9 +186,10 @@ class Unit:
             raise invalid
         name, tags = data.get("name", ""), data.get("tags", [])
         stats, resources, modifiers = data.get("stats", {}), data.get("resources", {}), data.get("modifiers", [])
+        actions = data.get("actions", {})
         if not isinstance(name, str) or not isinstance(tags, list) or not valid_tags(tags) or not isinstance(stats, Mapping):
             raise invalid
-        if not isinstance(resources, Mapping) or not isinstance(modifiers, list):
+        if not isinstance(resources, Mapping) or not isinstance(actions, Mapping) or not isinstance(modifiers, list):
             raise invalid
         own = StatBlock.from_dict({"stats": stats}).stats.values()
         entries = []
@@ -174,9 +202,10 @@ class Unit:
             if res not in template.resources and "maximum" not in spec:
                 raise SpecError(ErrorCode.INVALID_DEFINITION, subject=res)
             entries.append(ResourceEntry(res, current=spec.get("current"), maximum=spec.get("maximum"), minimum=spec.get("minimum")))
+        own_actions = [ActionDefinition.from_dict(action, actions[action]) for action in sorted(actions)]
         parsed_modifiers = [Modifier.from_dict(m) for m in modifiers]
         return cls(raw_id, template=template, name=name, tags=tags, stats=own, resources=entries,
-                   modifiers=parsed_modifiers, pipeline=pipeline)
+                   actions=own_actions, modifiers=parsed_modifiers, pipelines=pipelines)
 
     # -- Properties ---------------------------------------------------------
 
@@ -197,9 +226,16 @@ class Unit:
         return self._template
 
     @property
-    def pipeline(self) -> Pipeline:
-        """The pipeline that resolves this unit's checks; hooks may be added."""
-        return self._pipeline
+    def pipelines(self) -> Pipelines:
+        """The pipelines that resolve this unit's checks, damage, and damage
+        taken; hooks may be added."""
+        return self._pipelines
+
+    @property
+    def actions(self) -> Mapping[str, ActionDefinition]:
+        """The unit's actions, the template's and its own, by name, in name order."""
+        merged = {**self._template.actions, **self._actions}
+        return {name: merged[name] for name in sorted(merged)}
 
     @property
     def modifiers(self) -> tuple[Modifier, ...]:
@@ -211,18 +247,22 @@ class Unit:
         """Resolve stats, then resource bounds, then clamp resource amounts."""
         outcomes = self._block.resolve(self._modifiers)
         values = {name: outcome.value for name, outcome in outcomes.items()}
-        bounds: dict[str, tuple[int, int]] = {}
+        bounds: dict[str, tuple[int, int, int]] = {}
         for res in self._current:
             minimum_expr, maximum_expr = self._bounds(res)
             minimum = evaluate_dice_free(minimum_expr, values, res)
             maximum = evaluate_dice_free(maximum_expr, values, res)
             if minimum > maximum or maximum - minimum > MAX_SAFE_INTEGER:
                 raise SpecError(ErrorCode.INVALID_DEFINITION, subject=res)
-            bounds[res] = (minimum, maximum)
+            initial = maximum
+            definition = self._template.resources.get(res)
+            if self._current[res] is None and definition is not None and definition.initial is not None:
+                initial = evaluate_dice_free(definition.initial, values, res)
+            bounds[res] = (minimum, maximum, initial)
         states = {}
-        for res, (minimum, maximum) in bounds.items():
+        for res, (minimum, maximum, initial) in bounds.items():
             current = self._current[res]
-            current = maximum if current is None else max(minimum, min(current, maximum))
+            current = max(minimum, min(initial if current is None else current, maximum))
             self._current[res] = current
             states[res] = ResourceState(current, minimum, maximum)
         return UnitResolution(outcomes, states)
@@ -265,7 +305,76 @@ class Unit:
             modifiers=[*self._modifiers, *modifiers],
             variables={**self.variables(), **(variables or {})},
         )
-        return self._pipeline.resolve(request, rng)
+        return self._pipelines.check.resolve(request, rng)
+
+    def act(
+        self,
+        name: str,
+        target: Unit,
+        *,
+        modifiers: Iterable[Modifier] = (),
+        variables: Mapping[str, int] | None = None,
+        rng: RandomSource | None = None,
+    ) -> ActionResult:
+        """Perform the action called name against target. See "Actions" in
+        ``spec/units.md``.
+
+        The check (and any damage) go through this unit's pipelines, with its
+        stats as variables (``variables`` replace them) and its modifiers then
+        ``modifiers``; the target takes the damage through its own.
+        """
+        action = self.actions.get(name)
+        if action is None:
+            raise SpecError(ErrorCode.UNKNOWN_ACTION, subject=name)
+        rng = rng or SystemRandom()
+        values = self.variables()
+        target_values = target.variables()
+        target_number = None
+        if action.against is not None:
+            if action.against not in target_values:
+                raise SpecError(ErrorCode.UNKNOWN_VARIABLE, subject=name)
+            target_number = target_values[action.against]
+        all_modifiers = [*self._modifiers, *modifiers]
+        merged = {**values, **(variables or {})}
+        definition = action.check
+        request = CheckRequest(
+            name,
+            definition.roll.text,
+            tags=definition.tags | {f"vs.{tag}" for tag in target.tags},
+            target_number=target_number,
+            comparator=definition.comparator,
+            modifiers=all_modifiers,
+            variables=merged,
+        )
+        check = self._pipelines.check.resolve(request, rng)
+        parts = [p for p in action.damage if p.when is None or p.when in check.tags]
+        if not parts or check.success is False:
+            return ActionResult(check, None, None)
+        damage = self._pipelines.damage.resolve(
+            DamageRequest(
+                name,
+                [DamagePart(p.type, p.roll.text, p.tags) for p in parts],
+                tags=check.tags,
+                modifiers=all_modifiers,
+                variables=merged,
+            ),
+            rng,
+        )
+        intake = target.take_damage([DamageInstance(p.type, p.amount) for p in damage.parts])
+        return ActionResult(check, damage, intake)
+
+    def take_damage(self, instances: Iterable[DamageInstance | Mapping[str, Any]]) -> IntakeResult:
+        """Take damage through this unit's intake pipeline. See "Taking damage"
+        in ``spec/units.md``.
+
+        Raises:
+            SpecError: ``invalid_definition`` if the template has no damage
+                entry; ``invalid_amount`` for an invalid instance.
+        """
+        if self._template.damage is None:
+            raise SpecError(ErrorCode.INVALID_DEFINITION, subject=self._id)
+        parsed = DamageInstance.parse_all(list(instances) if isinstance(instances, tuple) else instances)
+        return self._pipelines.intake.resolve(self, self.resolve(), parsed)
 
     def add_modifier(self, modifier: Modifier) -> None:
         """Add a modifier after the existing ones."""
@@ -299,6 +408,7 @@ class Unit:
             "tags": sorted(self._tags),
             "stats": {name: stat.to_dict() for name, stat in self._stats.items()},
             "resources": resources,
+            "actions": {name: action.to_dict() for name, action in self._actions.items()},
             "modifiers": [modifier.to_dict() for modifier in self._modifiers],
         }
 

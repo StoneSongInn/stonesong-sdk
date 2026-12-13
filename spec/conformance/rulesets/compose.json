@@ -20,8 +20,11 @@
         "template": {
           "stats": {},
           "resources": {},
-          "checks": {}
-        }
+          "checks": {},
+          "actions": {},
+          "damage": null
+        },
+        "units": {}
       }
     },
     {
@@ -93,8 +96,11 @@
               "tags": [],
               "comparator": "at_least"
             }
-          }
-        }
+          },
+          "actions": {},
+          "damage": null
+        },
+        "units": {}
       }
     },
     {
@@ -166,8 +172,11 @@
               "tags": [],
               "comparator": "at_least"
             }
-          }
-        }
+          },
+          "actions": {},
+          "damage": null
+        },
+        "units": {}
       }
     },
     {
@@ -282,8 +291,11 @@
               ],
               "comparator": "at_least"
             }
-          }
-        }
+          },
+          "actions": {},
+          "damage": null
+        },
+        "units": {}
       }
     },
     {
@@ -395,8 +407,11 @@
               "tags": [],
               "comparator": "at_least"
             }
-          }
-        }
+          },
+          "actions": {},
+          "damage": null
+        },
+        "units": {}
       }
     },
     {
@@ -513,8 +528,11 @@
               ],
               "comparator": "at_least"
             }
-          }
-        }
+          },
+          "actions": {},
+          "damage": null
+        },
+        "units": {}
       }
     },
     {
@@ -630,8 +648,11 @@
               ],
               "comparator": "at_least"
             }
-          }
-        }
+          },
+          "actions": {},
+          "damage": null
+        },
+        "units": {}
       }
     },
     {
@@ -1065,6 +1086,460 @@
       "error": {
         "code": "invalid_definition",
         "subject": "s"
+      }
+    },
+    {
+      "name": "units, actions, and damage merge",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "beasts",
+          "name": "Beasts",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "defense": {
+              "base": 10
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10"
+            },
+            "shield": {
+              "maximum": "5",
+              "initial": "0"
+            }
+          },
+          "actions": {
+            "bite": {
+              "check": {
+                "roll": "1d20 + 4",
+                "tags": [
+                  "attack"
+                ]
+              },
+              "against": "defense",
+              "damage": [
+                {
+                  "type": "piercing",
+                  "roll": "1d4 + 2"
+                }
+              ]
+            }
+          },
+          "damage": {
+            "resource": "health",
+            "buffers": [
+              "shield"
+            ]
+          },
+          "units": {
+            "rat": {
+              "name": "Rat"
+            },
+            "wolf": {
+              "name": "Wolf",
+              "tags": [
+                "beast"
+              ]
+            }
+          }
+        },
+        {
+          "id": "more_beasts",
+          "name": "More beasts",
+          "version": "1.0.0",
+          "license": "MIT",
+          "actions": {
+            "bite": {
+              "check": {
+                "roll": "1d20 + 4",
+                "tags": [
+                  "attack"
+                ]
+              },
+              "against": "defense",
+              "damage": [
+                {
+                  "type": "piercing",
+                  "roll": "1d6",
+                  "when": "critical_hit"
+                }
+              ]
+            }
+          },
+          "damage": {
+            "resource": "health"
+          },
+          "units": {
+            "rat": {
+              "name": "Big Rat"
+            }
+          }
+        }
+      ],
+      "base": "beasts",
+      "overlays": [
+        "more_beasts"
+      ],
+      "result": {
+        "components": [
+          "core",
+          "beasts",
+          "more_beasts"
+        ],
+        "template": {
+          "stats": {
+            "defense": {
+              "base": 10
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10",
+              "minimum": "0"
+            },
+            "shield": {
+              "maximum": "5",
+              "minimum": "0",
+              "initial": "0"
+            }
+          },
+          "checks": {},
+          "actions": {
+            "bite": {
+              "check": {
+                "roll": "1d20 + 4",
+                "tags": [
+                  "attack"
+                ],
+                "comparator": "at_least"
+              },
+              "against": "defense",
+              "damage": [
+                {
+                  "type": "piercing",
+                  "roll": "1d6",
+                  "tags": [],
+                  "when": "critical_hit"
+                }
+              ]
+            }
+          },
+          "damage": {
+            "resource": "health",
+            "buffers": []
+          }
+        },
+        "units": {
+          "rat": {
+            "name": "Big Rat"
+          },
+          "wolf": {
+            "name": "Wolf",
+            "tags": [
+              "beast"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a later null damage entry keeps the earlier one",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "beasts",
+          "name": "Beasts",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "defense": {
+              "base": 10
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10"
+            },
+            "shield": {
+              "maximum": "5",
+              "initial": "0"
+            }
+          },
+          "actions": {
+            "bite": {
+              "check": {
+                "roll": "1d20 + 4",
+                "tags": [
+                  "attack"
+                ]
+              },
+              "against": "defense",
+              "damage": [
+                {
+                  "type": "piercing",
+                  "roll": "1d4 + 2"
+                }
+              ]
+            }
+          },
+          "damage": {
+            "resource": "health",
+            "buffers": [
+              "shield"
+            ]
+          },
+          "units": {
+            "rat": {
+              "name": "Rat"
+            },
+            "wolf": {
+              "name": "Wolf",
+              "tags": [
+                "beast"
+              ]
+            }
+          }
+        },
+        {
+          "id": "plain",
+          "name": "Plain",
+          "version": "1.0.0",
+          "license": "MIT",
+          "damage": null
+        }
+      ],
+      "base": "beasts",
+      "overlays": [
+        "plain"
+      ],
+      "result": {
+        "components": [
+          "core",
+          "beasts",
+          "plain"
+        ],
+        "template": {
+          "stats": {
+            "defense": {
+              "base": 10
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10",
+              "minimum": "0"
+            },
+            "shield": {
+              "maximum": "5",
+              "minimum": "0",
+              "initial": "0"
+            }
+          },
+          "checks": {},
+          "actions": {
+            "bite": {
+              "check": {
+                "roll": "1d20 + 4",
+                "tags": [
+                  "attack"
+                ],
+                "comparator": "at_least"
+              },
+              "against": "defense",
+              "damage": [
+                {
+                  "type": "piercing",
+                  "roll": "1d4 + 2",
+                  "tags": []
+                }
+              ]
+            }
+          },
+          "damage": {
+            "resource": "health",
+            "buffers": [
+              "shield"
+            ]
+          }
+        },
+        "units": {
+          "rat": {
+            "name": "Rat"
+          },
+          "wolf": {
+            "name": "Wolf",
+            "tags": [
+              "beast"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a composed damage entry must name its resources",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "more_beasts",
+          "name": "More beasts",
+          "version": "1.0.0",
+          "license": "MIT",
+          "actions": {
+            "bite": {
+              "check": {
+                "roll": "1d20 + 4",
+                "tags": [
+                  "attack"
+                ]
+              },
+              "against": "defense",
+              "damage": [
+                {
+                  "type": "piercing",
+                  "roll": "1d6",
+                  "when": "critical_hit"
+                }
+              ]
+            }
+          },
+          "damage": {
+            "resource": "health"
+          },
+          "units": {
+            "rat": {
+              "name": "Big Rat"
+            }
+          }
+        }
+      ],
+      "base": "core",
+      "overlays": [
+        "more_beasts"
+      ],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "damage"
+      }
+    },
+    {
+      "name": "unit data with an id",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1.0.0",
+          "license": "MIT",
+          "units": {
+            "rat": {
+              "id": "rat"
+            }
+          }
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "x"
+      }
+    },
+    {
+      "name": "unit key not a name",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1.0.0",
+          "license": "MIT",
+          "units": {
+            "Rat": {}
+          }
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "x"
+      }
+    },
+    {
+      "name": "unit data not an object",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1.0.0",
+          "license": "MIT",
+          "units": {
+            "rat": []
+          }
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "x"
+      }
+    },
+    {
+      "name": "unit data is not validated in documents",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1.0.0",
+          "license": "MIT",
+          "units": {
+            "rat": {
+              "stats": {
+                "a": {}
+              }
+            }
+          }
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "result": {
+        "components": [
+          "x"
+        ],
+        "template": {
+          "stats": {},
+          "resources": {},
+          "checks": {},
+          "actions": {},
+          "damage": null
+        },
+        "units": {
+          "rat": {
+            "stats": {
+              "a": {}
+            }
+          }
+        }
       }
     }
   ]

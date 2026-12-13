@@ -48,9 +48,11 @@ export const ErrorCode = Object.freeze({
   // Units
   UNKNOWN_RESOURCE: "unknown_resource",
   UNKNOWN_CHECK: "unknown_check",
+  UNKNOWN_ACTION: "unknown_action",
 
   // Rulesets
   UNKNOWN_RULESET: "unknown_ruleset",
+  UNKNOWN_UNIT: "unknown_unit",
 });
 
 /** @typedef {typeof ErrorCode[keyof typeof ErrorCode]} ErrorCodeName One of the {@link ErrorCode} values. */

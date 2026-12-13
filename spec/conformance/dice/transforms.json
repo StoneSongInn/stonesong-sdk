@@ -1,0 +1,170 @@
+{
+  "description": "Apply a dice transform to an expression: {\"scale\": factor} is scale_dice(factor); {\"replace\": [index, term]} is replace_dice(index, term). Results give the canonical text. See spec/expressions.md.",
+  "cases": [
+    {
+      "name": "scale one term",
+      "expression": "1d6 + 2",
+      "transform": {
+        "scale": 2
+      },
+      "result": "(2d6 + 2)"
+    },
+    {
+      "name": "scale keeps selectors",
+      "expression": "2d20kh1",
+      "transform": {
+        "scale": 2
+      },
+      "result": "4d20kh1"
+    },
+    {
+      "name": "scale every term",
+      "expression": "1d8 + 2d6 + str",
+      "transform": {
+        "scale": 3
+      },
+      "result": "((3d8 + 6d6) + str)"
+    },
+    {
+      "name": "scale inside functions",
+      "expression": "max(1d4, 2) * 1d6",
+      "transform": {
+        "scale": 2
+      },
+      "result": "(max(2d4, 2) * 2d6)"
+    },
+    {
+      "name": "scale by one gives the canonical form",
+      "expression": "d% + 1",
+      "transform": {
+        "scale": 1
+      },
+      "result": "(1d100 + 1)"
+    },
+    {
+      "name": "scale without dice",
+      "expression": "2 + 3",
+      "transform": {
+        "scale": 2
+      },
+      "result": "(2 + 3)"
+    },
+    {
+      "name": "scaled count beyond the limit",
+      "expression": "1 + 600d6",
+      "transform": {
+        "scale": 2
+      },
+      "error": {
+        "code": "dice_count_out_of_range",
+        "position": 5
+      }
+    },
+    {
+      "name": "scale factor zero",
+      "expression": "1d6",
+      "transform": {
+        "scale": 0
+      },
+      "error": {
+        "code": "invalid_range"
+      }
+    },
+    {
+      "name": "scale input does not parse",
+      "expression": "1d6 +",
+      "transform": {
+        "scale": 2
+      },
+      "error": {
+        "code": "unexpected_end",
+        "position": 5
+      }
+    },
+    {
+      "name": "replace the first term",
+      "expression": "1d20 + 5",
+      "transform": {
+        "replace": [
+          0,
+          "2d20kh1"
+        ]
+      },
+      "result": "(2d20kh1 + 5)"
+    },
+    {
+      "name": "replace a later term",
+      "expression": "1d20 + 1d20",
+      "transform": {
+        "replace": [
+          1,
+          "2d20kl1"
+        ]
+      },
+      "result": "(1d20 + 2d20kl1)"
+    },
+    {
+      "name": "replace uses evaluation order",
+      "expression": "max(1d4, 1d6) + 1d8",
+      "transform": {
+        "replace": [
+          1,
+          "1d12"
+        ]
+      },
+      "result": "(max(1d4, 1d12) + 1d8)"
+    },
+    {
+      "name": "replace index out of range",
+      "expression": "1d20 + 1",
+      "transform": {
+        "replace": [
+          1,
+          "2d20kh1"
+        ]
+      },
+      "error": {
+        "code": "invalid_range"
+      }
+    },
+    {
+      "name": "replace negative index",
+      "expression": "1d20",
+      "transform": {
+        "replace": [
+          -1,
+          "2d20kh1"
+        ]
+      },
+      "error": {
+        "code": "invalid_range"
+      }
+    },
+    {
+      "name": "replace with more than a term",
+      "expression": "1d20",
+      "transform": {
+        "replace": [
+          0,
+          "2d20kh1 + 1"
+        ]
+      },
+      "error": {
+        "code": "invalid_range"
+      }
+    },
+    {
+      "name": "replace with an invalid term",
+      "expression": "1d20",
+      "transform": {
+        "replace": [
+          0,
+          "2d20kh3"
+        ]
+      },
+      "error": {
+        "code": "invalid_range"
+      }
+    }
+  ]
+}

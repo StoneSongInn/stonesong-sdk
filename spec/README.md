@@ -8,10 +8,11 @@ the implementation is wrong. The spec is versioned with the repository
 | Path | Contents |
 |------|----------|
 | [`rng.md`](rng.md) | `RandomSource`, the deterministic generator (xoshiro128\*\*), seeding, and range reduction |
-| [`expressions.md`](expressions.md) | Dice notation and formulas: syntax, semantics, limits, errors, canonical form, roll results |
-| [`engine.md`](engine.md) | Modifiers, stats, resources, checks, and the resolution pipeline |
-| [`units.md`](units.md) | Unit templates, units, resolution, resources, and checks |
+| [`expressions.md`](expressions.md) | Dice notation and formulas: syntax, semantics, limits, errors, canonical form, roll results, dice transforms |
+| [`engine.md`](engine.md) | Modifiers (including `tag`), stats, resources, checks, damage rolls, and their pipelines |
+| [`units.md`](units.md) | Unit templates, units, resolution, resources, checks, actions, taking damage, and pipelines |
 | [`rulesets.md`](rulesets.md) | Ruleset documents, composition and overlays, registry, bundling, configuration |
+| [`srd52.md`](srd52.md) | The fifth edition ruleset (SRD 5.2.1): names, template, hooks, ready-made units (v0 draft) |
 | [`grammar/expression.ebnf`](grammar/expression.ebnf) | Formal grammar for expressions |
 | [`schemas/`](schemas/) | JSON Schemas for serialized types |
 | [`conformance/`](conformance/) | Shared test vectors run by every implementation |

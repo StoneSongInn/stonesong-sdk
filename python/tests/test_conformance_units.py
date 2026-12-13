@@ -66,6 +66,40 @@ class UnitVectors(EngineVectorTest):
                     ).to_dict()
                 self.run_case(case, action)
 
+    def test_actions(self) -> None:
+        data = load_file("units/actions.json")
+        template = UnitTemplate.from_dict(data["template"])
+        for case in data["cases"]:
+            with self.subTest(case["name"]):
+                def action(case: dict[str, Any] = case) -> dict[str, Any]:
+                    actor = Unit.from_dict(case["actor"], template)
+                    target = Unit.from_dict(case["target"], template)
+                    call = case["act"]
+                    result = actor.act(
+                        call["name"],
+                        target,
+                        modifiers=[Modifier.from_dict(m) for m in call.get("modifiers", [])],
+                        variables=call.get("variables"),
+                        rng=Xoshiro128StarStar(case["seed"]),
+                    ).to_dict()
+                    return {**result, "target_resources": target.resolve().to_dict()["resources"]}
+                self.run_case(case, action)
+
+    def test_damage(self) -> None:
+        data = load_file("units/damage.json")
+        for case in data["cases"]:
+            with self.subTest(case["name"]):
+                def action(case: dict[str, Any] = case) -> dict[str, Any]:
+                    unit = make_unit(case.get("template", data["template"]), case["unit"])
+                    results = [unit.take_damage(call).to_dict() for call in case["calls"]]
+                    resources = unit.resolve().resources
+                    return {
+                        "results": results,
+                        "hit_points": resources["hit_points"].current,
+                        "temporary_hit_points": resources["temporary_hit_points"].current,
+                    }
+                self.run_case(case, action)
+
 
 class RulesetVectors(EngineVectorTest):
     def test_compose(self) -> None:
@@ -76,7 +110,11 @@ class RulesetVectors(EngineVectorTest):
                     for document in case["documents"]:
                         registry.register(document)
                     ruleset = registry.compose(case["base"], case["overlays"])
-                    return {"components": list(ruleset.components), "template": ruleset.template.to_dict()}
+                    return {
+                        "components": list(ruleset.components),
+                        "template": ruleset.template.to_dict(),
+                        "units": dict(ruleset.units),
+                    }
                 self.run_case(case, action)
 
     def test_config(self) -> None:

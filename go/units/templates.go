@@ -1,5 +1,6 @@
-// Package units implements units (layer 3) of tabletopsdk: unit templates
-// and the units made from them, as specified in spec/units.md.
+// Package units implements units (layer 3) of tabletopsdk: unit templates,
+// the units made from them, actions, and taking damage through the intake
+// pipeline, as specified in spec/units.md.
 //
 // Units know nothing about any particular game and do not depend on
 // rulesets: a ruleset (or the caller) supplies the UnitTemplate.
@@ -112,10 +113,11 @@ func hasOnly(m map[string]any, allowed ...string) bool {
 }
 
 // ResourceDefinition is a resource every unit of a template has, with
-// bounds that are dice-free formulas over the unit's stats.
+// bounds that are dice-free formulas over the unit's stats, and optionally an
+// initial amount.
 type ResourceDefinition struct {
-	name             string
-	maximum, minimum *dice.Expression
+	name                      string
+	maximum, minimum, initial *dice.Expression
 }
 
 // NewResourceDefinition creates a resource definition; pass "0" for the
@@ -146,9 +148,31 @@ func (d *ResourceDefinition) Maximum() *dice.Expression { return d.maximum }
 // Minimum returns the expression of the lowest allowed amount.
 func (d *ResourceDefinition) Minimum() *dice.Expression { return d.minimum }
 
-// ToMap returns the definition's normalized form, {"maximum", "minimum"}.
+// Initial returns the expression of the starting amount, used while a unit's
+// amount was never set, or nil to start at the maximum.
+func (d *ResourceDefinition) Initial() *dice.Expression { return d.initial }
+
+// WithInitial returns a copy of the definition whose starting amount is the
+// dice-free expression initial. It fails with the parse error of initial or
+// specerr.DiceNotAllowed, with the resource's name as subject.
+func (d *ResourceDefinition) WithInitial(initial string) (*ResourceDefinition, error) {
+	expr, err := bound(initial, d.name)
+	if err != nil {
+		return nil, err
+	}
+	out := *d
+	out.initial = expr
+	return &out, nil
+}
+
+// ToMap returns the definition's normalized form, {"maximum", "minimum"},
+// plus "initial" when given.
 func (d *ResourceDefinition) ToMap() map[string]any {
-	return map[string]any{"maximum": d.maximum.Text(), "minimum": d.minimum.Text()}
+	m := map[string]any{"maximum": d.maximum.Text(), "minimum": d.minimum.Text()}
+	if d.initial != nil {
+		m["initial"] = d.initial.Text()
+	}
+	return m
 }
 
 // CheckDefinitionOptions are the optional fields of a check definition.
@@ -198,6 +222,25 @@ func newCheckDefinition(name string, roll, tags, comparator any) (*CheckDefiniti
 	return &CheckDefinition{name: name, roll: expr, tags: tagList, comparator: comparatorText}, nil
 }
 
+// checkDefinitionFromMap creates a check definition from its serialized
+// form; structural errors are specerr.InvalidDefinition and parse errors
+// keep their code, all with the check's name as subject.
+func checkDefinitionFromMap(name string, raw any) (*CheckDefinition, error) {
+	spec, ok := raw.(map[string]any)
+	if !engine.IsName(name) || !ok || !hasOnly(spec, checkFields...) {
+		return nil, invalid(name)
+	}
+	var tags any = []string{}
+	if value, present := spec["tags"]; present {
+		tags = value
+	}
+	var comparator any = engine.AtLeast
+	if value, present := spec["comparator"]; present {
+		comparator = value
+	}
+	return newCheckDefinition(name, spec["roll"], tags, comparator)
+}
+
 // Name returns the check's name.
 func (d *CheckDefinition) Name() string { return d.name }
 
@@ -216,14 +259,175 @@ func (d *CheckDefinition) ToMap() map[string]any {
 	return map[string]any{"roll": d.roll.Text(), "tags": d.Tags(), "comparator": string(d.comparator)}
 }
 
-// UnitTemplate holds default stats, resource definitions, and check
-// definitions shared by units. It is immutable. Formulas may name stats that
-// only units define; whether every variable exists is checked when a unit is
-// resolved.
+// ActionPart is a damage part an action deals: an engine damage part, plus
+// When, a tag the check result must have for the part to be dealt ("" means
+// always).
+type ActionPart struct {
+	// Type is the damage type, a name without dots.
+	Type string
+	// Roll is the part's roll.
+	Roll *dice.Expression
+	// Tags are the part's tags, sorted, without duplicates.
+	Tags []string
+	// When is a tag the check result must have; "" means none.
+	When string
+}
+
+// ToMap returns the part's normalized form: "type", "roll", "tags", and
+// "when" only when set.
+func (p ActionPart) ToMap() map[string]any {
+	m := map[string]any{"type": p.Type, "roll": p.Roll.Text(), "tags": append([]string{}, p.Tags...)}
+	if p.When != "" {
+		m["when"] = p.When
+	}
+	return m
+}
+
+// ActionDefinition is something a unit does to a target: a check,
+// optionally against a stat of the target, then damage parts when it
+// succeeds. See "Actions" in spec/units.md. Create one with
+// ActionDefinitionFromMap.
+type ActionDefinition struct {
+	name    string
+	check   *CheckDefinition
+	against string
+	damage  []ActionPart
+}
+
+var (
+	actionFields     = []string{"check", "against", "damage"}
+	actionPartFields = []string{"type", "roll", "tags", "when"}
+)
+
+// ActionDefinitionFromMap creates an action definition from its serialized
+// form, as decoded by encoding/json. An unknown field, a missing check, or
+// an invalid against, part, or when is specerr.InvalidDefinition; the
+// check's roll and then each part's roll are parsed in order, keeping their
+// errors. Every error has the action's name as subject.
+func ActionDefinitionFromMap(name string, m map[string]any) (*ActionDefinition, error) {
+	fail := invalid(name)
+	if !engine.IsName(name) || m == nil || !hasOnly(m, actionFields...) {
+		return nil, fail
+	}
+	rawCheck, hasCheck := m["check"]
+	if !hasCheck {
+		return nil, fail
+	}
+	against := ""
+	if raw := m["against"]; raw != nil {
+		text, ok := raw.(string)
+		if !ok || !engine.IsName(text) {
+			return nil, fail
+		}
+		against = text
+	}
+	var parts []any
+	if raw, present := m["damage"]; present {
+		list, ok := raw.([]any)
+		if !ok {
+			return nil, fail
+		}
+		parts = list
+	}
+	type partSpec struct {
+		kind, roll, when string
+		tags             []string
+	}
+	specs := make([]partSpec, len(parts))
+	for i, raw := range parts {
+		part, ok := raw.(map[string]any)
+		if !ok || !hasOnly(part, actionPartFields...) {
+			return nil, fail
+		}
+		kind, _ := part["type"].(string)
+		roll, rollOK := part["roll"].(string)
+		if !engine.IsDamageType(kind) || !rollOK {
+			return nil, fail
+		}
+		var tags any = []any{}
+		if value, present := part["tags"]; present {
+			tags = value
+		}
+		tagList, ok := tagSet(tags)
+		if !ok {
+			return nil, fail
+		}
+		when := ""
+		if value := part["when"]; value != nil {
+			text, ok := value.(string)
+			if !ok || !engine.IsName(text) {
+				return nil, fail
+			}
+			when = text
+		}
+		specs[i] = partSpec{kind: kind, roll: roll, when: when, tags: tagList}
+	}
+	check, err := checkDefinitionFromMap(name, rawCheck)
+	if err != nil {
+		return nil, err
+	}
+	damage := make([]ActionPart, len(specs))
+	for i, spec := range specs {
+		roll, err := parse(spec.roll, name)
+		if err != nil {
+			return nil, err
+		}
+		damage[i] = ActionPart{Type: spec.kind, Roll: roll, Tags: spec.tags, When: spec.when}
+	}
+	return &ActionDefinition{name: name, check: check, against: against, damage: damage}, nil
+}
+
+// Name returns the action's name.
+func (d *ActionDefinition) Name() string { return d.name }
+
+// Check returns the check the actor makes.
+func (d *ActionDefinition) Check() *CheckDefinition { return d.check }
+
+// Against returns the target stat whose value is the check's target number
+// and true, or "" and false if none.
+func (d *ActionDefinition) Against() (string, bool) { return d.against, d.against != "" }
+
+// Damage returns a copy of the damage parts, in order.
+func (d *ActionDefinition) Damage() []ActionPart { return append([]ActionPart{}, d.damage...) }
+
+// ToMap returns the action's normalized form: "check" (normalized),
+// "against" only when set, and "damage".
+func (d *ActionDefinition) ToMap() map[string]any {
+	damage := make([]any, len(d.damage))
+	for i, part := range d.damage {
+		damage[i] = part.ToMap()
+	}
+	m := map[string]any{"check": d.check.ToMap(), "damage": damage}
+	if d.against != "" {
+		m["against"] = d.against
+	}
+	return m
+}
+
+// DamageEntry names where damage goes: each buffer resource in order, then
+// Resource. See "Taking damage" in spec/units.md.
+type DamageEntry struct {
+	// Resource is the resource damage is finally taken from.
+	Resource string
+	// Buffers are resources spent first, in order.
+	Buffers []string
+}
+
+// ToMap returns the entry's normalized form, {"resource", "buffers"}.
+func (e *DamageEntry) ToMap() map[string]any {
+	return map[string]any{"resource": e.Resource, "buffers": append([]string{}, e.Buffers...)}
+}
+
+// UnitTemplate holds default stats, resource definitions, check
+// definitions, action definitions, and the damage entry shared by units. It
+// is immutable. Formulas may name stats that only units define; whether
+// every variable exists is checked when a unit is resolved.
 type UnitTemplate struct {
 	stats     map[string]*engine.Stat
 	resources map[string]*ResourceDefinition
 	checks    map[string]*CheckDefinition
+	actions   map[string]*ActionDefinition
+	damage    *DamageEntry
 }
 
 // errNil is returned for nil elements passed to typed constructors.
@@ -246,9 +450,30 @@ func byName[T any](items []*T, name func(*T) string) (map[string]*T, error) {
 	return out, nil
 }
 
-// NewUnitTemplate creates a template. Two stats, resources, or checks with
-// the same name are specerr.InvalidDefinition with that name as subject.
+// TemplateOptions are the optional parts of a unit template.
+type TemplateOptions struct {
+	// Actions are the template's action definitions.
+	Actions []*ActionDefinition
+	// Damage says where damage goes; nil means units cannot take damage.
+	Damage *DamageEntry
+	// Partial lets Damage name resources the template does not define, as in
+	// a ruleset document whose resources may be inherited.
+	Partial bool
+}
+
+// NewUnitTemplate creates a template without actions or a damage entry. Two
+// stats, resources, or checks with the same name are
+// specerr.InvalidDefinition with that name as subject.
 func NewUnitTemplate(stats []*engine.Stat, resources []*ResourceDefinition, checks []*CheckDefinition) (*UnitTemplate, error) {
+	return NewUnitTemplateWith(stats, resources, checks, TemplateOptions{})
+}
+
+// NewUnitTemplateWith creates a template with optional actions and a damage
+// entry. Two entries of a kind with the same name are
+// specerr.InvalidDefinition with that name as subject; a damage entry naming
+// an invalid name, or (unless opts.Partial) a resource the template does not
+// define, is specerr.InvalidDefinition with subject "damage".
+func NewUnitTemplateWith(stats []*engine.Stat, resources []*ResourceDefinition, checks []*CheckDefinition, opts TemplateOptions) (*UnitTemplate, error) {
 	statMap, err := byName(stats, (*engine.Stat).Name)
 	if err != nil {
 		return nil, err
@@ -261,13 +486,27 @@ func NewUnitTemplate(stats []*engine.Stat, resources []*ResourceDefinition, chec
 	if err != nil {
 		return nil, err
 	}
-	return &UnitTemplate{stats: statMap, resources: resourceMap, checks: checkMap}, nil
+	actionMap, err := byName(opts.Actions, (*ActionDefinition).Name)
+	if err != nil {
+		return nil, err
+	}
+	var damage *DamageEntry
+	if opts.Damage != nil {
+		for _, name := range append([]string{opts.Damage.Resource}, opts.Damage.Buffers...) {
+			if _, defined := resourceMap[name]; !engine.IsName(name) || (!opts.Partial && !defined) {
+				return nil, invalid("damage")
+			}
+		}
+		damage = &DamageEntry{Resource: opts.Damage.Resource, Buffers: append([]string{}, opts.Damage.Buffers...)}
+	}
+	return &UnitTemplate{stats: statMap, resources: resourceMap, checks: checkMap, actions: actionMap, damage: damage}, nil
 }
 
 var (
-	templateFields = []string{"stats", "resources", "checks"}
-	resourceFields = []string{"maximum", "minimum"}
+	templateFields = []string{"stats", "resources", "checks", "actions", "damage"}
+	resourceFields = []string{"maximum", "minimum", "initial"}
 	checkFields    = []string{"roll", "tags", "comparator"}
+	damageFields   = []string{"resource", "buffers"}
 )
 
 // sectionMap returns m[key] as a map, or an empty map if key is absent.
@@ -282,16 +521,33 @@ func sectionMap(m map[string]any, key string) (map[string]any, bool) {
 
 // UnitTemplateFromMap creates a template from its serialized form, as
 // decoded by encoding/json (preferably with Decoder.UseNumber), validating
-// in the order spec/units.md defines: stats, then resource definitions in
-// name order, then check definitions in name order.
+// in the order spec/units.md defines: stats, then resource, check, and
+// action definitions, each in name order, then the damage entry.
 func UnitTemplateFromMap(m map[string]any) (*UnitTemplate, error) {
+	return templateFromMap(m, false)
+}
+
+// PartialUnitTemplateFromMap is UnitTemplateFromMap for a ruleset
+// document's entries: the damage entry may name resources the map does not
+// define (see TemplateOptions.Partial).
+func PartialUnitTemplateFromMap(m map[string]any) (*UnitTemplate, error) {
+	return templateFromMap(m, true)
+}
+
+func templateFromMap(m map[string]any, partial bool) (*UnitTemplate, error) {
 	if m == nil || !hasOnly(m, templateFields...) {
 		return nil, invalid("")
 	}
 	stats, statsOK := sectionMap(m, "stats")
 	resources, resourcesOK := sectionMap(m, "resources")
 	checks, checksOK := sectionMap(m, "checks")
-	if !statsOK || !resourcesOK || !checksOK {
+	actions, actionsOK := sectionMap(m, "actions")
+	var damage map[string]any
+	damageOK := true
+	if raw := m["damage"]; raw != nil {
+		damage, damageOK = raw.(map[string]any)
+	}
+	if !statsOK || !resourcesOK || !checksOK || !actionsOK || !damageOK {
 		return nil, invalid("")
 	}
 	block, err := engine.StatBlockFromMap(map[string]any{"stats": stats})
@@ -320,38 +576,84 @@ func UnitTemplateFromMap(m map[string]any) (*UnitTemplate, error) {
 				return nil, invalid(name)
 			}
 		}
+		initial, initialOK := optionalText(spec, "initial")
+		if !initialOK {
+			return nil, invalid(name)
+		}
 		definition, err := NewResourceDefinition(name, maximum, minimum)
 		if err != nil {
 			return nil, err
+		}
+		if initial != nil {
+			if definition, err = definition.WithInitial(*initial); err != nil {
+				return nil, err
+			}
 		}
 		resourceList = append(resourceList, definition)
 	}
 
 	checkList := make([]*CheckDefinition, 0, len(checks))
 	for _, name := range sortedKeys(checks) {
-		spec, ok := checks[name].(map[string]any)
-		if !engine.IsName(name) || !ok || !hasOnly(spec, checkFields...) {
-			return nil, invalid(name)
-		}
-		var tags any = []string{}
-		if raw, present := spec["tags"]; present {
-			tags = raw
-		}
-		var comparator any = engine.AtLeast
-		if raw, present := spec["comparator"]; present {
-			comparator = raw
-		}
-		definition, err := newCheckDefinition(name, spec["roll"], tags, comparator)
+		definition, err := checkDefinitionFromMap(name, checks[name])
 		if err != nil {
 			return nil, err
 		}
 		checkList = append(checkList, definition)
 	}
-	return NewUnitTemplate(statList, resourceList, checkList)
+
+	actionList, err := actionsFromMap(actions)
+	if err != nil {
+		return nil, err
+	}
+
+	var entry *DamageEntry
+	if damage != nil {
+		resource, resourceOK := damage["resource"].(string)
+		buffers, buffersOK := []any{}, true
+		if raw, present := damage["buffers"]; present {
+			buffers, buffersOK = raw.([]any)
+		}
+		if !hasOnly(damage, damageFields...) || !resourceOK || !buffersOK {
+			return nil, invalid("damage")
+		}
+		entry = &DamageEntry{Resource: resource, Buffers: make([]string, len(buffers))}
+		for i, raw := range buffers {
+			name, ok := raw.(string)
+			if !ok {
+				return nil, invalid("damage")
+			}
+			entry.Buffers[i] = name
+		}
+	}
+	return NewUnitTemplateWith(statList, resourceList, checkList, TemplateOptions{Actions: actionList, Damage: entry, Partial: partial})
 }
 
-// ToMap returns the template's normalized form: "stats", "resources", and
-// "checks", each a map by name.
+// actionsFromMap creates action definitions in name order.
+func actionsFromMap(actions map[string]any) ([]*ActionDefinition, error) {
+	out := make([]*ActionDefinition, 0, len(actions))
+	for _, name := range sortedKeys(actions) {
+		spec, _ := actions[name].(map[string]any)
+		definition, err := ActionDefinitionFromMap(name, spec)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, definition)
+	}
+	return out, nil
+}
+
+// optionalText returns spec[key] as a string pointer; absent or nil is nil.
+func optionalText(spec map[string]any, key string) (*string, bool) {
+	raw := spec[key]
+	if raw == nil {
+		return nil, true
+	}
+	text, ok := raw.(string)
+	return &text, ok
+}
+
+// ToMap returns the template's normalized form: "stats", "resources",
+// "checks", and "actions", each a map by name, and "damage" (nil if none).
 func (t *UnitTemplate) ToMap() map[string]any {
 	stats := make(map[string]any, len(t.stats))
 	for name, stat := range t.stats {
@@ -365,32 +667,49 @@ func (t *UnitTemplate) ToMap() map[string]any {
 	for name, definition := range t.checks {
 		checks[name] = definition.ToMap()
 	}
-	return map[string]any{"stats": stats, "resources": resources, "checks": checks}
+	var damage any
+	if t.damage != nil {
+		damage = t.damage.ToMap()
+	}
+	return map[string]any{
+		"stats": stats, "resources": resources, "checks": checks,
+		"actions": actionMaps(t.actions), "damage": damage,
+	}
+}
+
+func actionMaps(actions map[string]*ActionDefinition) map[string]any {
+	out := make(map[string]any, len(actions))
+	for name, definition := range actions {
+		out[name] = definition.ToMap()
+	}
+	return out
 }
 
 // Stats returns the default stats, in name order.
-func (t *UnitTemplate) Stats() []*engine.Stat {
-	out := make([]*engine.Stat, 0, len(t.stats))
-	for _, name := range sortedKeys(t.stats) {
-		out = append(out, t.stats[name])
-	}
-	return out
-}
+func (t *UnitTemplate) Stats() []*engine.Stat { return inOrder(t.stats) }
 
 // Resources returns the resource definitions, in name order.
-func (t *UnitTemplate) Resources() []*ResourceDefinition {
-	out := make([]*ResourceDefinition, 0, len(t.resources))
-	for _, name := range sortedKeys(t.resources) {
-		out = append(out, t.resources[name])
-	}
-	return out
-}
+func (t *UnitTemplate) Resources() []*ResourceDefinition { return inOrder(t.resources) }
 
 // Checks returns the check definitions, in name order.
-func (t *UnitTemplate) Checks() []*CheckDefinition {
-	out := make([]*CheckDefinition, 0, len(t.checks))
-	for _, name := range sortedKeys(t.checks) {
-		out = append(out, t.checks[name])
+func (t *UnitTemplate) Checks() []*CheckDefinition { return inOrder(t.checks) }
+
+// Actions returns the action definitions, in name order.
+func (t *UnitTemplate) Actions() []*ActionDefinition { return inOrder(t.actions) }
+
+// Damage returns a copy of the damage entry, or nil if units of this
+// template cannot take damage.
+func (t *UnitTemplate) Damage() *DamageEntry {
+	if t.damage == nil {
+		return nil
+	}
+	return &DamageEntry{Resource: t.damage.Resource, Buffers: append([]string{}, t.damage.Buffers...)}
+}
+
+func inOrder[V any](m map[string]V) []V {
+	out := make([]V, 0, len(m))
+	for _, name := range sortedKeys(m) {
+		out = append(out, m[name])
 	}
 	return out
 }
@@ -410,5 +729,11 @@ func (t *UnitTemplate) Resource(name string) (*ResourceDefinition, bool) {
 // Check returns the check definition with the given name, if any.
 func (t *UnitTemplate) Check(name string) (*CheckDefinition, bool) {
 	definition, ok := t.checks[name]
+	return definition, ok
+}
+
+// Action returns the action definition with the given name, if any.
+func (t *UnitTemplate) Action(name string) (*ActionDefinition, bool) {
+	definition, ok := t.actions[name]
 	return definition, ok
 }

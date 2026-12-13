@@ -217,6 +217,27 @@ Evaluating an expression produces a `RollResult`, serialized as described in
 - In the example, the two 2s tie for the third-highest place. By the tie rule
   the earlier die (index 1) is kept and the later one (index 3) is dropped.
 
+## Dice transforms
+
+Rulesets sometimes change the dice of an expression, for example rolling a
+critical hit's damage dice twice or rolling `2d20kh1` instead of `1d20`. A
+**dice transform** maps each dice term, in evaluation order, to a new term
+(count, sides, selector) and produces the canonical text of the result, which is
+then parsed again, so the limits apply (`dice_count_out_of_range`,
+`selector_count_out_of_range`, and so on, positioned in the new text).
+Everything else in the expression is unchanged.
+
+Two transforms are provided:
+
+| Transform              | Effect                                                             |
+|------------------------|--------------------------------------------------------------------|
+| `scale_dice(factor)`   | Multiplies every dice term's count by `factor` (an integer ≥ 1, else `invalid_range`); selectors are unchanged: `1d6 + 2` → `(2d6 + 2)`, `2d20kh1` → `4d20kh1` |
+| `replace_dice(index, term)` | Replaces the dice term at zero-based `index` (evaluation order) with `term`, a single dice term in dice notation: `1d20 + 1d20`, 1, `2d20kl1` → `(1d20 + 2d20kl1)`. An index with no dice term, or a `term` that is not exactly one dice term, is `invalid_range` |
+
+The input is parsed first (its own errors are reported as they are), and the
+transform's errors have no position. The result is in canonical form even if
+nothing changed.
+
 ## Implementation notes
 
 - **Floor division.** Python's `//` rounds down. Go's `/` truncates toward zero

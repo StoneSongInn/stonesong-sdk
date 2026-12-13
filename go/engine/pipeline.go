@@ -10,7 +10,7 @@ import (
 	"github.com/ashahide/tabletopsdk/go/specerr"
 )
 
-// Stage is a stage of the check resolution pipeline.
+// Stage is a stage of the check and damage resolution pipelines.
 type Stage string
 
 // Pipeline stages, in the order they run. The string values are part of the
@@ -54,7 +54,8 @@ type Resolution struct {
 	Success *bool
 	// Margin is Total minus the target number, or nil (owned by evaluate).
 	Margin *int64
-	// Tags are names added by hooks, such as "critical".
+	// Tags are the resolution's tags: values of effective Tag modifiers
+	// (added in modify) and names added by hooks, such as "critical_hit".
 	Tags map[string]struct{}
 	// Result is the check result (owned by finalize).
 	Result *CheckResult
@@ -66,44 +67,89 @@ type Hook func(*Resolution) error
 
 func defaultBuild(*Resolution) error { return nil }
 
-func defaultModify(r *Resolution) error {
-	request := r.Request
-	candidates := matching(request.Modifiers, request.target())
+// selectForRoll is the shared modify step of checks and damage parts: it
+// reports dice where they are not allowed, applies groups, adds the values of
+// effective Tag modifiers to tags, and returns the effective and suppressed
+// modifiers and the base expression text.
+func selectForRoll(target Target, modifiers []*Modifier, roll string, tags map[string]struct{}) (effective, suppressed []*Modifier, base string, err error) {
+	candidates := matching(modifiers, target, false)
 	for _, m := range candidates {
-		if !m.Operation.allowsDiceInChecks() {
+		if m.Value != nil && !m.Operation.allowsDiceInChecks() {
 			if err := requireNoDice(m.Value, m.ID); err != nil {
-				return err
+				return nil, nil, "", err
 			}
 		}
 	}
-	r.Effective, r.Suppressed = selectModifiers(candidates)
-	r.BaseExpression = request.Roll.Text()
-	for _, m := range r.Effective {
-		if m.Operation == Set {
-			r.BaseExpression = m.Value.Text()
-			break
+	effective, suppressed = selectModifiers(candidates)
+	base = roll
+	chosen := false
+	for _, m := range effective {
+		switch {
+		case m.Operation == Tag:
+			tags[m.Text] = struct{}{}
+		case m.Operation == Set && !chosen:
+			base, chosen = m.Text, true
 		}
 	}
-	return nil
+	return effective, suppressed, base, nil
+}
+
+// combinedExpression returns the base expression in parentheses, then
+// " + (value)" for each effective add modifier.
+func combinedExpression(base string, effective []*Modifier) string {
+	var b strings.Builder
+	b.WriteString("(" + base + ")")
+	for _, m := range effective {
+		if m.Operation == Add {
+			b.WriteString(" + (" + m.Text + ")")
+		}
+	}
+	return b.String()
+}
+
+// rollExpression parses and evaluates text, attaching subject to errors.
+func rollExpression(text string, src rng.RandomSource, variables map[string]int64, subject string) (*dice.RollResult, error) {
+	expr, err := dice.Parse(text)
+	if err != nil {
+		return nil, specerr.WithSubject(err, subject)
+	}
+	roll, err := expr.Evaluate(src, variables)
+	if err != nil {
+		return nil, specerr.WithSubject(err, subject)
+	}
+	return roll, nil
+}
+
+// applyAfterRoll applies the multiply through maximum phases to a rolled
+// total.
+func applyAfterRoll(total int64, effective []*Modifier, variables map[string]int64) (int64, error) {
+	for _, m := range effective {
+		if m.Value == nil || m.Operation.allowsDiceInChecks() {
+			continue
+		}
+		amount, err := evaluateDiceFree(m.Value, variables, m.ID)
+		if err != nil {
+			return 0, err
+		}
+		if total, err = applyOperation(total, m, amount); err != nil {
+			return 0, err
+		}
+	}
+	return total, nil
+}
+
+func defaultModify(r *Resolution) error {
+	request := r.Request
+	var err error
+	r.Effective, r.Suppressed, r.BaseExpression, err = selectForRoll(request.target(), request.Modifiers, request.Roll.Text(), r.Tags)
+	return err
 }
 
 func defaultRoll(r *Resolution) error {
-	var b strings.Builder
-	b.WriteString("(" + r.BaseExpression + ")")
-	for _, m := range r.Effective {
-		if m.Operation == Add {
-			b.WriteString(" + (" + m.Value.Text() + ")")
-		}
-	}
-	r.Expression = b.String()
-	name := r.Request.Name
-	expr, err := dice.Parse(r.Expression)
+	r.Expression = combinedExpression(r.BaseExpression, r.Effective)
+	roll, err := rollExpression(r.Expression, r.Source, r.Request.Variables, r.Request.Name)
 	if err != nil {
-		return specerr.WithSubject(err, name)
-	}
-	roll, err := expr.Evaluate(r.Source, r.Request.Variables)
-	if err != nil {
-		return specerr.WithSubject(err, name)
+		return err
 	}
 	r.Roll = roll
 	r.Total = roll.Total
@@ -112,18 +158,9 @@ func defaultRoll(r *Resolution) error {
 
 func defaultEvaluate(r *Resolution) error {
 	request := r.Request
-	total := r.Total
-	for _, m := range r.Effective {
-		if m.Operation.allowsDiceInChecks() {
-			continue
-		}
-		amount, err := evaluateDiceFree(m.Value, request.Variables, m.ID)
-		if err != nil {
-			return err
-		}
-		if total, err = applyOperation(total, m, amount); err != nil {
-			return err
-		}
+	total, err := applyAfterRoll(r.Total, r.Effective, request.Variables)
+	if err != nil {
+		return err
 	}
 	r.Total = total
 	if request.TargetNumber == nil {
@@ -147,11 +184,7 @@ func defaultFinalize(r *Resolution) error {
 	if r.Roll == nil {
 		return errors.New("engine: the roll stage did not produce a roll")
 	}
-	tags := make([]string, 0, len(r.Tags))
-	for tag := range r.Tags {
-		tags = append(tags, tag)
-	}
-	sort.Strings(tags)
+	tags := sortedTags(r.Tags)
 	request := r.Request
 	r.Result = &CheckResult{
 		Name:         request.Name,
@@ -169,9 +202,56 @@ func defaultFinalize(r *Resolution) error {
 	return nil
 }
 
-type hookEntry struct {
+// StagedPipeline holds ordered hooks per stage for a resolution of type R.
+// It is shared by the check and damage pipelines here and the intake
+// pipeline of units. Within a stage, hooks run in ascending order; equal
+// orders run in registration order. It is not safe for concurrent
+// modification.
+type StagedPipeline[S comparable, R any] struct {
+	stages []S
+	hooks  map[S][]stagedHook[R]
+}
+
+type stagedHook[R any] struct {
 	order int
-	hook  Hook
+	hook  func(*R) error
+}
+
+// NewStagedPipeline returns a pipeline with the given stages, in the order
+// they run, and no hooks.
+func NewStagedPipeline[S comparable, R any](stages []S) *StagedPipeline[S, R] {
+	return &StagedPipeline[S, R]{stages: append([]S{}, stages...), hooks: map[S][]stagedHook[R]{}}
+}
+
+// AddHook registers hook to run during stage, in ascending order; ties run in
+// registration order. Hooks for a stage the pipeline does not have never
+// run.
+func (p *StagedPipeline[S, R]) AddHook(stage S, hook func(*R) error, order int) {
+	entries := append(p.hooks[stage], stagedHook[R]{order: order, hook: hook})
+	sort.SliceStable(entries, func(a, b int) bool { return entries[a].order < entries[b].order })
+	p.hooks[stage] = entries
+}
+
+// Hooks returns the hooks of stage, in the order they run.
+func (p *StagedPipeline[S, R]) Hooks(stage S) []func(*R) error {
+	hooks := make([]func(*R) error, len(p.hooks[stage]))
+	for i, entry := range p.hooks[stage] {
+		hooks[i] = entry.hook
+	}
+	return hooks
+}
+
+// Run runs every hook of every stage on r, in order, stopping at the first
+// error.
+func (p *StagedPipeline[S, R]) Run(r *R) error {
+	for _, stage := range p.stages {
+		for _, entry := range p.hooks[stage] {
+			if err := entry.hook(r); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // Pipeline resolves checks through ordered stages of hooks. Each new
@@ -180,12 +260,12 @@ type hookEntry struct {
 // run in registration order. A Pipeline is not safe for concurrent
 // modification.
 type Pipeline struct {
-	hooks map[Stage][]hookEntry
+	staged *StagedPipeline[Stage, Resolution]
 }
 
 // NewPipeline returns a pipeline with the engine's default hooks.
 func NewPipeline() *Pipeline {
-	p := &Pipeline{hooks: map[Stage][]hookEntry{}}
+	p := &Pipeline{staged: NewStagedPipeline[Stage, Resolution](Stages)}
 	p.AddHook(Build, defaultBuild, 0)
 	p.AddHook(Modify, defaultModify, 0)
 	p.AddHook(Roll, defaultRoll, 0)
@@ -196,19 +276,16 @@ func NewPipeline() *Pipeline {
 
 // AddHook registers hook to run during stage, in ascending order; ties run in
 // registration order. Hooks for a stage not in Stages never run.
-func (p *Pipeline) AddHook(stage Stage, hook Hook, order int) {
-	entries := append(p.hooks[stage], hookEntry{order: order, hook: hook})
-	sort.SliceStable(entries, func(a, b int) bool { return entries[a].order < entries[b].order })
-	p.hooks[stage] = entries
-}
+func (p *Pipeline) AddHook(stage Stage, hook Hook, order int) { p.staged.AddHook(stage, hook, order) }
 
 // Hooks returns the hooks of stage, in the order they run.
 func (p *Pipeline) Hooks(stage Stage) []Hook {
-	hooks := make([]Hook, len(p.hooks[stage]))
-	for i, entry := range p.hooks[stage] {
-		hooks[i] = entry.hook
+	hooks := p.staged.Hooks(stage)
+	out := make([]Hook, len(hooks))
+	for i, hook := range hooks {
+		out[i] = hook
 	}
-	return hooks
+	return out
 }
 
 // Resolve runs request through every stage and returns the check result. A
@@ -219,12 +296,8 @@ func (p *Pipeline) Resolve(req *CheckRequest, src rng.RandomSource) (*CheckResul
 		src = rng.NewSystemRandom()
 	}
 	r := &Resolution{Request: req, Source: src, Tags: map[string]struct{}{}}
-	for _, stage := range Stages {
-		for _, entry := range p.hooks[stage] {
-			if err := entry.hook(r); err != nil {
-				return nil, err
-			}
-		}
+	if err := p.staged.Run(r); err != nil {
+		return nil, err
 	}
 	if r.Result == nil {
 		return nil, errors.New("engine: the finalize stage did not produce a result")
@@ -236,4 +309,14 @@ func (p *Pipeline) Resolve(req *CheckRequest, src rng.RandomSource) (*CheckResul
 // SystemRandom.
 func ResolveCheck(req *CheckRequest, src rng.RandomSource) (*CheckResult, error) {
 	return NewPipeline().Resolve(req, src)
+}
+
+// sortedTags returns the members of tags in ascending order, never nil.
+func sortedTags(tags map[string]struct{}) []string {
+	out := make([]string, 0, len(tags))
+	for tag := range tags {
+		out = append(out, tag)
+	}
+	sort.Strings(out)
+	return out
 }

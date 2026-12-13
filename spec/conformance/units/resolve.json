@@ -2000,6 +2000,1248 @@
       }
     },
     {
+      "name": "initial sets the starting amount",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hp": {
+            "maximum": "10",
+            "initial": "level + 1"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "result": {
+        "stats": {
+          "ability.dex": {
+            "value": 10,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.dex_mod": {
+            "value": 0,
+            "applied": [],
+            "suppressed": []
+          },
+          "level": {
+            "value": 2,
+            "applied": [],
+            "suppressed": []
+          }
+        },
+        "resources": {
+          "hp": {
+            "current": 3,
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "initial is clamped",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hp": {
+            "maximum": "10",
+            "minimum": "2",
+            "initial": "0"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "result": {
+        "stats": {
+          "ability.dex": {
+            "value": 10,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.dex_mod": {
+            "value": 0,
+            "applied": [],
+            "suppressed": []
+          },
+          "level": {
+            "value": 2,
+            "applied": [],
+            "suppressed": []
+          }
+        },
+        "resources": {
+          "hp": {
+            "current": 2,
+            "minimum": 2,
+            "maximum": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "a given current ignores initial",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hp": {
+            "maximum": "10",
+            "initial": "0"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        }
+      },
+      "unit": {
+        "id": "u",
+        "resources": {
+          "hp": {
+            "current": 7
+          }
+        }
+      },
+      "result": {
+        "stats": {
+          "ability.dex": {
+            "value": 10,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.dex_mod": {
+            "value": 0,
+            "applied": [],
+            "suppressed": []
+          },
+          "level": {
+            "value": 2,
+            "applied": [],
+            "suppressed": []
+          }
+        },
+        "resources": {
+          "hp": {
+            "current": 7,
+            "minimum": 0,
+            "maximum": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "dice in initial",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hp": {
+            "maximum": "10",
+            "initial": "1d4"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 0,
+        "subject": "hp"
+      }
+    },
+    {
+      "name": "unknown variable in initial",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hp": {
+            "maximum": "10",
+            "initial": "zz"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "unknown_variable",
+        "position": 0,
+        "subject": "hp"
+      }
+    },
+    {
+      "name": "unit resource entries have no initial",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        }
+      },
+      "unit": {
+        "id": "u",
+        "resources": {
+          "hit_points": {
+            "initial": "1"
+          }
+        }
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "hit_points"
+      }
+    },
+    {
+      "name": "template action without check",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "hit": {
+            "against": "ac"
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "hit"
+      }
+    },
+    {
+      "name": "template action unknown field",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "hit": {
+            "check": {
+              "roll": "1d20"
+            },
+            "range": 5
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "hit"
+      }
+    },
+    {
+      "name": "template action invalid against",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "hit": {
+            "check": {
+              "roll": "1d20"
+            },
+            "against": "AC"
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "hit"
+      }
+    },
+    {
+      "name": "template action invalid when",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "hit": {
+            "check": {
+              "roll": "1d20"
+            },
+            "damage": [
+              {
+                "type": "fire",
+                "roll": "1",
+                "when": "On Hit"
+              }
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "hit"
+      }
+    },
+    {
+      "name": "template action part type with a dot",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "hit": {
+            "check": {
+              "roll": "1d20"
+            },
+            "damage": [
+              {
+                "type": "a.b",
+                "roll": "1"
+              }
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "hit"
+      }
+    },
+    {
+      "name": "template action part without type",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "hit": {
+            "check": {
+              "roll": "1d20"
+            },
+            "damage": [
+              {
+                "roll": "1"
+              }
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "hit"
+      }
+    },
+    {
+      "name": "template action check roll does not parse",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "hit": {
+            "check": {
+              "roll": "1d20 +"
+            },
+            "damage": [
+              {
+                "type": "fire",
+                "roll": "1 +"
+              }
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "unexpected_end",
+        "position": 6,
+        "subject": "hit"
+      }
+    },
+    {
+      "name": "template action part roll does not parse",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "hit": {
+            "check": {
+              "roll": "1d20"
+            },
+            "damage": [
+              {
+                "type": "fire",
+                "roll": "1 +"
+              }
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "unexpected_end",
+        "position": 3,
+        "subject": "hit"
+      }
+    },
+    {
+      "name": "template checks before actions",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "c": {}
+        },
+        "actions": {
+          "a": {}
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "c"
+      }
+    },
+    {
+      "name": "damage entry names an unknown resource",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "damage": {
+          "resource": "health"
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "damage"
+      }
+    },
+    {
+      "name": "damage entry names an unknown buffer",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "damage": {
+          "resource": "hit_points",
+          "buffers": [
+            "shield"
+          ]
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "damage"
+      }
+    },
+    {
+      "name": "damage entry unknown field",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "damage": {
+          "resource": "hit_points",
+          "order": []
+        }
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "damage"
+      }
+    },
+    {
+      "name": "actions before the damage entry",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        },
+        "actions": {
+          "a": {}
+        },
+        "damage": {}
+      },
+      "unit": {
+        "id": "u"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "unit action invalid",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        }
+      },
+      "unit": {
+        "id": "u",
+        "actions": {
+          "kick": {
+            "check": {}
+          }
+        }
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "kick"
+      }
+    },
+    {
+      "name": "unit actions before modifiers",
+      "template": {
+        "stats": {
+          "ability.dex": {
+            "base": 10,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2"
+          },
+          "level": {
+            "base": 2
+          }
+        },
+        "resources": {
+          "hit_points": {
+            "maximum": "8 + level * 5"
+          }
+        },
+        "checks": {
+          "initiative": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity"
+            ]
+          },
+          "stealth": {
+            "roll": "1d20 + ability.dex_mod",
+            "tags": [
+              "dexterity",
+              "skill"
+            ],
+            "comparator": "greater_than"
+          },
+          "attack": {
+            "roll": "1d20 + prof"
+          }
+        }
+      },
+      "unit": {
+        "id": "u",
+        "actions": {
+          "kick": {}
+        },
+        "modifiers": [
+          {
+            "id": "Bad",
+            "target": "x",
+            "operation": "add",
+            "value": "1"
+          }
+        ]
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "kick"
+      }
+    },
+    {
       "name": "range wider than the safe range",
       "template": {
         "stats": {

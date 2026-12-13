@@ -1,5 +1,5 @@
-"""The engine (layer 2): modifiers, stats, resources, checks, and the
-resolution pipeline. See ``spec/engine.md``.
+"""The engine (layer 2): modifiers, stats, resources, checks, damage,
+and the resolution pipelines. See ``spec/engine.md``.
 
 Example:
     >>> from tabletopsdk.engine import CheckRequest, Modifier, ModifierTarget, Operation, resolve_check
@@ -12,6 +12,17 @@ Example:
 """
 
 from tabletopsdk.engine.checks import CheckRequest, CheckResult, Comparator
+from tabletopsdk.engine.damage import (
+    DamageHook,
+    DamagePart,
+    DamagePartResult,
+    DamagePipeline,
+    DamageRequest,
+    DamageResolution,
+    DamageResult,
+    PartResolution,
+    resolve_damage,
+)
 from tabletopsdk.engine.modifiers import (
     Modifier,
     ModifierOutcome,
@@ -21,7 +32,7 @@ from tabletopsdk.engine.modifiers import (
     TargetKind,
     apply_modifiers,
 )
-from tabletopsdk.engine.pipeline import Hook, Pipeline, Resolution, Stage, resolve_check
+from tabletopsdk.engine.pipeline import Hook, Pipeline, Resolution, Stage, StagedPipeline, resolve_check
 from tabletopsdk.engine.resources import Resource, ResourceChange
 from tabletopsdk.engine.stats import Stat, StatBlock
 
@@ -29,20 +40,30 @@ __all__ = [
     "CheckRequest",
     "CheckResult",
     "Comparator",
+    "DamageHook",
+    "DamagePart",
+    "DamagePartResult",
+    "DamagePipeline",
+    "DamageRequest",
+    "DamageResolution",
+    "DamageResult",
     "Hook",
     "Modifier",
     "ModifierOutcome",
     "ModifierTarget",
     "Operation",
+    "PartResolution",
     "Pipeline",
     "Resolution",
     "Resource",
     "ResourceChange",
     "Stage",
+    "StagedPipeline",
     "Stat",
     "StatBlock",
     "Target",
     "TargetKind",
     "apply_modifiers",
     "resolve_check",
+    "resolve_damage",
 ]

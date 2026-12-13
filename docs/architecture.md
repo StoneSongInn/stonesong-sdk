@@ -13,23 +13,27 @@ specific to any game.
 |-------|------------|------------------------------------------------------------------------|
 | L0    | `rng`      | `RandomSource` interface; a seedable deterministic generator and a system (cryptographic) generator |
 | L1    | `dice`     | Parse dice notation into an expression tree; evaluate it into a `RollResult` that records every die |
-| L2    | `engine`   | `Check`, `Modifier`, `Stat`, `Resource`, `Effect`, and the resolution `Pipeline` |
-| L3    | `units`    | `Unit`, the base for creatures, characters, monsters, and other game entities |
+| L2    | `engine`   | `Modifier`, `Stat`, `Resource`, checks, damage rolls, and their resolution pipelines |
+| L3    | `units`    | `Unit`, the base for creatures, characters, monsters, and other game entities; actions and taking damage |
 | L4    | `rulesets` | `Ruleset` interface, registry, and configuration loading; the `core` and `srd52` rulesets |
 | L5    | overlays   | Optional or homebrew rules stacked on a base ruleset                   |
 
-### Resolution pipeline
+### Resolution pipelines
 
-Every resolution (a check, an attack, a saving throw) passes through named
-stages:
+Every check and every damage roll passes through named stages:
 
 ```
 build -> modify -> roll -> evaluate -> finalize
 ```
 
-Rulesets and overlays attach hooks to these stages. For example, the fifth edition ruleset (`srd52`) adds
-advantage in `modify` and critical hits in `evaluate`. This is how game rules
-are added without changing the core.
+Damage a unit takes passes through `adjust -> apply`. Each unit has all three
+pipelines (check, damage, intake). Rulesets and overlays attach hooks to their
+stages. For example, the fifth edition ruleset (`srd52`) adds advantage in the
+check pipeline's `modify` stage, critical hits in `evaluate`, and resistance in
+the intake pipeline's `adjust`. Lower layers provide only generic mechanisms
+(`tag` modifiers, dice transforms, typed damage, buffer resources), so game
+rules are added without changing the core
+([ADR-0008](adr/0008-fifth-edition-and-actions.md)).
 
 ### Selecting a ruleset
 
@@ -43,8 +47,8 @@ arguments). Overlays stack on a base:
 { "ruleset": "srd52", "overlays": ["flanking"] }
 ```
 
-Units never refer to rulesets: a ruleset supplies a unit template and the
-pipeline hooks for the units it creates. Ruleset documents in `rulesets/` are
+Units never refer to rulesets: a ruleset supplies a unit template, the
+pipeline hooks for the units it creates, and optionally ready-made units. Ruleset documents in `rulesets/` are
 copied into each package by `tools/bundle_rulesets.py`, so no implementation
 reads repository files at runtime ([ADR-0007](adr/0007-units-and-rulesets.md)).
 
@@ -53,7 +57,7 @@ reads repository files at runtime ([ADR-0007](adr/0007-units-and-rulesets.md)).
 The [`spec/`](../spec/) directory defines every shared behavior once
 ([`rng.md`](../spec/rng.md), [`expressions.md`](../spec/expressions.md),
 [`engine.md`](../spec/engine.md), [`units.md`](../spec/units.md),
-[`rulesets.md`](../spec/rulesets.md)):
+[`rulesets.md`](../spec/rulesets.md), [`srd52.md`](../spec/srd52.md)):
 
 - **Grammar** for dice notation and rule formulas.
 - **JSON Schemas** for serialized types. The canonical JSON form of a type is

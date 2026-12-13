@@ -1,6 +1,7 @@
 // @ts-check
 /**
- * Units (layer 3): unit templates and units. See spec/units.md.
+ * Units (layer 3): unit templates, units, actions, and taking damage. See
+ * spec/units.md.
  *
  * Units know nothing about any particular game and do not depend on
  * rulesets: a ruleset (or the caller) supplies the {@link UnitTemplate}.
@@ -15,5 +16,16 @@
  *
  * @module tabletopsdk/units
  */
-export { CheckDefinition, ResourceDefinition, UnitTemplate } from "./templates.js";
-export { ResourceEntry, ResourceState, Unit, UnitResolution } from "./unit.js";
+export {
+  DamageInstance,
+  INTAKE_STAGES,
+  InstanceResult,
+  IntakePipeline,
+  IntakeResolution,
+  IntakeResult,
+  IntakeStage,
+  Pipelines,
+  ResourceSpend,
+} from "./intake.js";
+export { ActionDefinition, ActionPart, CheckDefinition, DamageEntry, ResourceDefinition, UnitTemplate } from "./templates.js";
+export { ActionResult, ResourceEntry, ResourceState, Unit, UnitResolution } from "./unit.js";

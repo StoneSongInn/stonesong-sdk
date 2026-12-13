@@ -1023,6 +1023,214 @@
         "code": "invalid_modifier",
         "subject": "m"
       }
+    },
+    {
+      "name": "tag modifiers add tags and come first",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "a",
+            "target": "c",
+            "operation": "add",
+            "value": "1"
+          },
+          {
+            "id": "adv",
+            "target": "c",
+            "operation": "tag",
+            "value": "advantage"
+          },
+          {
+            "id": "x",
+            "target": "#none",
+            "operation": "tag",
+            "value": "zeal"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "c",
+        "expression": "(1d20) + (1)",
+        "roll": {
+          "expression": "(1d20) + (1)",
+          "total": 16,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 16,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "adv",
+          "a"
+        ],
+        "suppressed": [],
+        "tags": [
+          "advantage"
+        ]
+      }
+    },
+    {
+      "name": "tags are a set",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "tags": [
+          "attack"
+        ],
+        "modifiers": [
+          {
+            "id": "b",
+            "target": "#attack",
+            "operation": "tag",
+            "value": "blessed"
+          },
+          {
+            "id": "a",
+            "target": "c",
+            "operation": "tag",
+            "value": "blessed"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "c",
+        "expression": "(1d20)",
+        "roll": {
+          "expression": "(1d20)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "b",
+          "a"
+        ],
+        "suppressed": [],
+        "tags": [
+          "blessed"
+        ]
+      }
+    },
+    {
+      "name": "a suppressed tag modifier adds no tag",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "t",
+            "target": "c",
+            "operation": "tag",
+            "value": "advantage",
+            "group": "g"
+          },
+          {
+            "id": "a",
+            "target": "c",
+            "operation": "add",
+            "value": "2",
+            "group": "g",
+            "priority": 1
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "c",
+        "expression": "(1d20) + (2)",
+        "roll": {
+          "expression": "(1d20) + (2)",
+          "total": 17,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 17,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "a"
+        ],
+        "suppressed": [
+          "t"
+        ],
+        "tags": []
+      }
+    },
+    {
+      "name": "invalid tag value",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "t",
+            "target": "c",
+            "operation": "tag",
+            "value": "Advantage"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "t"
+      }
     }
   ]
 }

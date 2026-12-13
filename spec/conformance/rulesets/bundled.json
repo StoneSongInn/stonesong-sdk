@@ -20,7 +20,9 @@
         "template": {
           "stats": {},
           "resources": {},
-          "checks": {}
+          "checks": {},
+          "actions": {},
+          "damage": null
         },
         "resolution": {
           "stats": {

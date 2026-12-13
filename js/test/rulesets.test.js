@@ -8,6 +8,7 @@ import {
   ENVIRONMENT_VARIABLE,
   ErrorCode,
   INSTALLERS,
+  IntakeStage,
   Registry,
   RulesetDefinition,
   SpecError,
@@ -20,7 +21,7 @@ import {
 import * as rulesets from "../src/rulesets/index.js";
 import { loadFile, runCase } from "./vectors.js";
 
-/** @typedef {import("../src/engine/pipeline.js").Pipeline} Pipeline */
+/** @typedef {import("../src/units/intake.js").Pipelines} Pipelines */
 
 let vectorCount = 0;
 
@@ -34,7 +35,7 @@ describe("ruleset compose vectors", () => {
           registry.register(data);
         }
         const ruleset = registry.compose(c.base, c.overlays);
-        return { components: ruleset.components, template: ruleset.template };
+        return { components: ruleset.components, template: ruleset.template, units: Object.fromEntries(ruleset.units) };
       }),
     );
   }
@@ -66,7 +67,7 @@ describe("bundled ruleset vectors", () => {
 });
 
 test("every ruleset vector ran", () => {
-  assert.equal(vectorCount, 36);
+  assert.equal(vectorCount, 43);
 });
 
 /**
@@ -82,9 +83,9 @@ function doc(id, fields = {}) {
  * @param {string[]} log
  */
 function tagger(tag, log) {
-  /** @param {Pipeline} pipeline */
-  return (pipeline) => {
-    pipeline.addHook(
+  /** @param {Pipelines} pipelines */
+  return (pipelines) => {
+    pipelines.check.addHook(
       Stage.EVALUATE,
       (resolution) => {
         log.push(tag);
@@ -124,10 +125,32 @@ describe("composition", () => {
 
   test("each pipeline is new", () => {
     const ruleset = defaultRegistry().compose("core");
-    const first = ruleset.pipeline();
-    first.addHook(Stage.BUILD, () => {});
-    assert.notEqual(ruleset.pipeline(), first);
-    assert.equal(ruleset.pipeline().hooks(Stage.BUILD).length, 1);
+    const first = ruleset.pipelines();
+    first.check.addHook(Stage.BUILD, () => {});
+    assert.notEqual(ruleset.pipelines(), first);
+    assert.equal(ruleset.pipelines().check.hooks(Stage.BUILD).length, 1);
+  });
+
+  test("installers receive every pipeline", () => {
+    const registry = new Registry();
+    registry.register(doc("x"), (pipelines) => {
+      pipelines.damage.addHook(Stage.FINALIZE, () => {});
+      pipelines.intake.addHook(IntakeStage.APPLY, () => {});
+    });
+    const pipelines = registry.compose("x").pipelines();
+    assert.equal(pipelines.damage.hooks(Stage.FINALIZE).length, 2);
+    assert.equal(pipelines.intake.hooks(IntakeStage.APPLY).length, 2);
+  });
+
+  test("ready-made units", () => {
+    const registry = new Registry();
+    registry.register(
+      doc("x", { stats: { level: { base: 1 } }, units: { rat: { name: "Rat", stats: { level: { base: 2 } } } } }),
+    );
+    const ruleset = registry.compose("x");
+    const rat = ruleset.unit("rat", "rat_1");
+    assert.deepEqual([rat.id, rat.name, rat.variables()], ["rat_1", "Rat", new Map([["level", 2]])]);
+    throwsSpec(() => ruleset.unit("wolf", "wolf_1"), ErrorCode.UNKNOWN_UNIT, "wolf");
   });
 
   test("components are frozen", () => {
@@ -145,7 +168,14 @@ describe("composition", () => {
 
   test("a definition round trips", () => {
     const data = doc("x", { extends: "core", stats: { a: { base: 1 } } });
-    assert.deepEqual(new RulesetDefinition(data).toJSON(), { ...data, resources: {}, checks: {} });
+    assert.deepEqual(new RulesetDefinition(data).toJSON(), {
+      ...data,
+      resources: {},
+      checks: {},
+      actions: {},
+      damage: null,
+      units: {},
+    });
   });
 
   test("an installer must be a function", () => {

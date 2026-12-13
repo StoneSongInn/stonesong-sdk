@@ -3,8 +3,10 @@ package units
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
+	"github.com/ashahide/tabletopsdk/go/dice"
 	"github.com/ashahide/tabletopsdk/go/engine"
 	"github.com/ashahide/tabletopsdk/go/internal/conformance"
 	"github.com/ashahide/tabletopsdk/go/rng"
@@ -166,7 +168,7 @@ func TestUnknownResourceIsCheckedBeforeResolution(t *testing.T) {
 
 func TestUnitPipelineHooksApplyToChecks(t *testing.T) {
 	unit := must(NewUnit("u", UnitOptions{Template: testTemplate(t)}))
-	unit.Pipeline().AddHook(engine.Finalize, func(r *engine.Resolution) error {
+	unit.Pipelines().Check.AddHook(engine.Finalize, func(r *engine.Resolution) error {
 		r.Tags["seen"] = struct{}{}
 		return nil
 	}, -1)
@@ -215,13 +217,121 @@ func TestCheckUsesSystemRandomByDefault(t *testing.T) {
 
 func TestAccessors(t *testing.T) {
 	template := testTemplate(t)
-	pipeline := engine.NewPipeline()
-	unit := must(NewUnit("u", UnitOptions{Template: template, Name: "U", Pipeline: pipeline}))
-	if unit.ID() != "u" || unit.Name() != "U" || unit.Template() != template || unit.Pipeline() != pipeline {
+	pipelines := NewPipelines()
+	unit := must(NewUnit("u", UnitOptions{Template: template, Name: "U", Pipelines: pipelines}))
+	if unit.ID() != "u" || unit.Name() != "U" || unit.Template() != template || unit.Pipelines() != pipelines {
 		t.Error("accessors")
 	}
 	definition, ok := template.Resource("hit_points")
 	if !ok || definition.Maximum().Text() != "8 + level * 5" || definition.Minimum().Text() != "0" {
 		t.Error("Resource(hit_points)")
+	}
+}
+
+func combatTemplate(t *testing.T) *UnitTemplate {
+	t.Helper()
+	return must(UnitTemplateFromMap(map[string]any{
+		"stats": map[string]any{"armor_class": map[string]any{"base": 10}},
+		"resources": map[string]any{
+			"hit_points": map[string]any{"maximum": "20"},
+			"shield":     map[string]any{"maximum": "10", "initial": "0"},
+		},
+		"actions": map[string]any{"hit": map[string]any{
+			"check":   map[string]any{"roll": "20", "tags": []any{"attack"}},
+			"against": "armor_class",
+			"damage":  []any{map[string]any{"type": "fire", "roll": "1d6"}},
+		}},
+		"damage": map[string]any{"resource": "hit_points", "buffers": []any{"shield"}},
+	}))
+}
+
+func TestDamageHooksCanDoubleDice(t *testing.T) {
+	template := combatTemplate(t)
+	actor, target := must(NewUnit("a", UnitOptions{Template: template})), must(NewUnit("t", UnitOptions{Template: template}))
+	actor.Pipelines().Damage.AddHook(engine.Modify, func(r *engine.DamageResolution) error {
+		for _, part := range r.Parts {
+			expr := must(dice.Parse(part.Expression))
+			part.Expression = must(expr.ScaleDice(2)).Text()
+		}
+		return nil
+	}, 1)
+	result := must(actor.Act("hit", target, ActCallOptions{Source: rng.NewXoshiro128StarStar(42)}))
+	if result.Damage == nil || result.Damage.Parts[0].Expression != "2d6" {
+		t.Fatalf("damage = %+v, want expression 2d6", result.Damage)
+	}
+}
+
+func TestIntakeHooksRunOnTheTarget(t *testing.T) {
+	template := combatTemplate(t)
+	actor := must(NewUnit("a", UnitOptions{Template: template}))
+	target := must(NewUnit("t", UnitOptions{Template: template, Tags: []string{"fireproof"}}))
+	target.Pipelines().Intake.AddHook(Adjust, func(r *IntakeResolution) error {
+		if slices.Contains(r.Unit.Tags(), "fireproof") {
+			for i := range r.Instances {
+				if r.Instances[i].Type == "fire" {
+					r.Instances[i].Adjusted = 0
+				}
+			}
+		}
+		r.Tags["immune"] = struct{}{}
+		return nil
+	}, 1)
+	result := must(actor.Act("hit", target, ActCallOptions{Source: rng.NewXoshiro128StarStar(42)}))
+	if result.Intake == nil || result.Intake.Total != 0 || !slices.Equal(result.Intake.Tags, []string{"immune"}) || len(result.Intake.Changes) != 0 {
+		t.Fatalf("intake = %+v", result.Intake)
+	}
+	if hp := must(target.Resolve()).Resources["hit_points"].Current; hp != 20 {
+		t.Errorf("hit points = %d, want 20", hp)
+	}
+}
+
+func TestTakeDamage(t *testing.T) {
+	unit := must(NewUnit("t", UnitOptions{Template: combatTemplate(t)}))
+	if total := must(unit.TakeDamage([]DamageInstance{{Type: "cold", Amount: 3}})).Total; total != 3 {
+		t.Errorf("total = %d, want 3", total)
+	}
+	instances := must(DamageInstancesFromAny([]any{map[string]any{"type": "cold", "amount": 2}}))
+	if total := must(unit.TakeDamage(instances)).Total; total != 2 {
+		t.Errorf("total = %d, want 2", total)
+	}
+	if hp := must(unit.Resolve()).Resources["hit_points"].Current; hp != 15 {
+		t.Errorf("hit points = %d, want 15", hp)
+	}
+	_, err := unit.TakeDamage([]DamageInstance{{Type: "cold", Amount: -1}})
+	wantError(t, err, specerr.InvalidAmount, "")
+}
+
+func TestUnitActionsMergeWithTemplateActions(t *testing.T) {
+	unit := must(UnitFromMap(map[string]any{
+		"id":      "u",
+		"actions": map[string]any{"kick": map[string]any{"check": map[string]any{"roll": "1d20"}}},
+	}, combatTemplate(t), nil))
+	var names []string
+	for _, action := range unit.Actions() {
+		names = append(names, action.Name())
+	}
+	if !slices.Equal(names, []string{"hit", "kick"}) {
+		t.Errorf("Actions() = %v, want [hit kick]", names)
+	}
+	if _, ok := unit.Action("hit"); !ok {
+		t.Error("Action(hit) not found")
+	}
+}
+
+func TestResourceDefinitionInitial(t *testing.T) {
+	definition := must(must(NewResourceDefinition("shield", "10", "0")).WithInitial("2"))
+	template := must(NewUnitTemplate(nil, []*ResourceDefinition{definition}, nil))
+	if current := must(must(NewUnit("u", UnitOptions{Template: template})).Resolve()).Resources["shield"].Current; current != 2 {
+		t.Errorf("current = %d, want 2", current)
+	}
+	_, err := definition.WithInitial("1d4")
+	wantError(t, err, specerr.DiceNotAllowed, "shield")
+}
+
+func TestTemplateDamageEntryMustNameResources(t *testing.T) {
+	_, err := NewUnitTemplateWith(nil, nil, nil, TemplateOptions{Damage: &DamageEntry{Resource: "hit_points"}})
+	wantError(t, err, specerr.InvalidDefinition, "damage")
+	if _, err := NewUnitTemplateWith(nil, nil, nil, TemplateOptions{Damage: &DamageEntry{Resource: "hit_points"}, Partial: true}); err != nil {
+		t.Errorf("partial template: %v", err)
 	}
 }

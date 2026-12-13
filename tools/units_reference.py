@@ -12,15 +12,18 @@ import re
 from typing import Any
 
 import engine_reference as eng
+import spec_reference as ref
 from spec_reference import MAX_SAFE, SpecError
 
 RULESET_ID = re.compile(r"[a-z][a-z0-9_]*")
-TEMPLATE_FIELDS = {"stats", "resources", "checks"}
-RESOURCE_DEF_FIELDS = {"maximum", "minimum"}
+TEMPLATE_FIELDS = {"stats", "resources", "checks", "actions", "damage"}
+RESOURCE_DEF_FIELDS = {"maximum", "minimum", "initial"}
+ACTION_FIELDS = {"check", "against", "damage"}
+ACTION_PART_FIELDS = {"type", "roll", "tags", "when"}
 CHECK_DEF_FIELDS = {"roll", "tags", "comparator"}
-UNIT_FIELDS = {"id", "name", "tags", "stats", "resources", "modifiers"}
+UNIT_FIELDS = {"id", "name", "tags", "stats", "resources", "actions", "modifiers"}
 RESOURCE_ENTRY_FIELDS = {"current", "maximum", "minimum"}
-DOCUMENT_FIELDS = {"id", "name", "version", "license", "extends", *TEMPLATE_FIELDS}
+DOCUMENT_FIELDS = {"id", "name", "version", "license", "extends", "units", *TEMPLATE_FIELDS}
 CONFIG_FIELDS = {"ruleset", "overlays"}
 
 
@@ -47,14 +50,19 @@ def normal_stat(spec: dict[str, Any]) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def make_template(data: Any) -> dict[str, Any]:
-    """Validate a template; return its normalized form."""
+def make_template(data: Any, complete: bool = True) -> dict[str, Any]:
+    """Validate a template; return its normalized form. A ruleset document's
+    entries are not complete: its damage entry may name inherited resources."""
     if not isinstance(data, dict) or set(data) - TEMPLATE_FIELDS:
         raise SpecError("invalid_definition")
     stats = data.get("stats", {})
     resources = data.get("resources", {})
     checks = data.get("checks", {})
-    if not all(isinstance(x, dict) for x in (stats, resources, checks)):
+    actions = data.get("actions", {})
+    damage = data.get("damage")
+    if not all(isinstance(x, dict) for x in (stats, resources, checks, actions)):
+        raise SpecError("invalid_definition")
+    if damage is not None and not isinstance(damage, dict):
         raise SpecError("invalid_definition")
     eng.make_stat_block({"stats": stats})
 
@@ -66,33 +74,84 @@ def make_template(data: Any) -> dict[str, Any]:
             raise bad
         if not all(isinstance(spec[f], str) for f in spec):
             raise bad
-        for field in ("maximum", "minimum"):
+        for field in ("maximum", "minimum", "initial"):
             if field in spec:
                 dice_free(spec[field], name)
         out_resources[name] = {"maximum": spec["maximum"], "minimum": spec.get("minimum", "0")}
+        if "initial" in spec:
+            out_resources[name]["initial"] = spec["initial"]
 
-    out_checks = {}
-    for name in sorted(checks):
-        spec = checks[name]
-        bad = SpecError("invalid_definition", None, name)
-        if not eng.is_name(name) or not isinstance(spec, dict) or set(spec) - CHECK_DEF_FIELDS:
+    out_checks = {name: make_check_definition(name, checks[name]) for name in sorted(checks)}
+    out_actions = make_actions(actions)
+
+    out_damage = None
+    if damage is not None:
+        bad = SpecError("invalid_definition", None, "damage")
+        buffers = damage.get("buffers", [])
+        if set(damage) - {"resource", "buffers"} or not isinstance(buffers, list):
             raise bad
-        if not isinstance(spec.get("roll"), str) or not is_tags(spec.get("tags", [])):
+        names = [damage.get("resource"), *buffers]
+        if not all(eng.is_name(n) and (n in out_resources or not complete) for n in names):
             raise bad
-        if spec.get("comparator", "at_least") not in eng.COMPARATORS:
-            raise bad
-        eng.parse_with_subject(spec["roll"], name)
-        out_checks[name] = {
-            "roll": spec["roll"],
-            "tags": sorted(set(spec.get("tags", []))),
-            "comparator": spec.get("comparator", "at_least"),
-        }
+        out_damage = {"resource": damage["resource"], "buffers": list(buffers)}
 
     return {
         "stats": {name: normal_stat(stats[name]) for name in sorted(stats)},
         "resources": out_resources,
         "checks": out_checks,
+        "actions": out_actions,
+        "damage": out_damage,
     }
+
+
+def make_check_definition(name: Any, spec: Any, subject: str | None = None) -> dict[str, Any]:
+    subject = name if subject is None else subject
+    bad = SpecError("invalid_definition", None, subject)
+    if not eng.is_name(name) or not isinstance(spec, dict) or set(spec) - CHECK_DEF_FIELDS:
+        raise bad
+    if not isinstance(spec.get("roll"), str) or not is_tags(spec.get("tags", [])):
+        raise bad
+    if spec.get("comparator", "at_least") not in eng.COMPARATORS:
+        raise bad
+    eng.parse_with_subject(spec["roll"], subject)
+    return {"roll": spec["roll"], "tags": sorted(set(spec.get("tags", []))), "comparator": spec.get("comparator", "at_least")}
+
+
+def make_actions(actions: dict[str, Any]) -> dict[str, Any]:
+    """Validate action definitions in name order; return normalized forms."""
+    out = {}
+    for name in sorted(actions):
+        spec = actions[name]
+        bad = SpecError("invalid_definition", None, name)
+        if not eng.is_name(name) or not isinstance(spec, dict) or set(spec) - ACTION_FIELDS or "check" not in spec:
+            raise bad
+        against = spec.get("against")
+        parts = spec.get("damage", [])
+        if against is not None and not eng.is_name(against):
+            raise bad
+        if not isinstance(parts, list):
+            raise bad
+        for part in parts:
+            if not isinstance(part, dict) or set(part) - ACTION_PART_FIELDS or not eng.is_damage_type(part.get("type")):
+                raise bad
+            if not isinstance(part.get("roll"), str) or not is_tags(part.get("tags", [])):
+                raise bad
+            if part.get("when") is not None and not eng.is_name(part["when"]):
+                raise bad
+        check = make_check_definition(name, spec["check"])
+        for part in parts:
+            eng.parse_with_subject(part["roll"], name)
+        normal: dict[str, Any] = {"check": check}
+        if against is not None:
+            normal["against"] = against
+        normal["damage"] = []
+        for p in parts:
+            part = {"type": p["type"], "roll": p["roll"], "tags": sorted(set(p.get("tags", [])))}
+            if p.get("when") is not None:
+                part["when"] = p["when"]
+            normal["damage"].append(part)
+        out[name] = normal
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -113,10 +172,11 @@ class Unit:
         tags = data.get("tags", [])
         stats = data.get("stats", {})
         resources = data.get("resources", {})
+        actions = data.get("actions", {})
         modifiers = data.get("modifiers", [])
         if not isinstance(name, str) or not is_tags(tags) or not isinstance(stats, dict):
             raise bad
-        if not isinstance(resources, dict) or not isinstance(modifiers, list):
+        if not isinstance(resources, dict) or not isinstance(actions, dict) or not isinstance(modifiers, list):
             raise bad
 
         merged = {**self.template["stats"], **stats}
@@ -137,6 +197,7 @@ class Unit:
                 if field in spec:
                     dice_free(spec[field], res)
 
+        own_actions = make_actions(actions)
         for m in modifiers:
             eng.make_modifier(m)
 
@@ -151,6 +212,7 @@ class Unit:
             n: resources.get(n, {}).get("current") for n in self.resource_names()
         }
         self.modifiers = [dict(m) for m in modifiers]
+        self.actions = own_actions
 
     def resource_names(self) -> list[str]:
         return sorted(set(self.template["resources"]) | set(self.entries))
@@ -171,11 +233,16 @@ class Unit:
             maximum = eng.evaluate_dice_free(eng.parse_with_subject(maximum_text, res), values, res)
             if minimum > maximum or maximum - minimum > MAX_SAFE:
                 raise SpecError("invalid_definition", None, res)
-            bounds[res] = (minimum, maximum)
+            initial = maximum
+            initial_text = self.template["resources"].get(res, {}).get("initial")
+            if self.current[res] is None and initial_text is not None:
+                initial = eng.evaluate_dice_free(eng.parse_with_subject(initial_text, res), values, res)
+            bounds[res] = (minimum, maximum, initial)
         resources = {}
-        for res, (minimum, maximum) in bounds.items():
+        for res, (minimum, maximum, initial) in bounds.items():
             current = self.current[res]
-            current = maximum if current is None else max(minimum, min(current, maximum))
+            current = initial if current is None else current
+            current = max(minimum, min(current, maximum))
             self.current[res] = current
             resources[res] = {"current": current, "minimum": minimum, "maximum": maximum}
         return {"stats": stats, "resources": resources}
@@ -194,6 +261,10 @@ class Unit:
 
     def check(self, name: str, seed: int, target_number: Any = None, modifiers: list | None = None,
               variables: dict | None = None) -> dict[str, Any]:
+        return self.check_rng(name, ref.Xoshiro128StarStar(seed), target_number, modifiers, variables)
+
+    def check_rng(self, name: str, rng: Any, target_number: Any = None, modifiers: list | None = None,
+                  variables: dict | None = None) -> dict[str, Any]:
         definition = self.template["checks"].get(name)
         if definition is None:
             raise SpecError("unknown_check", None, name)
@@ -208,7 +279,92 @@ class Unit:
         }
         if target_number is not None:
             request["target_number"] = target_number
-        return eng.resolve_check(request, seed)
+        return eng.resolve_check_rng(request, rng)
+
+    def all_actions(self) -> dict[str, Any]:
+        return {**self.template["actions"], **self.actions}
+
+    def act(self, name: str, target: "Unit", seed: int, modifiers: list | None = None,
+            variables: dict | None = None) -> dict[str, Any]:
+        action = self.all_actions().get(name)
+        if action is None:
+            raise SpecError("unknown_action", None, name)
+        rng = ref.Xoshiro128StarStar(seed)
+        values = self.variables()
+        target_values = target.variables()
+        target_number = None
+        if "against" in action:
+            if action["against"] not in target_values:
+                raise SpecError("unknown_variable", None, name)
+            target_number = target_values[action["against"]]
+        merged = {**values, **(variables or {})}
+        all_modifiers = self.modifiers + list(modifiers or [])
+        definition = action["check"]
+        request: dict[str, Any] = {
+            "name": name,
+            "roll": definition["roll"],
+            "tags": sorted(set(definition["tags"]) | {f"vs.{t}" for t in target.tags}),
+            "comparator": definition["comparator"],
+            "modifiers": all_modifiers,
+            "variables": merged,
+        }
+        if target_number is not None:
+            request["target_number"] = target_number
+        check = eng.resolve_check_rng(request, rng)
+        damage = intake = None
+        parts = [p for p in action["damage"] if p.get("when") is None or p["when"] in check["tags"]]
+        if parts and check["success"] is not False:
+            damage = eng.resolve_damage({
+                "name": name,
+                "tags": check["tags"],
+                "parts": [{"type": p["type"], "roll": p["roll"], "tags": p["tags"]} for p in parts],
+                "modifiers": all_modifiers,
+                "variables": merged,
+            }, rng)
+            intake = target.take_damage([{"type": p["type"], "amount": p["amount"]} for p in damage["parts"]])
+        return {"check": check, "damage": damage, "intake": intake}
+
+    def take_damage(self, instances: Any) -> dict[str, Any]:
+        config = self.template["damage"]
+        if config is None:
+            raise SpecError("invalid_definition", None, self.id)
+        if not isinstance(instances, list) or not all(
+            isinstance(i, dict) and set(i) == {"type", "amount"} and eng.is_damage_type(i["type"])
+            and eng.is_safe(i["amount"]) and i["amount"] >= 0 for i in instances
+        ):
+            raise SpecError("invalid_amount")
+        state = self.resolve()
+        values = {n: s["value"] for n, s in state["stats"].items()}
+        modifiers = eng.numeric([eng.make_modifier(m) for m in self.modifiers])
+        adjusted_list = []
+        for instance in instances:
+            matching = [m for m in modifiers if eng.matches(m, f"damage_taken.{instance['type']}", ["damage_taken"])]
+            for m in matching:
+                pos = eng.first_dice_position(m["node"])
+                if pos is not None:
+                    raise SpecError("dice_not_allowed", pos, m["id"])
+            effective, _ = eng.select(matching)
+            adjusted = max(0, eng.apply_dice_free(instance["amount"], effective, values))
+            adjusted_list.append({"type": instance["type"], "amount": instance["amount"], "adjusted": adjusted})
+        total = sum(i["adjusted"] for i in adjusted_list)
+        if total > MAX_SAFE:
+            raise SpecError("overflow", None, self.id)
+        remaining = total
+        changes = []
+        for res in [*config["buffers"], config["resource"]]:
+            if remaining == 0:
+                break
+            r = state["resources"][res]
+            is_buffer = res != config["resource"]
+            take = min(remaining, r["current"] - r["minimum"]) if is_buffer else remaining
+            if take == 0:
+                continue
+            after = max(r["minimum"], r["current"] - take)
+            changes.append({"resource": res, "before": r["current"], "after": after, "requested": -take, "applied": after - r["current"]})
+            r["current"] = after
+            self.current[res] = after
+            remaining -= take
+        return {"instances": adjusted_list, "total": total, "changes": changes, "tags": []}
 
     def add_modifier(self, data: dict[str, Any]) -> None:
         eng.make_modifier(data)
@@ -235,6 +391,7 @@ class Unit:
             "tags": self.tags,
             "stats": self.stats,
             "resources": resources,
+            "actions": self.actions,
             "modifiers": [eng.modifier_json(m) for m in self.modifiers],
         }
 
@@ -278,8 +435,11 @@ def validate_document(doc: Any) -> dict[str, Any]:
     parent = doc.get("extends")
     if parent is not None and not is_ruleset_id(parent):
         raise bad
-    template = make_template({f: doc[f] for f in TEMPLATE_FIELDS if f in doc})
-    return {"id": raw_id, "extends": parent, "template": template}
+    units = doc.get("units", {})
+    if not isinstance(units, dict) or not all(eng.is_name(k) and isinstance(v, dict) and "id" not in v for k, v in units.items()):
+        raise bad
+    template = make_template({f: doc[f] for f in TEMPLATE_FIELDS if f in doc}, complete=False)
+    return {"id": raw_id, "extends": parent, "template": template, "units": units}
 
 
 def register(documents: list[Any]) -> dict[str, dict[str, Any]]:
@@ -312,12 +472,18 @@ def compose(documents: list[Any], base: str, overlays: list[str]) -> dict[str, A
         for rid in chain(start):
             if rid not in components:
                 components.append(rid)
-    merged: dict[str, dict[str, Any]] = {f: {} for f in ("stats", "resources", "checks")}
+    merged: dict[str, dict[str, Any]] = {f: {} for f in ("stats", "resources", "checks", "actions")}
+    damage = None
+    units: dict[str, Any] = {}
     for rid in components:
         for field in merged:
             merged[field].update(registry[rid]["template"][field])
-    template = {f: {n: merged[f][n] for n in sorted(merged[f])} for f in merged}
-    return {"components": components, "template": template}
+        damage = registry[rid]["template"]["damage"] or damage
+        units.update(registry[rid]["units"])
+    template: dict[str, Any] = {f: {n: merged[f][n] for n in sorted(merged[f])} for f in merged}
+    template["damage"] = damage
+    template = make_template(template)
+    return {"components": components, "template": template, "units": {k: units[k] for k in sorted(units)}}
 
 
 def validate_config(config: Any) -> dict[str, Any]:

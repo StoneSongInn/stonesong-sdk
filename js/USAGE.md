@@ -66,6 +66,7 @@ Entry points: `src/index.js` (everything), `src/rng/index.js`, `src/dice/index.j
 | `RollResult`, `DiceRoll`, `DieRoll`, `Selector`, `SelectorMode` | Frozen; `JSON.stringify` gives the schema form |
 
 | `expression.diceNodes()`, `node.children()` | Dice terms in evaluation order; tree walking |
+| `expression.scaleDice(factor)`, `.replaceDice(index, term)` | Dice transforms: new `Expression` whose text is the canonical form (re-parsed, so limits apply); `invalid_range` without position |
 | `SpecError#subject`, `withSubject(s)` | Stat, check, or modifier involved in an engine error (4th constructor argument) |
 
 ### Engine (`src/engine/index.js`, also re-exported from `src/index.js` and `./engine`)
@@ -83,8 +84,8 @@ pipeline.addHook(Stage.EVALUATE, (resolution) => {}, 1);
 
 | Symbol | Description |
 |--------|-------------|
-| `Operation` | Frozen object in phase order: `SET, ADD, MULTIPLY, DIVIDE, MINIMUM, MAXIMUM` |
-| `new Modifier({id, target, operation, value, source, priority, group})` | Validated; `Modifier.fromJSON`, `toJSON()`, `matches(target)`; `target` is a `ModifierTarget` (text also accepted) |
+| `Operation` | Frozen object in phase order: `SET, ADD, MULTIPLY, DIVIDE, MINIMUM, MAXIMUM`, then `TAG` (before every phase; ignored by stats and `applyModifiers`) |
+| `new Modifier({id, target, operation, value, source, priority, group})` | Validated; `Modifier.fromJSON`, `toJSON()`, `matches(target)`; `target` is a `ModifierTarget` (text also accepted); `.text` is the value as given, `.value` the parsed `Expression` or `null` for `tag` (value is a name, never parsed) |
 | `ModifierTarget.named(n)`, `.tagged(t)`, `.parse(text)` | Frozen `{kind, value}` (`TargetKind`); `toString()`/`toJSON()` give `"name"` or `"#tag"`; `equals()` |
 | `new Target(name, tags)` | What modifiers match |
 | `applyModifiers(target, base, modifiers, variables)` | Dice-free; returns `ModifierOutcome {value, applied, suppressed}` |
@@ -93,31 +94,42 @@ pipeline.addHook(Stage.EVALUATE, (resolution) => {}, 1);
 | `new CheckRequest({name, roll, tags, targetNumber, comparator, modifiers, variables})` | `CheckRequest.fromJSON` takes the spec's snake_case form; fields mutable for hooks |
 | `Comparator` | `AT_LEAST` (default), `GREATER_THAN`, `AT_MOST`, `LESS_THAN`, `EQUAL` |
 | `CheckResult` | Frozen; `toJSON()` gives the spec form |
-| `Stage`, `STAGES`, `Resolution`, `Pipeline`, `resolveCheck(request, rng?)` | `addHook(stage, hook, order = 0)`, `hooks(stage)`, `resolve(request, rng?)` |
+| `Stage`, `STAGES`, `Resolution`, `Pipeline`, `resolveCheck(request, rng?)` | `addHook(stage, hook, order = 0)`, `hooks(stage)`, `resolve(request, rng?)`; `resolution.tags` gets effective `tag` modifier values |
+| `StagedPipeline(stages, defaults)` | Base of the check, damage, and intake pipelines: `addHook`, `hooks`, protected `runStages(resolution)` |
+| `new DamagePart(type, roll, tags)`, `new DamageRequest({name, parts, tags, modifiers, variables})` | `DamageRequest.fromJSON`; parts match as target `damage.<type>` with request and part tags |
+| `DamagePipeline`, `DamageResolution`, `PartResolution`, `resolveDamage(request, rng?)` | Same stages as checks; combined expressions built in `modify` (`part.expression`, replaceable), rolled in `roll` |
+| `DamageResult`, `DamagePartResult` | Frozen; `toJSON()` gives the spec form; amounts never negative |
 
 Each enum object has a JSDoc type of its values (`OperationName`,
-`ComparatorName`, `StageName`, `ErrorCodeName`, `SelectorModeName`,
-`TargetKindName`), so editors flag misspelled strings.
+`ComparatorName`, `StageName`, `IntakeStageName`, `ErrorCodeName`,
+`SelectorModeName`, `TargetKindName`), so editors flag misspelled strings.
 
 ### Units (`src/units/index.js`, also `./units` and `src/index.js`)
 
 ```js
 const template = UnitTemplate.fromJSON(templateData);
-const scout = Unit.fromJSON({ id: "scout" }, template); // default pipeline
+const scout = Unit.fromJSON({ id: "scout" }, template); // default pipelines
 scout.changeResource("hit_points", -5);                 // ResourceChange
 scout.check("initiative", { targetNumber: 10, rng: new Xoshiro128StarStar(42) });
+scout.act("scimitar", goblin, { rng });                 // ActionResult {check, damage, intake}
+goblin.takeDamage([{ type: "fire", amount: 3 }]);       // IntakeResult
 ```
 
 | Symbol | Description |
 |--------|-------------|
-| `new UnitTemplate({stats, resources, checks})`, `UnitTemplate.fromJSON`, `toJSON()` | Immutable; getters return name-ordered `Map`s |
-| `new ResourceDefinition(name, maximum, minimum = "0")`, `new CheckDefinition(name, roll, {tags, comparator})` | Template entries |
-| `new Unit(id, {template, name, tags, stats, resources, modifiers, pipeline})`, `Unit.fromJSON(data, template, pipeline)` | Mutable; every operation resolves first |
+| `new UnitTemplate({stats, resources, checks, actions, damage, partial})`, `UnitTemplate.fromJSON(data, {partial})`, `toJSON()` | Immutable; getters return name-ordered `Map`s, `damage` a `DamageEntry` or `null`; `partial` (ruleset documents): damage names need only be names |
+| `new ResourceDefinition(name, maximum, minimum = "0", initial = null)`, `new CheckDefinition(name, roll, {tags, comparator})`, `CheckDefinition.fromJSON(name, data, subject?)` | Template entries; `initial` is used when `current` was never set (clamped) |
+| `ActionDefinition.fromJSON(name, data)`, `new ActionDefinition(name, check, {against, damage})`, `new ActionPart(type, roll, tags, when)` | Actions; `when` is a check-result tag |
+| `new DamageEntry(resource, buffers)` | Where damage goes: buffers in order, then `resource` |
+| `new Unit(id, {template, name, tags, stats, resources, actions, modifiers, pipelines})`, `Unit.fromJSON(data, template, pipelines)` | Mutable; every operation resolves first; `actions` getter merges template and own |
 | `new ResourceEntry(name, {current, maximum, minimum})` | A unit's own resource data |
 | `resolve()`, `variables()` | `UnitResolution` (`stats`, `resources` Maps; `toJSON()`); `Map` of stat values |
 | `changeResource(name, n)`, `setResource(name, n)` | Return `ResourceChange` |
-| `check(name, {targetNumber, modifiers, variables, rng})` | Through `unit.pipeline`; call variables replace stats |
-| `addModifier(m)`, `removeModifier(id)`, `toJSON()` | `toJSON` does not resolve |
+| `check(name, {targetNumber, modifiers, variables, rng})` | Through `unit.pipelines.check`; call variables replace stats |
+| `act(name, target, {modifiers, variables, rng})` | `ActionResult` (`check`, `damage`, `intake`; last two `null` without damage); check tags add `vs.<tag>` per target tag; one rng for check and damage |
+| `takeDamage(instances)` | Array of `DamageInstance` or `{type, amount}`; through `unit.pipelines.intake`; `IntakeResult` (`instances`, `total`, `changes` of `ResourceSpend`, `tags`) |
+| `new Pipelines({check, damage, intake})` | Frozen set of a unit's pipelines; defaults are new pipelines. `IntakePipeline`, `IntakeStage` (`ADJUST`, `APPLY`), `INTAKE_STAGES`, `IntakeResolution`, `InstanceResult` |
+| `addModifier(m)`, `removeModifier(id)`, `toJSON()` | `toJSON` does not resolve; includes the unit's own `actions` |
 
 ### Rulesets (`src/rulesets/index.js`, also `./rulesets` and `src/index.js`)
 
@@ -130,9 +142,9 @@ const unit = ruleset.createUnit({ id: "box" });
 
 | Symbol | Description |
 |--------|-------------|
-| `new RulesetDefinition(data, install = null)` | Validated document plus optional `install(pipeline)` |
+| `new RulesetDefinition(data, install = null)` | Validated document plus optional `install(pipelines)` (receives a `Pipelines`); `units` getter (`Map`, unvalidated) |
 | `new Registry()`, `register`, `get`, `has`, `ids`, `compose(base, overlays)`, `load(config)` | Mutable registry |
-| `Ruleset` | `components`, `template`, `pipeline()` (new each call), `createUnit(data)` |
+| `Ruleset` | `components`, `template`, `units` (`Map` in name order), `pipelines()` (new each call), `createUnit(data)`, `unit(name, id)` (`unknown_unit`) |
 | `new Config(ruleset, overlays = [])`, `Config.fromJSON`, `resolveConfig({explicit, environment, file})` | Pure precedence function |
 | `defaultRegistry()`, `load(config?)`, `INSTALLERS`, `isRulesetId` | Bundled rulesets from `src/rulesets/data/` (generated by `make bundle`) |
 

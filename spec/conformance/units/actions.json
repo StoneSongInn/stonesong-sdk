@@ -1,0 +1,1463 @@
+{
+  "description": "Create an actor and a target from the template below, then call actor.act(name, target, modifiers?, variables?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result ({check, damage, intake}) and target_resources, the target's resolved resources afterwards. See spec/units.md.",
+  "template": {
+    "stats": {
+      "ability.str": {
+        "base": 14
+      },
+      "ability.str_mod": {
+        "formula": "(ability.str - 10) / 2"
+      },
+      "proficiency": {
+        "base": 2
+      },
+      "armor_class": {
+        "base": 12
+      },
+      "hit_point_maximum": {
+        "base": 20
+      }
+    },
+    "resources": {
+      "hit_points": {
+        "maximum": "hit_point_maximum"
+      },
+      "temporary_hit_points": {
+        "maximum": "1000",
+        "initial": "0"
+      }
+    },
+    "actions": {
+      "strike": {
+        "check": {
+          "roll": "1d20 + ability.str_mod + proficiency",
+          "tags": [
+            "attack",
+            "melee"
+          ]
+        },
+        "against": "armor_class",
+        "damage": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + ability.str_mod",
+            "tags": [
+              "weapon"
+            ]
+          },
+          {
+            "type": "fire",
+            "roll": "1d4",
+            "when": "flaming"
+          }
+        ]
+      },
+      "shove": {
+        "check": {
+          "roll": "1d20 + ability.str_mod"
+        },
+        "against": "armor_class"
+      },
+      "bolt": {
+        "check": {
+          "roll": "1d20"
+        },
+        "damage": [
+          {
+            "type": "force",
+            "roll": "2d4"
+          }
+        ]
+      },
+      "gaze": {
+        "check": {
+          "roll": "1d20"
+        },
+        "against": "willpower",
+        "damage": [
+          {
+            "type": "psychic",
+            "roll": "1"
+          }
+        ]
+      }
+    },
+    "damage": {
+      "resource": "hit_points",
+      "buffers": [
+        "temporary_hit_points"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "a hit deals damage",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 7,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 15,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 15,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "a miss deals none",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 10,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 10,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -2,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "without a target number damage is always dealt",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "bolt"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "bolt",
+          "expression": "(1d20)",
+          "roll": {
+            "expression": "(1d20)",
+            "total": 6,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 6,
+          "target_number": null,
+          "comparator": "at_least",
+          "success": null,
+          "margin": null,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "bolt",
+          "parts": [
+            {
+              "type": "force",
+              "expression": "(2d4)",
+              "roll": {
+                "expression": "(2d4)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "2d4",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 5
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "force",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 15,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 15,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "an action without damage",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "shove"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "shove",
+          "expression": "(1d20 + ability.str_mod)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod)",
+            "total": 17,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 17,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 5,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "a conditional part needs its tag",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "strike",
+        "modifiers": [
+          {
+            "id": "fl",
+            "target": "strike",
+            "operation": "tag",
+            "value": "flaming"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 7,
+          "applied": [
+            "fl"
+          ],
+          "suppressed": [],
+          "tags": [
+            "flaming"
+          ]
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "fire",
+              "expression": "(1d4)",
+              "roll": {
+                "expression": "(1d4)",
+                "total": 4,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 4,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 4
+                  }
+                ]
+              },
+              "amount": 4,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 9,
+          "tags": [
+            "flaming"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 5,
+              "adjusted": 5
+            },
+            {
+              "type": "fire",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 9,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 11,
+              "requested": -9,
+              "applied": -9
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 11,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "target tags become vs tags",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "tags": [
+          "undead"
+        ]
+      },
+      "act": {
+        "name": "strike",
+        "modifiers": [
+          {
+            "id": "holy",
+            "target": "#vs.undead",
+            "operation": "add",
+            "value": "10"
+          }
+        ]
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency) + (10)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency) + (10)",
+            "total": 20,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 20,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 8,
+          "applied": [
+            "holy"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod)",
+                "total": 4,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 2
+                  }
+                ]
+              },
+              "amount": 4,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 4,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 4,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 16,
+              "requested": -4,
+              "applied": -4
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 16,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "vs modifiers need the target tag",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "strike",
+        "modifiers": [
+          {
+            "id": "holy",
+            "target": "#vs.undead",
+            "operation": "add",
+            "value": "10"
+          }
+        ]
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 10,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 10,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -2,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "the actor's modifiers reach damage",
+      "actor": {
+        "id": "actor",
+        "modifiers": [
+          {
+            "id": "rage",
+            "target": "#weapon",
+            "operation": "add",
+            "value": "2"
+          }
+        ]
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 7,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.str_mod) + (2)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod) + (2)",
+                "total": 7,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 7,
+              "applied": [
+                "rage"
+              ],
+              "suppressed": []
+            }
+          ],
+          "total": 7,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 7,
+              "adjusted": 7
+            }
+          ],
+          "total": 7,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 13,
+              "requested": -7,
+              "applied": -7
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 13,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "the target's modifiers reduce damage taken",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "tough",
+            "target": "#damage_taken",
+            "operation": "add",
+            "value": "-3"
+          }
+        ]
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 7,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 5,
+              "adjusted": 2
+            }
+          ],
+          "total": 2,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 18,
+              "requested": -2,
+              "applied": -2
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 18,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "temporary hit points absorb damage first",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "resources": {
+          "temporary_hit_points": {
+            "current": 3
+          }
+        }
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 7,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "temporary_hit_points",
+              "before": 3,
+              "after": 0,
+              "requested": -3,
+              "applied": -3
+            },
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 18,
+              "requested": -2,
+              "applied": -2
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 18,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "the target's stats give the target number",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "stats": {
+          "armor_class": {
+            "base": 30
+          }
+        }
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 30,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -11,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "unit actions replace template actions",
+      "actor": {
+        "id": "actor",
+        "actions": {
+          "strike": {
+            "check": {
+              "roll": "20"
+            },
+            "damage": [
+              {
+                "type": "cold",
+                "roll": "5"
+              }
+            ]
+          }
+        }
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(20)",
+          "roll": {
+            "expression": "(20)",
+            "total": 20,
+            "dice": []
+          },
+          "total": 20,
+          "target_number": null,
+          "comparator": "at_least",
+          "success": null,
+          "margin": null,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(5)",
+              "roll": {
+                "expression": "(5)",
+                "total": 5,
+                "dice": []
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 15,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 15,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "call variables replace stats",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "shove",
+        "variables": {
+          "ability.str_mod": 100
+        }
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "shove",
+          "expression": "(1d20 + ability.str_mod)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod)",
+            "total": 106,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 106,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 94,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown action",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "fly"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_action",
+        "subject": "fly"
+      }
+    },
+    {
+      "name": "target without the against stat",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "gaze"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "subject": "gaze"
+      }
+    },
+    {
+      "name": "the actor is resolved before the target",
+      "actor": {
+        "id": "actor",
+        "modifiers": [
+          {
+            "id": "bad",
+            "target": "proficiency",
+            "operation": "add",
+            "value": "x"
+          }
+        ]
+      },
+      "target": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "worse",
+            "target": "armor_class",
+            "operation": "add",
+            "value": "y"
+          }
+        ]
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "position": 0,
+        "subject": "bad"
+      }
+    }
+  ]
+}

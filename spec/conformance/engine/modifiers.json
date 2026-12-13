@@ -867,6 +867,56 @@
         "position": 3,
         "subject": "m"
       }
+    },
+    {
+      "name": "tag modifiers are ignored, even in a group",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "t",
+          "target": "x",
+          "operation": "tag",
+          "value": "advantage",
+          "group": "g",
+          "priority": 9
+        },
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "2",
+          "group": "g"
+        }
+      ],
+      "result": {
+        "value": 12,
+        "applied": [
+          "a"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "tag value must be a name",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "t",
+          "target": "x",
+          "operation": "tag",
+          "value": "1d4"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "t"
+      }
     }
   ]
 }
