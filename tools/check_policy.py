@@ -10,7 +10,7 @@ Checks, each of which must pass in CI:
 * ``js``            JS imports are relative or ``node:``; core modules are portable
 * ``web``           HTML and CSS load nothing from remote origins; pages declare
                     a strict CSP and use no inline script, handlers, or styles
-* ``workflows``     GitHub Actions are SHA-pinned and least-privilege
+* ``workflows``     GitHub Actions are official or shared, SHA-pinned and least-privilege
 * ``rulesets``      every ruleset folder carries an ATTRIBUTION.md (LEGAL.md)
 * ``trademarks``    publisher trademarks appear only where LEGAL.md permits
 
@@ -238,6 +238,8 @@ def check_web() -> Problems:
 
 USES = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^\s'\"#]+)", re.MULTILINE)
 PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+# Official actions, and the shared workflows that run no third-party code (ADR-0011).
+ALLOWED = re.compile(r"^(?:actions/|StoneSongInn/workflows/\.github/workflows/(?:make|release|standards|wiki)\.yml@)")
 
 
 def check_workflows() -> Problems:
@@ -249,8 +251,12 @@ def check_workflows() -> Problems:
         if "pull_request_target" in text:
             problems.append(f"{rel(path)}: 'pull_request_target' is not allowed")
         for action in USES.findall(text):
-            if not (action.startswith("./") or PINNED.match(action)):
+            if action.startswith("./"):
+                continue
+            if not PINNED.match(action):
                 problems.append(f"{rel(path)}: action {action!r} must be pinned to a full commit SHA")
+            if not ALLOWED.match(action):
+                problems.append(f"{rel(path)}: action {action!r} is not allowed (ADR-0002, ADR-0011)")
     return problems
 
 

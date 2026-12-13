@@ -1,10 +1,16 @@
-# Only GitHub Actions are tracked: the project has no package dependencies.
-# Dependabot proposes SHA-pinned updates, which are reviewed like any change.
+# Written by StoneSongInn/workflows (tools/sync.py); change org.toml there.
+# New releases wait a week, in case one is bad. Our own workflows don't.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
+    cooldown:
+      default-days: 7
+      exclude: ["StoneSongInn/*"]
     commit-message:
       prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
