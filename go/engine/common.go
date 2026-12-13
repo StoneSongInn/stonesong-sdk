@@ -6,7 +6,7 @@
 // game. Rulesets supply names, formulas, and rules, and plug behavior into
 // the resolution Pipeline with hooks.
 //
-//	bless, _ := engine.NewModifier("bless", "#attack", engine.Add, "1d4", engine.ModifierOptions{})
+//	bless, _ := engine.NewModifier("bless", engine.Tagged("attack"), engine.Add, "1d4", engine.ModifierOptions{})
 //	target := int64(15)
 //	request, _ := engine.NewCheckRequest("attack", "1d20 + 3", engine.CheckOptions{
 //		Tags:         []string{"attack"},

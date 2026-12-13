@@ -21,6 +21,7 @@ export {
   CheckResult,
   Comparator,
   Modifier,
+  ModifierTarget,
   ModifierOutcome,
   Operation,
   Pipeline,
@@ -32,6 +33,7 @@ export {
   Stat,
   StatBlock,
   Target,
+  TargetKind,
   applyModifiers,
   resolveCheck,
 } from "./engine/index.js";

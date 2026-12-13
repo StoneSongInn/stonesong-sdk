@@ -12,13 +12,15 @@ export const SelectorMode = Object.freeze({
   DROP_LOWEST: "drop_lowest",
 });
 
+/** @typedef {typeof SelectorMode[keyof typeof SelectorMode]} SelectorModeName One of the {@link SelectorMode} values. */
+
 /** @type {Readonly<Record<string, string>>} */
 const SHORT = Object.freeze({ keep_highest: "kh", keep_lowest: "kl", drop_highest: "dh", drop_lowest: "dl" });
 
 /** Keeps or drops some dice of a term, such as `kh3` in `4d6kh3`. */
 export class Selector {
   /**
-   * @param {string} mode A value of {@link SelectorMode}.
+   * @param {SelectorModeName} mode A value of {@link SelectorMode}.
    * @param {number} count
    */
   constructor(mode, count) {

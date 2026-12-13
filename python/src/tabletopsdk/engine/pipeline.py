@@ -148,15 +148,15 @@ class Pipeline:
         for stage, hook in _DEFAULTS.items():
             self.add_hook(stage, hook)
 
-    def add_hook(self, stage: Stage | str, hook: Hook, order: int = 0) -> None:
-        """Register hook to run during stage."""
+    def add_hook(self, stage: Stage, hook: Hook, order: int = 0) -> None:
+        """Register hook to run during stage (a :class:`Stage`; its string value is also accepted)."""
         if not isinstance(order, int) or isinstance(order, bool):
             raise TypeError("order must be an integer")
         self._hooks[Stage(stage)].append((order, self._counter, hook))
         self._hooks[Stage(stage)].sort(key=lambda entry: (entry[0], entry[1]))
         self._counter += 1
 
-    def hooks(self, stage: Stage | str) -> list[Hook]:
+    def hooks(self, stage: Stage) -> list[Hook]:
         """The hooks of stage, in the order they run."""
         return [hook for _, _, hook in self._hooks[Stage(stage)]]
 

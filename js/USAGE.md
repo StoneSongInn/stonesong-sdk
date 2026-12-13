@@ -71,9 +71,9 @@ Entry points: `src/index.js` (everything), `src/rng/index.js`, `src/dice/index.j
 ### Engine (`src/engine/index.js`, also re-exported from `src/index.js` and `./engine`)
 
 ```js
-import { CheckRequest, Modifier, Pipeline, Stage, resolveCheck, Xoshiro128StarStar } from "./src/index.js";
+import { CheckRequest, Modifier, ModifierTarget, Operation, Pipeline, Stage, resolveCheck, Xoshiro128StarStar } from "./src/index.js";
 
-const bless = new Modifier({ id: "bless", target: "#attack", operation: "add", value: "1d4" });
+const bless = new Modifier({ id: "bless", target: ModifierTarget.tagged("attack"), operation: Operation.ADD, value: "1d4" });
 const request = new CheckRequest({ name: "attack", roll: "1d20 + 3", tags: ["attack"], targetNumber: 15, modifiers: [bless] });
 resolveCheck(request, new Xoshiro128StarStar(42)); // CheckResult, total 19, success true
 
@@ -84,7 +84,8 @@ pipeline.addHook(Stage.EVALUATE, (resolution) => {}, 1);
 | Symbol | Description |
 |--------|-------------|
 | `Operation` | Frozen object in phase order: `SET, ADD, MULTIPLY, DIVIDE, MINIMUM, MAXIMUM` |
-| `new Modifier({id, target, operation, value, source, priority, group})` | Validated; `Modifier.fromJSON`, `toJSON()`, `matches(target)` |
+| `new Modifier({id, target, operation, value, source, priority, group})` | Validated; `Modifier.fromJSON`, `toJSON()`, `matches(target)`; `target` is a `ModifierTarget` (text also accepted) |
+| `ModifierTarget.named(n)`, `.tagged(t)`, `.parse(text)` | Frozen `{kind, value}` (`TargetKind`); `toString()`/`toJSON()` give `"name"` or `"#tag"`; `equals()` |
 | `new Target(name, tags)` | What modifiers match |
 | `applyModifiers(target, base, modifiers, variables)` | Dice-free; returns `ModifierOutcome {value, applied, suppressed}` |
 | `new Stat(name, {base, formula, tags})`, `new StatBlock(stats)`, `StatBlock.fromJSON` | `resolve(modifiers)` returns a `Map` in name order |
@@ -93,5 +94,9 @@ pipeline.addHook(Stage.EVALUATE, (resolution) => {}, 1);
 | `Comparator` | `AT_LEAST` (default), `GREATER_THAN`, `AT_MOST`, `LESS_THAN`, `EQUAL` |
 | `CheckResult` | Frozen; `toJSON()` gives the spec form |
 | `Stage`, `STAGES`, `Resolution`, `Pipeline`, `resolveCheck(request, rng?)` | `addHook(stage, hook, order = 0)`, `hooks(stage)`, `resolve(request, rng?)` |
+
+Each enum object has a JSDoc type of its values (`OperationName`,
+`ComparatorName`, `StageName`, `ErrorCodeName`, `SelectorModeName`,
+`TargetKindName`), so editors flag misspelled strings.
 
 Results never contain `-0`.

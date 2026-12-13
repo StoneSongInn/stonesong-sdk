@@ -11,12 +11,16 @@ import tabletopsdk.engine.stats
 from tabletopsdk.engine import (
     CheckRequest,
     Modifier,
+    ModifierTarget,
+    Operation,
     Pipeline,
     Resolution,
     Resource,
     Stage,
     Stat,
     StatBlock,
+    Target,
+    TargetKind,
     resolve_check,
 )
 from tabletopsdk.errors import ErrorCode, SpecError
@@ -107,6 +111,23 @@ class Construction(unittest.TestCase):
         typed = Modifier("m", "#t", "add", "2", source="s", priority=1, group="g")
         loaded = Modifier.from_dict(typed.to_dict())
         self.assertEqual(typed.to_dict(), loaded.to_dict())
+
+    def test_modifier_targets(self) -> None:
+        tagged = Modifier("m", ModifierTarget.tagged("attack"), Operation.ADD, "1")
+        self.assertEqual(tagged.target, ModifierTarget.parse("#attack"))
+        self.assertEqual(tagged.to_dict()["target"], "#attack")
+        self.assertTrue(tagged.matches(Target("hit", frozenset({"attack"}))))
+        self.assertFalse(tagged.matches(Target("attack")))
+        named = Modifier("m", ModifierTarget.named("attack"), Operation.ADD, "1")
+        self.assertEqual((named.target.kind, str(named.target)), (TargetKind.NAME, "attack"))
+        self.assertTrue(named.matches(Target("attack")))
+        self.assertEqual(Modifier("m", "attack", "add", "1").to_dict(), named.to_dict())
+
+    def test_invalid_modifier_target(self) -> None:
+        for target in (ModifierTarget.tagged("Bad"), ModifierTarget.named(""), "#", 5):
+            with self.subTest(target), self.assertRaises(SpecError) as raised:
+                Modifier("m", target, Operation.ADD, "1")  # type: ignore[arg-type]
+            self.assertEqual((raised.exception.code, raised.exception.subject), (ErrorCode.INVALID_MODIFIER, "m"))
 
     def test_stat_block_rejects_duplicate_names(self) -> None:
         with self.assertRaises(SpecError) as raised:

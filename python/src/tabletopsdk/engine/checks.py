@@ -43,6 +43,8 @@ class CheckRequest:
 
     The request is mutable so that ``build`` and ``modify`` hooks can adjust
     it; assigning an invalid value to an attribute is not re-validated.
+    ``comparator`` takes a :class:`Comparator`; its string value is also
+    accepted.
 
     Raises:
         SpecError: ``invalid_definition``, ``invalid_variable``, or the parse
@@ -56,7 +58,7 @@ class CheckRequest:
         *,
         tags: Iterable[str] = (),
         target_number: int | None = None,
-        comparator: Comparator | str = Comparator.AT_LEAST,
+        comparator: Comparator = Comparator.AT_LEAST,
         modifiers: Iterable[Modifier] = (),
         variables: Mapping[str, int] | None = None,
     ) -> None:

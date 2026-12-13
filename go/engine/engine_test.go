@@ -25,7 +25,7 @@ func mustRequest(t *testing.T, name, roll string, opts CheckOptions) *CheckReque
 
 func mustModifier(t *testing.T, id, target string, op Operation, value string, opts ModifierOptions) *Modifier {
 	t.Helper()
-	modifier, err := NewModifier(id, target, op, value, opts)
+	modifier, err := NewModifier(id, ParseTarget(target), op, value, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -355,5 +355,39 @@ func TestHooksAccessor(t *testing.T) {
 	}
 	if got := len(NewPipeline().Hooks(Finalize)); got != 1 {
 		t.Errorf("new pipeline has %d finalize hooks, want 1", got)
+	}
+}
+
+func TestModifierTargets(t *testing.T) {
+	tagged := mustModifier(t, "m", "#attack", Add, "1", ModifierOptions{})
+	if tagged.Target != Tagged("attack") || tagged.Target.String() != "#attack" {
+		t.Errorf("target = %#v (%s), want Tagged(attack)", tagged.Target, tagged.Target)
+	}
+	if !tagged.Matches(Target{Name: "hit", Tags: []string{"attack"}}) || tagged.Matches(Target{Name: "attack"}) {
+		t.Error("tagged target matched wrongly")
+	}
+	named, err := NewModifier("m", Named("attack"), Add, "1", ModifierOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if named.Target != ParseTarget("attack") || !named.Matches(Target{Name: "attack"}) {
+		t.Errorf("named target = %#v", named.Target)
+	}
+	text, _ := json.Marshal(struct{ T ModifierTarget }{Tagged("attack")})
+	if string(text) != `{"T":"#attack"}` {
+		t.Errorf("json = %s", text)
+	}
+	var decoded struct{ T ModifierTarget }
+	if err := json.Unmarshal(text, &decoded); err != nil || decoded.T != Tagged("attack") {
+		t.Errorf("decoded = %#v, %v", decoded, err)
+	}
+}
+
+func TestInvalidModifierTarget(t *testing.T) {
+	for _, target := range []ModifierTarget{Tagged("Bad"), Named(""), ParseTarget("#"), {Kind: "other", Value: "x"}} {
+		_, err := NewModifier("m", target, Add, "1", ModifierOptions{})
+		if e := specError(t, err); e.Code != specerr.InvalidModifier || e.Subject != "m" {
+			t.Errorf("%#v: error = %v, want invalid_modifier in m", target, err)
+		}
 	}
 }

@@ -24,6 +24,8 @@ export const Stage = Object.freeze({
   FINALIZE: "finalize",
 });
 
+/** @typedef {typeof Stage[keyof typeof Stage]} StageName One of the {@link Stage} values. */
+
 /** The stages, in the order they run. @type {readonly string[]} */
 export const STAGES = Object.freeze(Object.values(Stage));
 
@@ -181,7 +183,7 @@ export class Pipeline {
 
   /**
    * Register hook to run during stage.
-   * @param {string} stage A value of {@link Stage}.
+   * @param {StageName} stage A value of {@link Stage}.
    * @param {Hook} hook
    * @param {number} [order] An integer; lower runs first.
    * @throws {TypeError} For an unknown stage, a non-function hook, or a non-integer order.
@@ -201,7 +203,7 @@ export class Pipeline {
 
   /**
    * The hooks of stage, in the order they run.
-   * @param {string} stage
+   * @param {StageName} stage
    * @returns {Hook[]}
    */
   hooks(stage) {
@@ -229,7 +231,7 @@ export class Pipeline {
     return resolution.result;
   }
 
-  /** @param {string} stage */
+  /** @param {StageName} stage */
   #entries(stage) {
     const entries = this.#hooks.get(stage);
     if (entries === undefined) {

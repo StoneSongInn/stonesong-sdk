@@ -4,7 +4,7 @@
  * resolution pipeline. See spec/engine.md.
  *
  * @example
- * const bless = new Modifier({ id: "bless", target: "#attack", operation: "add", value: "1d4" });
+ * const bless = new Modifier({ id: "bless", target: ModifierTarget.tagged("attack"), operation: Operation.ADD, value: "1d4" });
  * const request = new CheckRequest({
  *   name: "attack", roll: "1d20 + 3", tags: ["attack"], targetNumber: 15, modifiers: [bless],
  * });
@@ -14,7 +14,7 @@
  * @module tabletopsdk/engine
  */
 export { CheckRequest, CheckResult, Comparator } from "./checks.js";
-export { Modifier, ModifierOutcome, Operation, Target, applyModifiers } from "./modifiers.js";
+export { Modifier, ModifierOutcome, ModifierTarget, Operation, Target, TargetKind, applyModifiers } from "./modifiers.js";
 export { Pipeline, Resolution, STAGES, Stage, resolveCheck } from "./pipeline.js";
 export { Resource, ResourceChange } from "./resources.js";
 export { Stat, StatBlock } from "./stats.js";

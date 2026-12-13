@@ -61,7 +61,7 @@ result, err = expr.Evaluate(rng.NewXoshiro128StarStar(42), map[string]int64{"bon
 ### Engine (`github.com/ashahide/tabletopsdk/go/engine`)
 
 ```go
-bless, _ := engine.NewModifier("bless", "#attack", engine.Add, "1d4", engine.ModifierOptions{Source: "spell.bless"})
+bless, _ := engine.NewModifier("bless", engine.Tagged("attack"), engine.Add, "1d4", engine.ModifierOptions{Source: "spell.bless"})
 target := int64(15)
 req, _ := engine.NewCheckRequest("attack", "1d20 + 3", engine.CheckOptions{
 	Tags: []string{"attack"}, TargetNumber: &target, Modifiers: []*engine.Modifier{bless},
@@ -76,6 +76,7 @@ p.AddHook(engine.Evaluate, myHook, 1)           // func(*engine.Resolution) erro
 |--------|-------------|
 | `Operation` consts | `Set, Add, Multiply, Divide, Minimum, Maximum` (phase order) |
 | `NewModifier(id, target, op, value, ModifierOptions)`, `ModifierFromMap` | Validated; `Group ""` = none; `(*Modifier).Matches(Target)` |
+| `Named(n)`, `Tagged(t)`, `ParseTarget(text)` | `ModifierTarget{Kind TargetKind, Value}`; `String()` and text marshaling give `"name"` or `"#tag"` |
 | `Target{Name, Tags}` | What modifiers match |
 | `ApplyModifiers(target, base, mods, vars)` | Dice-free; `*ModifierOutcome{Value, Applied, Suppressed}` |
 | `NewBaseStat`, `NewFormulaStat`, `NewStatBlock`, `StatBlockFromMap` | `(*StatBlock).Resolve(mods)` returns `map[string]*ModifierOutcome`; `Names()`, `Stat(name)` |

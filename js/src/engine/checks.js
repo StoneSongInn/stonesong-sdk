@@ -21,12 +21,14 @@ export const Comparator = Object.freeze({
   EQUAL: "equal",
 });
 
+/** @typedef {typeof Comparator[keyof typeof Comparator]} ComparatorName One of the {@link Comparator} values. */
+
 /** @type {readonly string[]} */
 const COMPARATORS = Object.freeze(Object.values(Comparator));
 
 /**
  * Compare total with targetNumber.
- * @param {string} comparator A value of {@link Comparator}.
+ * @param {ComparatorName} comparator A value of {@link Comparator}.
  * @param {number} total
  * @param {number} targetNumber
  * @returns {boolean}
@@ -63,7 +65,7 @@ export class CheckRequest {
    * @param {string} options.roll The base roll expression.
    * @param {Iterable<string>} [options.tags] An array or Set of names.
    * @param {number | null} [options.targetNumber] Optional integer to compare against.
-   * @param {string} [options.comparator] A value of {@link Comparator}.
+   * @param {ComparatorName} [options.comparator] A value of {@link Comparator}.
    * @param {Iterable<Modifier>} [options.modifiers] Candidate modifiers.
    * @param {Map<string, number> | Record<string, number>} [options.variables]
    * @throws {SpecError} `invalid_definition`, `invalid_variable`, or the parse
@@ -104,7 +106,7 @@ export class CheckRequest {
     this.roll = parse(roll, subject, invalid);
     /** @type {number | null} */
     this.targetNumber = targetNumber === null ? null : noNegativeZero(targetNumber);
-    /** @type {string} */
+    /** @type {ComparatorName} */
     this.comparator = comparator;
     /** @type {Modifier[]} */
     this.modifiers = [...modifiers];
@@ -168,7 +170,7 @@ export class CheckResult {
    * @param {RollResult} fields.roll
    * @param {number} fields.total
    * @param {number | null} fields.targetNumber
-   * @param {string} fields.comparator
+   * @param {ComparatorName} fields.comparator
    * @param {boolean | null} fields.success
    * @param {number | null} fields.margin
    * @param {readonly string[]} fields.applied
