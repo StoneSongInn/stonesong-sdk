@@ -28,6 +28,22 @@ func (s *Stat) Formula() *dice.Expression { return s.formula }
 // Tags returns a copy of the stat's tags.
 func (s *Stat) Tags() []string { return append([]string{}, s.tags...) }
 
+// ToMap returns the stat's serialized form: {"base": n} or
+// {"formula": text}, plus "tags" (sorted, without duplicates) only when the
+// stat has tags.
+func (s *Stat) ToMap() map[string]any {
+	m := map[string]any{}
+	if s.formula == nil {
+		m["base"] = s.base
+	} else {
+		m["formula"] = s.formula.Text()
+	}
+	if tags := sortedSet(s.tags); len(tags) > 0 {
+		m["tags"] = tags
+	}
+	return m
+}
+
 func (s *Stat) target() Target { return Target{Name: s.name, Tags: s.tags} }
 
 // statInput holds a stat's fields before validation, as raw decoded values.

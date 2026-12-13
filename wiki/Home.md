@@ -5,8 +5,9 @@ games: dice rollers, character sheets, encounter tools, stat block generators,
 and more. The same toolkit is available in **Python**, **Go**, and
 **JavaScript**, and they all behave identically.
 
-> **Status:** early development. Dice, formulas, modifiers, stats, and checks
-> work in all three languages; the rest is planned. See the [[Roadmap]].
+> **Status:** early development. Dice, formulas, modifiers, stats, checks,
+> units, and ruleset selection work in all three languages; game content is
+> next. See the [[Roadmap]].
 
 ## Why this exists
 
@@ -37,6 +38,7 @@ carefully, so new tools can be assembled from them.
 | Understand how it is put together        | [[Architecture]]              |
 | Write dice rolls and formulas            | [[Dice Notation]]             |
 | Use bonuses, stats, and checks           | [[Modifiers and Checks]]      |
+| Build creatures and choose a ruleset     | [[Units and Rulesets]]        |
 | Learn why there are no dependencies      | [[Security and Dependencies]] |
 | Help build it                            | [[Contributing]]              |
 | See what is planned                      | [[Roadmap]]                   |

@@ -25,6 +25,7 @@ from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import engine_reference as eng  # noqa: E402
 import spec_reference as ref  # noqa: E402
+import units_reference as units  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "spec" / "conformance"
@@ -657,6 +658,424 @@ def check_check_result(request: dict[str, Any], result: dict[str, Any]) -> None:
     assert result["tags"] == []
 
 # ---------------------------------------------------------------------------
+# units/* (spec/units.md)
+# ---------------------------------------------------------------------------
+
+TEMPLATE = {
+    "stats": {
+        "ability.dex": {"base": 10, "tags": ["ability"]},
+        "ability.dex_mod": {"formula": "(ability.dex - 10) / 2"},
+        "level": {"base": 2},
+    },
+    "resources": {"hit_points": {"maximum": "8 + level * 5"}},
+    "checks": {
+        "initiative": {"roll": "1d20 + ability.dex_mod", "tags": ["dexterity"]},
+        "stealth": {"roll": "1d20 + ability.dex_mod", "tags": ["dexterity", "skill"], "comparator": "greater_than"},
+        "attack": {"roll": "1d20 + prof"},
+    },
+}
+U = {"id": "u"}
+
+
+def S(value: int, applied: list[str] | None = None) -> dict[str, Any]:
+    return {"value": value, "applied": applied or [], "suppressed": []}
+
+
+def stats3(dex: int = 10, mod: int = 0, level: int = 2, level_applied: list[str] | None = None,
+           dex_applied: list[str] | None = None) -> dict[str, Any]:
+    return {"ability.dex": S(dex, dex_applied), "ability.dex_mod": S(mod), "level": S(level, level_applied)}
+
+
+def HP(current: int, maximum: int, minimum: int = 0) -> dict[str, int]:
+    return {"current": current, "minimum": minimum, "maximum": maximum}
+
+
+def T(**changes: Any) -> dict[str, Any]:
+    """TEMPLATE with top-level fields replaced."""
+    return {**TEMPLATE, **changes}
+
+
+RESOLVE_CASES: list[tuple[str, dict, dict, Any]] = [
+    # name, template, unit, expected resolution or error tuple
+    ("template defaults only", TEMPLATE, U, {"stats": stats3(), "resources": {"hit_points": HP(18, 18)}}),
+    ("unit stats replace template stats", TEMPLATE, {"id": "u", "stats": {"ability.dex": {"base": 16}}},
+     {"stats": stats3(dex=16, mod=3), "resources": {"hit_points": HP(18, 18)}}),
+    ("modifiers flow into formulas and bounds", TEMPLATE, {"id": "u", "modifiers": [M("train", "add", "1", target="level")]},
+     {"stats": stats3(level=3, level_applied=["train"]), "resources": {"hit_points": HP(23, 23)}}),
+    ("modifiers match template stat tags", TEMPLATE, {"id": "u", "modifiers": [M("gloves", "add", "2", target="#ability")]},
+     {"stats": stats3(dex=12, mod=1, dex_applied=["gloves"]), "resources": {"hit_points": HP(18, 18)}}),
+    ("current is clamped to the maximum", TEMPLATE, {"id": "u", "resources": {"hit_points": {"current": 50}}},
+     {"stats": stats3(), "resources": {"hit_points": HP(18, 18)}}),
+    ("current below the maximum is kept", TEMPLATE, {"id": "u", "resources": {"hit_points": {"current": 9}}},
+     {"stats": stats3(), "resources": {"hit_points": HP(9, 18)}}),
+    ("unit-only resource", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": "level"}}},
+     {"stats": stats3(), "resources": {"hit_points": HP(18, 18), "ki": HP(2, 2)}}),
+    ("unit entry overrides bounds", TEMPLATE, {"id": "u", "resources": {"hit_points": {"maximum": "5", "minimum": "-5", "current": -9}}},
+     {"stats": stats3(), "resources": {"hit_points": HP(-5, 5, -5)}}),
+    ("empty template", {}, {"id": "u", "stats": {"a": {"base": 1}}}, {"stats": {"a": S(1)}, "resources": {}}),
+    ("template formula uses a unit stat", {"stats": {"total": {"formula": "a + 1"}}}, {"id": "u", "stats": {"a": {"base": 4}}},
+     {"stats": {"a": S(4), "total": S(5)}, "resources": {}}),
+    ("template unknown field", {"stat": {}}, U, ("invalid_definition", None, None)),
+    ("template resource without maximum", T(resources={"hp": {"minimum": "0"}}), U, ("invalid_definition", None, "hp")),
+    ("template resource unknown field", T(resources={"hp": {"maximum": "1", "temporary": "0"}}), U, ("invalid_definition", None, "hp")),
+    ("dice in a template resource bound", T(resources={"hp": {"maximum": "1d8"}}), U, ("dice_not_allowed", 0, "hp")),
+    ("template resource bound does not parse", T(resources={"hp": {"maximum": "8 +"}}), U, ("unexpected_end", 3, "hp")),
+    ("template check unknown comparator", T(checks={"save": {"roll": "1d20", "comparator": "beats"}}), U, ("invalid_definition", None, "save")),
+    ("template check invalid tags", T(checks={"save": {"roll": "1d20", "tags": ["Bad"]}}), U, ("invalid_definition", None, "save")),
+    ("template check without roll", T(checks={"save": {"tags": []}}), U, ("invalid_definition", None, "save")),
+    ("template check roll does not parse", T(checks={"save": {"roll": "1d20 +"}}), U, ("unexpected_end", 6, "save")),
+    ("template stats are validated first", T(stats={"a": {}}, resources={"hp": {}}), U, ("invalid_definition", None, "a")),
+    ("template resources before checks", T(resources={"hp": {}}, checks={"c": {}}), U, ("invalid_definition", None, "hp")),
+    ("unit invalid id", TEMPLATE, {"id": "Bad"}, ("invalid_definition", None, "Bad")),
+    ("unit without id", TEMPLATE, {"name": "x"}, ("invalid_definition", None, None)),
+    ("unit unknown field", TEMPLATE, {"id": "u", "level": 3}, ("invalid_definition", None, "u")),
+    ("unit invalid tags", TEMPLATE, {"id": "u", "tags": "monster"}, ("invalid_definition", None, "u")),
+    ("unit stat conflicts", TEMPLATE, {"id": "u", "stats": {"level": {"base": 1, "formula": "2"}}}, ("invalid_definition", None, "level")),
+    ("unit-only resource without maximum", TEMPLATE, {"id": "u", "resources": {"ki": {"current": 1}}}, ("invalid_definition", None, "ki")),
+    ("unit resource current not an integer", TEMPLATE, {"id": "u", "resources": {"hit_points": {"current": 1.5}}}, ("invalid_definition", None, "hit_points")),
+    ("dice in a unit resource bound", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": "level + 1d4"}}}, ("dice_not_allowed", 8, "ki")),
+    ("unit invalid modifier", TEMPLATE, {"id": "u", "modifiers": [M("m", "add", "1", priority="high")]}, ("invalid_modifier", None, "m")),
+    ("unit validation order: resources before modifiers", TEMPLATE, {"id": "u", "resources": {"ki": {}}, "modifiers": [M("Bad", "add", "1")]}, ("invalid_definition", None, "ki")),
+    ("stat cycle in a unit", TEMPLATE, {"id": "u", "stats": {"level": {"formula": "level + 1"}}}, ("circular_dependency", None, "level")),
+    ("unknown variable in a bound", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": "monk_level"}}}, ("unknown_variable", 0, "ki")),
+    ("minimum is evaluated before maximum", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": "foo", "minimum": "1 + bar"}}}, ("unknown_variable", 4, "ki")),
+    ("resources are resolved in name order", TEMPLATE, {"id": "u", "resources": {"zz": {"maximum": "z"}, "aa": {"maximum": "1 + a"}}}, ("unknown_variable", 4, "aa")),
+    ("division by zero in a bound", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": "level / 0"}}}, ("division_by_zero", 6, "ki")),
+    ("minimum above maximum", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": "1", "minimum": "level"}}}, ("invalid_definition", None, "ki")),
+    ("range wider than the safe range", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": str(MAX_SAFE), "minimum": f"-{MAX_SAFE}"}}}, ("invalid_definition", None, "ki")),
+]
+
+
+def resolve_vectors() -> dict[str, Any]:
+    cases = []
+    for name, template, unit, expected in RESOLVE_CASES:
+        case: dict[str, Any] = {"name": name, "template": template, "unit": unit}
+        run = lambda: units.Unit(template, unit).resolve()  # noqa: E731
+        if isinstance(expected, tuple):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            got = run()
+            assert got == expected, f"{name}: reference gives {got}, expected {expected}"
+            case["result"] = expected
+        cases.append(case)
+    return {
+        "description": (
+            "Create a unit from a template and unit data, then resolve it. Results give every stat's value, "
+            "applied, and suppressed modifier ids, and every resource's current amount and bounds. Errors may "
+            "come from validating the template, validating the unit, or resolving. See spec/units.md."
+        ),
+        "cases": cases,
+    }
+
+
+def CH(before: int, after: int, requested: int) -> dict[str, int]:
+    return {"before": before, "after": after, "requested": requested, "applied": after - before}
+
+
+def unit_json(resources: dict[str, Any], modifiers: list[dict] | None = None, **fields: Any) -> dict[str, Any]:
+    base = {"id": "u", "name": "", "tags": [], "stats": {}, "resources": resources, "modifiers": modifiers or []}
+    return {**base, **fields}
+
+
+def full(modifier: dict[str, Any]) -> dict[str, Any]:
+    return {"source": "", "priority": 0, "group": None, **modifier}
+
+
+DRAIN = M("drain", "add", "-1", target="level")
+OPERATION_CASES: list[tuple[str, dict, list, Any]] = [
+    # name, unit, operations, expected (results, final unit) or error tuple; template is TEMPLATE.
+    # A resolve result is compared on its resources only.
+    ("spend, heal, and set", U,
+     [{"op": "change_resource", "resource": "hit_points", "amount": -5},
+      {"op": "change_resource", "resource": "hit_points", "amount": 10},
+      {"op": "set_resource", "resource": "hit_points", "amount": 0}],
+     ([CH(18, 13, -5), CH(13, 18, 10), CH(18, 0, -18)], unit_json({"hit_points": {"current": 0}}))),
+    ("a falling maximum lowers current, which stays lowered", U,
+     [{"op": "add_modifier", "modifier": DRAIN}, {"op": "resolve"}, {"op": "remove_modifier", "id": "drain"}, {"op": "resolve"}],
+     ([None, {"hit_points": HP(13, 13)}, True, {"hit_points": HP(13, 18)}], unit_json({"hit_points": {"current": 13}}))),
+    ("an unset current starts at the maximum when first resolved", U,
+     [{"op": "add_modifier", "modifier": M("boost", "add", "2", target="level")},
+      {"op": "change_resource", "resource": "hit_points", "amount": 5}],
+     ([None, CH(28, 28, 5)], unit_json({"hit_points": {"current": 28}}, [full(M("boost", "add", "2", target="level"))]))),
+    ("removing a missing modifier", U, [{"op": "remove_modifier", "id": "x"}], ([False], unit_json({}))),
+    ("removing removes the first with the id",
+     {"id": "u", "modifiers": [M("m", "add", "1", target="level"), M("m", "add", "2", target="level")]},
+     [{"op": "remove_modifier", "id": "m"}, {"op": "variables"}],
+     ([True, {"ability.dex": 10, "ability.dex_mod": 0, "level": 4}],
+      unit_json({"hit_points": {"current": 28}}, [full(M("m", "add", "2", target="level"))]))),
+    ("unit-only resources and serialization",
+     {"id": "u", "name": "Monk", "tags": ["humanoid", "agile", "humanoid"], "stats": {"ability.dex": {"base": 16, "tags": ["b", "a"]}},
+      "resources": {"ki": {"maximum": "level"}}},
+     [{"op": "change_resource", "resource": "ki", "amount": -1}],
+     ([CH(2, 1, -1)],
+      unit_json({"hit_points": {"current": 18}, "ki": {"maximum": "level", "current": 1}}, name="Monk",
+                tags=["agile", "humanoid"], stats={"ability.dex": {"base": 16, "tags": ["a", "b"]}}))),
+    ("unresolved entries serialize as given", {"id": "u", "resources": {"hit_points": {"minimum": "-10"}}}, [],
+     ([], unit_json({"hit_points": {"minimum": "-10"}}))),
+    ("unknown resource", U, [{"op": "change_resource", "resource": "mana", "amount": -1}], ("unknown_resource", None, "mana")),
+    ("invalid amount", U, [{"op": "set_resource", "resource": "hit_points", "amount": 1.5}], ("invalid_amount", None, None)),
+    ("invalid modifier added", U, [{"op": "add_modifier", "modifier": M("m", "triple", "3")}], ("invalid_modifier", None, "m")),
+    ("resolution errors stop operations", U,
+     [{"op": "add_modifier", "modifier": M("bad", "add", "nope", target="level")},
+      {"op": "change_resource", "resource": "hit_points", "amount": -1}], ("unknown_variable", 0, "bad")),
+]
+
+
+def operation_vectors() -> dict[str, Any]:
+    cases = []
+    for name, unit, operations, expected in OPERATION_CASES:
+        case: dict[str, Any] = {"name": name, "unit": unit, "operations": operations}
+
+        def run(unit: dict = unit, operations: list = operations) -> tuple[list, dict]:
+            u = units.Unit(TEMPLATE, unit)
+            results = units.run_operations(u, operations)
+            return results, u.to_dict()
+
+        if isinstance(expected, tuple) and isinstance(expected[0], str):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            want_results, want_unit = expected
+            results, final = run()
+            for op, got, want in zip(operations, results, want_results, strict=True):
+                if op["op"] == "resolve":
+                    assert got["resources"] == want, f"{name}: {got['resources']} != {want}"
+                else:
+                    assert got == want, f"{name}: reference gives {got}, expected {want}"
+            assert final == want_unit, f"{name}: final {final} != {want_unit}"
+            case["result"] = {"results": results, "unit": final}
+        cases.append(case)
+    return {
+        "description": (
+            "Create a unit from the template below, then apply each operation in order. Operations: "
+            "{\"op\": \"resolve\"}, {\"op\": \"variables\"}, {\"op\": \"change_resource\"|\"set_resource\", "
+            "\"resource\", \"amount\"}, {\"op\": \"add_modifier\", \"modifier\"}, {\"op\": \"remove_modifier\", "
+            "\"id\"}. Results give each operation's result (null for add_modifier) and the unit's serialized "
+            "form afterwards. See spec/units.md."
+        ),
+        "template": TEMPLATE,
+        "cases": cases,
+    }
+
+
+CHECK_UNIT_CASES: list[tuple[str, dict, dict, int, Any]] = [
+    # name, unit, check call, seed, expected error tuple or hand assertions {field: value}
+    ("stats become variables", {"id": "u", "stats": {"ability.dex": {"base": 16}}}, {"name": "initiative"}, 42,
+     {"expression": "(1d20 + ability.dex_mod)", "applied": [], "tags": []}),
+    ("unit modifiers on stats reach the check", {"id": "u", "modifiers": [M("boots", "add", "6", target="ability.dex")]},
+     {"name": "initiative", "target_number": 10}, 7, {"expression": "(1d20 + ability.dex_mod)", "applied": []}),
+    ("unit modifiers match check tags", {"id": "u", "modifiers": [M("alert", "add", "5", target="#dexterity")]},
+     {"name": "initiative"}, 42, {"expression": "(1d20 + ability.dex_mod) + (5)", "applied": ["alert"]}),
+    ("call modifiers follow unit modifiers", {"id": "u", "modifiers": [M("a", "add", "1", target="#skill", group="g")]},
+     {"name": "stealth", "modifiers": [M("b", "add", "2", target="stealth", group="g")]}, 3,
+     {"expression": "(1d20 + ability.dex_mod) + (1)", "applied": ["a"], "suppressed": ["b"]}),
+    ("call variables replace stats", U, {"name": "initiative", "variables": {"ability.dex_mod": 10}}, 42, {"applied": []}),
+    ("comparator comes from the definition", U, {"name": "stealth", "target_number": 15}, 42, {"comparator": "greater_than"}),
+    ("call variables supply missing names", U, {"name": "attack", "variables": {"prof": 2}, "target_number": 12}, 11,
+     {"expression": "(1d20 + prof)"}),
+    ("unknown check", U, {"name": "jump"}, 0, ("unknown_check", None, "jump")),
+    ("unknown check before resolution", {"id": "u", "stats": {"level": {"formula": "level"}}}, {"name": "jump"}, 0, ("unknown_check", None, "jump")),
+    ("resolution errors", {"id": "u", "stats": {"level": {"formula": "level"}}}, {"name": "initiative"}, 0, ("circular_dependency", None, "level")),
+    ("unknown variable in the roll", U, {"name": "attack"}, 0, ("unknown_variable", 8, "attack")),
+    ("invalid target number", U, {"name": "initiative", "target_number": 1.5}, 0, ("invalid_definition", None, "initiative")),
+]
+
+
+def unit_check_vectors() -> dict[str, Any]:
+    cases = []
+    for name, unit, call, seed, expected in CHECK_UNIT_CASES:
+        case: dict[str, Any] = {"name": name, "unit": unit, "check": call, "seed": seed}
+
+        def run(unit: dict = unit, call: dict = call, seed: int = seed) -> dict[str, Any]:
+            u = units.Unit(TEMPLATE, unit)
+            return u.check(call["name"], seed, call.get("target_number"), call.get("modifiers"), call.get("variables"))
+
+        if isinstance(expected, tuple):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            result = run()
+            for field, value in expected.items():
+                assert result[field] == value, f"{name}: {field} = {result[field]}, expected {value}"
+            assert result["name"] == call["name"]
+            case["result"] = result
+        cases.append(case)
+    by_name = {c["name"]: c["result"] for c in cases if "result" in c}
+    # Same seed and roll: the variables (dex 16 -> +3; override +10) shift the total exactly.
+    plain = units.Unit(TEMPLATE, U).check("initiative", 42)["total"]
+    assert by_name["stats become variables"]["total"] == plain + 3
+    assert by_name["call variables replace stats"]["total"] == plain + 10
+    assert by_name["unit modifiers on stats reach the check"]["roll"]["total"] == units.Unit(TEMPLATE, U).check("initiative", 7)["total"] + 3
+    return {
+        "description": (
+            "Create a unit from the template below, then make a check: {\"name\", \"target_number\"?, "
+            "\"modifiers\"?, \"variables\"?}, resolved with the default pipeline and a fresh Xoshiro128StarStar "
+            "generator from seed. Results give the full check result. See spec/units.md."
+        ),
+        "template": TEMPLATE,
+        "cases": cases,
+    }
+
+
+# ---------------------------------------------------------------------------
+# rulesets/* (spec/rulesets.md)
+# ---------------------------------------------------------------------------
+
+DOC_CORE = {"id": "core", "name": "Core", "version": "0.1.0", "license": "MIT"}
+DOC_BASIC = {
+    "id": "basic", "name": "Basic", "version": "1.0.0", "license": "MIT", "extends": "core",
+    "stats": {"level": {"base": 1}, "might": {"base": 10, "tags": ["ability"]}},
+    "resources": {"health": {"maximum": "10 + level"}},
+    "checks": {"test": {"roll": "1d20 + might / 2"}},
+}
+DOC_HEROIC = {
+    "id": "heroic", "name": "Heroic", "version": "1.0.0", "license": "CC-BY-4.0",
+    "stats": {"might": {"base": 14}},
+    "resources": {"luck": {"maximum": "3", "minimum": "0"}},
+    "checks": {"test": {"roll": "2d20kh1 + might / 2", "tags": ["heroic"]}},
+}
+DOC_GRITTY = {"id": "gritty", "name": "Gritty", "version": "1.0.0", "license": "MIT", "extends": "basic",
+              "resources": {"health": {"maximum": "5 + level"}}}
+EMPTY = {"stats": {}, "resources": {}, "checks": {}}
+BASIC_TEMPLATE = {
+    "stats": {"level": {"base": 1}, "might": {"base": 10, "tags": ["ability"]}},
+    "resources": {"health": {"maximum": "10 + level", "minimum": "0"}},
+    "checks": {"test": {"roll": "1d20 + might / 2", "tags": [], "comparator": "at_least"}},
+}
+HEROIC_TEMPLATE = {
+    "stats": {"level": {"base": 1}, "might": {"base": 14}},
+    "resources": {"health": {"maximum": "10 + level", "minimum": "0"}, "luck": {"maximum": "3", "minimum": "0"}},
+    "checks": {"test": {"roll": "2d20kh1 + might / 2", "tags": ["heroic"], "comparator": "at_least"}},
+}
+ALL_DOCS = [DOC_CORE, DOC_BASIC, DOC_HEROIC, DOC_GRITTY]
+
+
+def doc(id: str, **fields: Any) -> dict[str, Any]:
+    return {"id": id, "name": id.title(), "version": "1.0.0", "license": "MIT", **fields}
+
+
+COMPOSE_CASES: list[tuple[str, list, str, list, Any]] = [
+    # name, documents, base, overlays, expected (components, template) or error tuple
+    ("core alone", [DOC_CORE], "core", [], (["core"], EMPTY)),
+    ("ancestors come first", [DOC_CORE, DOC_BASIC], "basic", [], (["core", "basic"], BASIC_TEMPLATE)),
+    ("documents may be registered in any order", [DOC_BASIC, DOC_CORE], "basic", [], (["core", "basic"], BASIC_TEMPLATE)),
+    ("overlays replace entries whole", ALL_DOCS, "basic", ["heroic"], (["core", "basic", "heroic"], HEROIC_TEMPLATE)),
+    ("an overlay brings its ancestors once", ALL_DOCS, "core", ["gritty"],
+     (["core", "basic", "gritty"], {**BASIC_TEMPLATE, "resources": {"health": {"maximum": "5 + level", "minimum": "0"}}})),
+    ("overlays apply in order", ALL_DOCS, "basic", ["heroic", "gritty"],
+     (["core", "basic", "heroic", "gritty"], {**HEROIC_TEMPLATE, "resources": {**HEROIC_TEMPLATE["resources"], "health": {"maximum": "5 + level", "minimum": "0"}}})),
+    ("a repeated overlay is included once", ALL_DOCS, "basic", ["heroic", "heroic"], (["core", "basic", "heroic"], HEROIC_TEMPLATE)),
+    ("unknown base", ALL_DOCS, "missing", [], ("unknown_ruleset", None, "missing")),
+    ("unknown overlay", ALL_DOCS, "basic", ["missing"], ("unknown_ruleset", None, "missing")),
+    ("unknown parent", [doc("orphan", extends="ghost")], "orphan", [], ("unknown_ruleset", None, "ghost")),
+    ("extends cycle", [doc("a", extends="b"), doc("b", extends="a")], "a", [], ("circular_dependency", None, "a")),
+    ("extends cycle above the base", [doc("a", extends="b"), doc("b", extends="c"), doc("c", extends="b")], "a", [], ("circular_dependency", None, "b")),
+    ("extends itself", [doc("a", extends="a")], "a", [], ("circular_dependency", None, "a")),
+    ("duplicate id", [DOC_CORE, DOC_CORE], "core", [], ("invalid_definition", None, "core")),
+    ("missing license", [{"id": "x", "name": "X", "version": "1"}], "x", [], ("invalid_definition", None, "x")),
+    ("invalid id", [doc("Core")], "core", [], ("invalid_definition", None, "Core")),
+    ("id with a dot", [doc("my.rules")], "core", [], ("invalid_definition", None, "my.rules")),
+    ("id not a string", [{**DOC_CORE, "id": 5}], "core", [], ("invalid_definition", None, None)),
+    ("unknown field", [doc("x", rules=[])], "x", [], ("invalid_definition", None, "x")),
+    ("invalid extends", [doc("x", extends=5)], "x", [], ("invalid_definition", None, "x")),
+    ("invalid template entry", [doc("x", stats={"hp": {"formula": "1d6"}})], "x", [], ("dice_not_allowed", 0, "hp")),
+    ("documents are validated in listed order", [doc("x", stats={"s": {}}), doc("Y")], "x", [], ("invalid_definition", None, "s")),
+]
+
+
+def compose_vectors() -> dict[str, Any]:
+    cases = []
+    for name, documents, base, overlays, expected in COMPOSE_CASES:
+        case: dict[str, Any] = {"name": name, "documents": documents, "base": base, "overlays": overlays}
+        run = lambda: units.compose(documents, base, overlays)  # noqa: E731
+        if isinstance(expected[0], str):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            components, template = expected
+            want = {"components": components, "template": template}
+            got = run()
+            assert got == want, f"{name}: reference gives {got}, expected {want}"
+            case["result"] = want
+        cases.append(case)
+    return {
+        "description": (
+            "Register the documents in order, then compose base with overlays. Results give the component ids "
+            "in order and the merged template in normalized form. See spec/rulesets.md."
+        ),
+        "cases": cases,
+    }
+
+
+CONFIG_CASES: list[tuple[str, dict, Any]] = [
+    # name, inputs (explicit, environment, file), expected config or error tuple
+    ("default", {}, {"ruleset": "core", "overlays": []}),
+    ("environment", {"environment": "srd52"}, {"ruleset": "srd52", "overlays": []}),
+    ("file", {"file": '{"ruleset": "basic", "overlays": ["heroic"]}'}, {"ruleset": "basic", "overlays": ["heroic"]}),
+    ("explicit wins", {"explicit": {"ruleset": "basic"}, "environment": "srd52", "file": '{"ruleset": "x"}'}, {"ruleset": "basic", "overlays": []}),
+    ("environment wins over the file", {"environment": "srd52", "file": '{"ruleset": "x"}'}, {"ruleset": "srd52", "overlays": []}),
+    ("an empty environment value is unset", {"environment": "", "file": '{"ruleset": "basic"}'}, {"ruleset": "basic", "overlays": []}),
+    ("later sources are not read", {"environment": "srd52", "file": "{"}, {"ruleset": "srd52", "overlays": []}),
+    ("invalid explicit configuration", {"explicit": {"ruleset": "core", "extras": []}}, ("invalid_definition", None, "config")),
+    ("explicit configuration without a ruleset", {"explicit": {"overlays": []}}, ("invalid_definition", None, "config")),
+    ("invalid overlays", {"explicit": {"ruleset": "core", "overlays": "heroic"}}, ("invalid_definition", None, "config")),
+    ("invalid environment value", {"environment": "Fifth Edition"}, ("invalid_definition", None, "config")),
+    ("malformed file", {"file": "{"}, ("invalid_definition", None, "config")),
+    ("file is not an object", {"file": "[]"}, ("invalid_definition", None, "config")),
+]
+
+
+def config_vectors() -> dict[str, Any]:
+    cases = []
+    for name, inputs, expected in CONFIG_CASES:
+        case: dict[str, Any] = {"name": name, **inputs}
+        run = lambda: units.resolve_config(inputs.get("explicit"), inputs.get("environment"), inputs.get("file"))  # noqa: E731
+        if isinstance(expected, tuple):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            got = run()
+            assert got == expected, f"{name}: reference gives {got}, expected {expected}"
+            case["result"] = expected
+        cases.append(case)
+    return {
+        "description": (
+            "Resolve the effective configuration from an explicit configuration, the TABLETOPSDK_RULESET value, "
+            "and the text of tabletopsdk.json; each is absent if not given. See spec/rulesets.md."
+        ),
+        "cases": cases,
+    }
+
+
+def bundled_documents() -> list[dict[str, Any]]:
+    folders = sorted(p for p in (ROOT / "rulesets").iterdir() if p.is_dir())
+    return [json.loads((f / "ruleset.json").read_text(encoding="utf-8")) for f in folders]
+
+
+BUNDLED_CASES: list[tuple[str, str, list, dict, Any]] = [
+    # name, base, overlays, unit, expected (components, template, resolution)
+    ("core is empty", "core", [], {"id": "u", "stats": {"a": {"base": 3}}},
+     (["core"], EMPTY, {"stats": {"a": S(3)}, "resources": {}})),
+]
+
+
+def bundled_vectors() -> dict[str, Any]:
+    documents = bundled_documents()
+    assert [d["id"] for d in documents] == sorted(p.name for p in (ROOT / "rulesets").iterdir() if p.is_dir())
+    cases = []
+    for name, base, overlays, unit, expected in BUNDLED_CASES:
+        composed = units.compose(documents, base, overlays)
+        resolution = units.Unit(composed["template"], unit).resolve()
+        components, template, want_resolution = expected
+        got = {"components": composed["components"], "template": composed["template"], "resolution": resolution}
+        want = {"components": components, "template": template, "resolution": want_resolution}
+        assert got == want, f"{name}: reference gives {got}, expected {want}"
+        cases.append({"name": name, "base": base, "overlays": overlays, "unit": unit, "result": want})
+    return {
+        "description": (
+            "Load a composition from the default registry (the bundled rulesets), create a unit from its "
+            "template, and resolve it. Pins each bundled ruleset. See spec/rulesets.md."
+        ),
+        "cases": cases,
+    }
+
+# ---------------------------------------------------------------------------
 
 
 FILES = {
@@ -668,6 +1087,12 @@ FILES = {
     "engine/stats.json": stat_vectors,
     "engine/resources.json": resource_vectors,
     "engine/checks.json": check_vectors,
+    "units/resolve.json": resolve_vectors,
+    "units/operations.json": operation_vectors,
+    "units/checks.json": unit_check_vectors,
+    "rulesets/compose.json": compose_vectors,
+    "rulesets/config.json": config_vectors,
+    "rulesets/bundled.json": bundled_vectors,
 }
 
 

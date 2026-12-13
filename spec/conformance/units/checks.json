@@ -1,0 +1,475 @@
+{
+  "description": "Create a unit from the template below, then make a check: {\"name\", \"target_number\"?, \"modifiers\"?, \"variables\"?}, resolved with the default pipeline and a fresh Xoshiro128StarStar generator from seed. Results give the full check result. See spec/units.md.",
+  "template": {
+    "stats": {
+      "ability.dex": {
+        "base": 10,
+        "tags": [
+          "ability"
+        ]
+      },
+      "ability.dex_mod": {
+        "formula": "(ability.dex - 10) / 2"
+      },
+      "level": {
+        "base": 2
+      }
+    },
+    "resources": {
+      "hit_points": {
+        "maximum": "8 + level * 5"
+      }
+    },
+    "checks": {
+      "initiative": {
+        "roll": "1d20 + ability.dex_mod",
+        "tags": [
+          "dexterity"
+        ]
+      },
+      "stealth": {
+        "roll": "1d20 + ability.dex_mod",
+        "tags": [
+          "dexterity",
+          "skill"
+        ],
+        "comparator": "greater_than"
+      },
+      "attack": {
+        "roll": "1d20 + prof"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "stats become variables",
+      "unit": {
+        "id": "u",
+        "stats": {
+          "ability.dex": {
+            "base": 16
+          }
+        }
+      },
+      "check": {
+        "name": "initiative"
+      },
+      "seed": 42,
+      "result": {
+        "name": "initiative",
+        "expression": "(1d20 + ability.dex_mod)",
+        "roll": {
+          "expression": "(1d20 + ability.dex_mod)",
+          "total": 18,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 18,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "unit modifiers on stats reach the check",
+      "unit": {
+        "id": "u",
+        "modifiers": [
+          {
+            "id": "boots",
+            "target": "ability.dex",
+            "operation": "add",
+            "value": "6"
+          }
+        ]
+      },
+      "check": {
+        "name": "initiative",
+        "target_number": 10
+      },
+      "seed": 7,
+      "result": {
+        "name": "initiative",
+        "expression": "(1d20 + ability.dex_mod)",
+        "roll": {
+          "expression": "(1d20 + ability.dex_mod)",
+          "total": 13,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 10,
+                  "kept": true
+                }
+              ],
+              "subtotal": 10
+            }
+          ]
+        },
+        "total": 13,
+        "target_number": 10,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 3,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "unit modifiers match check tags",
+      "unit": {
+        "id": "u",
+        "modifiers": [
+          {
+            "id": "alert",
+            "target": "#dexterity",
+            "operation": "add",
+            "value": "5"
+          }
+        ]
+      },
+      "check": {
+        "name": "initiative"
+      },
+      "seed": 42,
+      "result": {
+        "name": "initiative",
+        "expression": "(1d20 + ability.dex_mod) + (5)",
+        "roll": {
+          "expression": "(1d20 + ability.dex_mod) + (5)",
+          "total": 20,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 20,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "alert"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "call modifiers follow unit modifiers",
+      "unit": {
+        "id": "u",
+        "modifiers": [
+          {
+            "id": "a",
+            "target": "#skill",
+            "operation": "add",
+            "value": "1",
+            "group": "g"
+          }
+        ]
+      },
+      "check": {
+        "name": "stealth",
+        "modifiers": [
+          {
+            "id": "b",
+            "target": "stealth",
+            "operation": "add",
+            "value": "2",
+            "group": "g"
+          }
+        ]
+      },
+      "seed": 3,
+      "result": {
+        "name": "stealth",
+        "expression": "(1d20 + ability.dex_mod) + (1)",
+        "roll": {
+          "expression": "(1d20 + ability.dex_mod) + (1)",
+          "total": 2,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 1,
+                  "kept": true
+                }
+              ],
+              "subtotal": 1
+            }
+          ]
+        },
+        "total": 2,
+        "target_number": null,
+        "comparator": "greater_than",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "a"
+        ],
+        "suppressed": [
+          "b"
+        ],
+        "tags": []
+      }
+    },
+    {
+      "name": "call variables replace stats",
+      "unit": {
+        "id": "u"
+      },
+      "check": {
+        "name": "initiative",
+        "variables": {
+          "ability.dex_mod": 10
+        }
+      },
+      "seed": 42,
+      "result": {
+        "name": "initiative",
+        "expression": "(1d20 + ability.dex_mod)",
+        "roll": {
+          "expression": "(1d20 + ability.dex_mod)",
+          "total": 25,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 25,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "comparator comes from the definition",
+      "unit": {
+        "id": "u"
+      },
+      "check": {
+        "name": "stealth",
+        "target_number": 15
+      },
+      "seed": 42,
+      "result": {
+        "name": "stealth",
+        "expression": "(1d20 + ability.dex_mod)",
+        "roll": {
+          "expression": "(1d20 + ability.dex_mod)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": 15,
+        "comparator": "greater_than",
+        "success": false,
+        "margin": 0,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "call variables supply missing names",
+      "unit": {
+        "id": "u"
+      },
+      "check": {
+        "name": "attack",
+        "variables": {
+          "prof": 2
+        },
+        "target_number": 12
+      },
+      "seed": 11,
+      "result": {
+        "name": "attack",
+        "expression": "(1d20 + prof)",
+        "roll": {
+          "expression": "(1d20 + prof)",
+          "total": 13,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 11,
+                  "kept": true
+                }
+              ],
+              "subtotal": 11
+            }
+          ]
+        },
+        "total": 13,
+        "target_number": 12,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 1,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "unknown check",
+      "unit": {
+        "id": "u"
+      },
+      "check": {
+        "name": "jump"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_check",
+        "subject": "jump"
+      }
+    },
+    {
+      "name": "unknown check before resolution",
+      "unit": {
+        "id": "u",
+        "stats": {
+          "level": {
+            "formula": "level"
+          }
+        }
+      },
+      "check": {
+        "name": "jump"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_check",
+        "subject": "jump"
+      }
+    },
+    {
+      "name": "resolution errors",
+      "unit": {
+        "id": "u",
+        "stats": {
+          "level": {
+            "formula": "level"
+          }
+        }
+      },
+      "check": {
+        "name": "initiative"
+      },
+      "seed": 0,
+      "error": {
+        "code": "circular_dependency",
+        "subject": "level"
+      }
+    },
+    {
+      "name": "unknown variable in the roll",
+      "unit": {
+        "id": "u"
+      },
+      "check": {
+        "name": "attack"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "position": 8,
+        "subject": "attack"
+      }
+    },
+    {
+      "name": "invalid target number",
+      "unit": {
+        "id": "u"
+      },
+      "check": {
+        "name": "initiative",
+        "target_number": 1.5
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "initiative"
+      }
+    }
+  ]
+}

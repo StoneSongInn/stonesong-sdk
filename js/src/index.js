@@ -37,3 +37,17 @@ export {
   applyModifiers,
   resolveCheck,
 } from "./engine/index.js";
+export { CheckDefinition, ResourceDefinition, ResourceEntry, ResourceState, Unit, UnitResolution, UnitTemplate } from "./units/index.js";
+export {
+  CONFIG_FILE,
+  Config,
+  ENVIRONMENT_VARIABLE,
+  INSTALLERS,
+  Registry,
+  Ruleset,
+  RulesetDefinition,
+  defaultRegistry,
+  isRulesetId,
+  load,
+  resolveConfig,
+} from "./rulesets/index.js";

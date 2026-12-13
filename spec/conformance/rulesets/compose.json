@@ -1,0 +1,1071 @@
+{
+  "description": "Register the documents in order, then compose base with overlays. Results give the component ids in order and the merged template in normalized form. See spec/rulesets.md.",
+  "cases": [
+    {
+      "name": "core alone",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        }
+      ],
+      "base": "core",
+      "overlays": [],
+      "result": {
+        "components": [
+          "core"
+        ],
+        "template": {
+          "stats": {},
+          "resources": {},
+          "checks": {}
+        }
+      }
+    },
+    {
+      "name": "ancestors come first",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "basic",
+          "name": "Basic",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2"
+            }
+          }
+        }
+      ],
+      "base": "basic",
+      "overlays": [],
+      "result": {
+        "components": [
+          "core",
+          "basic"
+        ],
+        "template": {
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2",
+              "tags": [],
+              "comparator": "at_least"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "documents may be registered in any order",
+      "documents": [
+        {
+          "id": "basic",
+          "name": "Basic",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2"
+            }
+          }
+        },
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        }
+      ],
+      "base": "basic",
+      "overlays": [],
+      "result": {
+        "components": [
+          "core",
+          "basic"
+        ],
+        "template": {
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2",
+              "tags": [],
+              "comparator": "at_least"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "overlays replace entries whole",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "basic",
+          "name": "Basic",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2"
+            }
+          }
+        },
+        {
+          "id": "heroic",
+          "name": "Heroic",
+          "version": "1.0.0",
+          "license": "CC-BY-4.0",
+          "stats": {
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ]
+            }
+          }
+        },
+        {
+          "id": "gritty",
+          "name": "Gritty",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "basic",
+          "resources": {
+            "health": {
+              "maximum": "5 + level"
+            }
+          }
+        }
+      ],
+      "base": "basic",
+      "overlays": [
+        "heroic"
+      ],
+      "result": {
+        "components": [
+          "core",
+          "basic",
+          "heroic"
+        ],
+        "template": {
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level",
+              "minimum": "0"
+            },
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ],
+              "comparator": "at_least"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "an overlay brings its ancestors once",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "basic",
+          "name": "Basic",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2"
+            }
+          }
+        },
+        {
+          "id": "heroic",
+          "name": "Heroic",
+          "version": "1.0.0",
+          "license": "CC-BY-4.0",
+          "stats": {
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ]
+            }
+          }
+        },
+        {
+          "id": "gritty",
+          "name": "Gritty",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "basic",
+          "resources": {
+            "health": {
+              "maximum": "5 + level"
+            }
+          }
+        }
+      ],
+      "base": "core",
+      "overlays": [
+        "gritty"
+      ],
+      "result": {
+        "components": [
+          "core",
+          "basic",
+          "gritty"
+        ],
+        "template": {
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "5 + level",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2",
+              "tags": [],
+              "comparator": "at_least"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "overlays apply in order",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "basic",
+          "name": "Basic",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2"
+            }
+          }
+        },
+        {
+          "id": "heroic",
+          "name": "Heroic",
+          "version": "1.0.0",
+          "license": "CC-BY-4.0",
+          "stats": {
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ]
+            }
+          }
+        },
+        {
+          "id": "gritty",
+          "name": "Gritty",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "basic",
+          "resources": {
+            "health": {
+              "maximum": "5 + level"
+            }
+          }
+        }
+      ],
+      "base": "basic",
+      "overlays": [
+        "heroic",
+        "gritty"
+      ],
+      "result": {
+        "components": [
+          "core",
+          "basic",
+          "heroic",
+          "gritty"
+        ],
+        "template": {
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "5 + level",
+              "minimum": "0"
+            },
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ],
+              "comparator": "at_least"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "a repeated overlay is included once",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "basic",
+          "name": "Basic",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2"
+            }
+          }
+        },
+        {
+          "id": "heroic",
+          "name": "Heroic",
+          "version": "1.0.0",
+          "license": "CC-BY-4.0",
+          "stats": {
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ]
+            }
+          }
+        },
+        {
+          "id": "gritty",
+          "name": "Gritty",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "basic",
+          "resources": {
+            "health": {
+              "maximum": "5 + level"
+            }
+          }
+        }
+      ],
+      "base": "basic",
+      "overlays": [
+        "heroic",
+        "heroic"
+      ],
+      "result": {
+        "components": [
+          "core",
+          "basic",
+          "heroic"
+        ],
+        "template": {
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level",
+              "minimum": "0"
+            },
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ],
+              "comparator": "at_least"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown base",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "basic",
+          "name": "Basic",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2"
+            }
+          }
+        },
+        {
+          "id": "heroic",
+          "name": "Heroic",
+          "version": "1.0.0",
+          "license": "CC-BY-4.0",
+          "stats": {
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ]
+            }
+          }
+        },
+        {
+          "id": "gritty",
+          "name": "Gritty",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "basic",
+          "resources": {
+            "health": {
+              "maximum": "5 + level"
+            }
+          }
+        }
+      ],
+      "base": "missing",
+      "overlays": [],
+      "error": {
+        "code": "unknown_ruleset",
+        "subject": "missing"
+      }
+    },
+    {
+      "name": "unknown overlay",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "basic",
+          "name": "Basic",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "stats": {
+            "level": {
+              "base": 1
+            },
+            "might": {
+              "base": 10,
+              "tags": [
+                "ability"
+              ]
+            }
+          },
+          "resources": {
+            "health": {
+              "maximum": "10 + level"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "1d20 + might / 2"
+            }
+          }
+        },
+        {
+          "id": "heroic",
+          "name": "Heroic",
+          "version": "1.0.0",
+          "license": "CC-BY-4.0",
+          "stats": {
+            "might": {
+              "base": 14
+            }
+          },
+          "resources": {
+            "luck": {
+              "maximum": "3",
+              "minimum": "0"
+            }
+          },
+          "checks": {
+            "test": {
+              "roll": "2d20kh1 + might / 2",
+              "tags": [
+                "heroic"
+              ]
+            }
+          }
+        },
+        {
+          "id": "gritty",
+          "name": "Gritty",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "basic",
+          "resources": {
+            "health": {
+              "maximum": "5 + level"
+            }
+          }
+        }
+      ],
+      "base": "basic",
+      "overlays": [
+        "missing"
+      ],
+      "error": {
+        "code": "unknown_ruleset",
+        "subject": "missing"
+      }
+    },
+    {
+      "name": "unknown parent",
+      "documents": [
+        {
+          "id": "orphan",
+          "name": "Orphan",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "ghost"
+        }
+      ],
+      "base": "orphan",
+      "overlays": [],
+      "error": {
+        "code": "unknown_ruleset",
+        "subject": "ghost"
+      }
+    },
+    {
+      "name": "extends cycle",
+      "documents": [
+        {
+          "id": "a",
+          "name": "A",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "b"
+        },
+        {
+          "id": "b",
+          "name": "B",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "a"
+        }
+      ],
+      "base": "a",
+      "overlays": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "extends cycle above the base",
+      "documents": [
+        {
+          "id": "a",
+          "name": "A",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "b"
+        },
+        {
+          "id": "b",
+          "name": "B",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "c"
+        },
+        {
+          "id": "c",
+          "name": "C",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "b"
+        }
+      ],
+      "base": "a",
+      "overlays": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "b"
+      }
+    },
+    {
+      "name": "extends itself",
+      "documents": [
+        {
+          "id": "a",
+          "name": "A",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "a"
+        }
+      ],
+      "base": "a",
+      "overlays": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "duplicate id",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        }
+      ],
+      "base": "core",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "core"
+      }
+    },
+    {
+      "name": "missing license",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1"
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "x"
+      }
+    },
+    {
+      "name": "invalid id",
+      "documents": [
+        {
+          "id": "Core",
+          "name": "Core",
+          "version": "1.0.0",
+          "license": "MIT"
+        }
+      ],
+      "base": "core",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "Core"
+      }
+    },
+    {
+      "name": "id with a dot",
+      "documents": [
+        {
+          "id": "my.rules",
+          "name": "My.Rules",
+          "version": "1.0.0",
+          "license": "MIT"
+        }
+      ],
+      "base": "core",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "my.rules"
+      }
+    },
+    {
+      "name": "id not a string",
+      "documents": [
+        {
+          "id": 5,
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        }
+      ],
+      "base": "core",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition"
+      }
+    },
+    {
+      "name": "unknown field",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1.0.0",
+          "license": "MIT",
+          "rules": []
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "x"
+      }
+    },
+    {
+      "name": "invalid extends",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": 5
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "x"
+      }
+    },
+    {
+      "name": "invalid template entry",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1.0.0",
+          "license": "MIT",
+          "stats": {
+            "hp": {
+              "formula": "1d6"
+            }
+          }
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 0,
+        "subject": "hp"
+      }
+    },
+    {
+      "name": "documents are validated in listed order",
+      "documents": [
+        {
+          "id": "x",
+          "name": "X",
+          "version": "1.0.0",
+          "license": "MIT",
+          "stats": {
+            "s": {}
+          }
+        },
+        {
+          "id": "Y",
+          "name": "Y",
+          "version": "1.0.0",
+          "license": "MIT"
+        }
+      ],
+      "base": "x",
+      "overlays": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "s"
+      }
+    }
+  ]
+}

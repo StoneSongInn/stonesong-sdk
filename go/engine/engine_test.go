@@ -391,3 +391,63 @@ func TestInvalidModifierTarget(t *testing.T) {
 		}
 	}
 }
+
+func TestStatToMap(t *testing.T) {
+	base, err := NewBaseStat("level", 2, "b", "a", "b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := base.ToMap(), map[string]any{"base": int64(2), "tags": []string{"a", "b"}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("ToMap() = %v, want %v", got, want)
+	}
+	formula, err := NewFormulaStat("mod", "level / 2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := formula.ToMap(), map[string]any{"formula": "level / 2"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("ToMap() = %v, want %v", got, want)
+	}
+}
+
+func TestModifierToMapRoundTrips(t *testing.T) {
+	for _, opts := range []ModifierOptions{{}, {Source: "spell", Priority: 3, Group: "luck"}} {
+		modifier := mustModifier(t, "m", "#attack", Add, "1d4", opts)
+		data := modifier.ToMap()
+		if len(data) != 7 {
+			t.Errorf("ToMap() = %v, want seven fields", data)
+		}
+		loaded, err := ModifierFromMap(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(loaded.ToMap(), data) {
+			t.Errorf("round trip = %v, want %v", loaded.ToMap(), data)
+		}
+	}
+	if group := mustModifier(t, "m", "x", Add, "1", ModifierOptions{}).ToMap()["group"]; group != nil {
+		t.Errorf("group = %v, want nil", group)
+	}
+}
+
+func TestExportedHelpers(t *testing.T) {
+	if !IsName("ability.dex") || IsName("Bad") {
+		t.Error("IsName")
+	}
+	if n, ok := SafeInt(json.Number("7")); !ok || n != 7 {
+		t.Error("SafeInt(7)")
+	}
+	if _, ok := SafeInt(1.5); ok {
+		t.Error("SafeInt(1.5)")
+	}
+	if !AtMost.Valid() || Comparator("beats").Valid() {
+		t.Error("Comparator.Valid")
+	}
+	expr, _ := dice.Parse("level * 2")
+	if n, err := EvaluateDiceFree(expr, map[string]int64{"level": 3}, "x"); err != nil || n != 6 {
+		t.Errorf("EvaluateDiceFree = %d, %v", n, err)
+	}
+	rolled, _ := dice.Parse("1d6")
+	if err := specError(t, func() error { _, err := EvaluateDiceFree(rolled, nil, "x"); return err }()); err.Code != specerr.DiceNotAllowed || err.Subject != "x" {
+		t.Errorf("EvaluateDiceFree(1d6) = %v", err)
+	}
+}

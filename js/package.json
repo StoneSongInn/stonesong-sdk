@@ -9,7 +9,9 @@
     ".": "./src/index.js",
     "./rng": "./src/rng/index.js",
     "./dice": "./src/dice/index.js",
-    "./engine": "./src/engine/index.js"
+    "./engine": "./src/engine/index.js",
+    "./units": "./src/units/index.js",
+    "./rulesets": "./src/rulesets/index.js"
   },
   "files": [
     "src/"

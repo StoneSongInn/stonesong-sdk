@@ -1,0 +1,10 @@
+{
+  "id": "core",
+  "name": "Core",
+  "version": "0.1.0",
+  "license": "MIT",
+  "extends": null,
+  "stats": {},
+  "resources": {},
+  "checks": {}
+}

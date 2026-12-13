@@ -1,0 +1,125 @@
+{
+  "description": "Resolve the effective configuration from an explicit configuration, the TABLETOPSDK_RULESET value, and the text of tabletopsdk.json; each is absent if not given. See spec/rulesets.md.",
+  "cases": [
+    {
+      "name": "default",
+      "result": {
+        "ruleset": "core",
+        "overlays": []
+      }
+    },
+    {
+      "name": "environment",
+      "environment": "srd52",
+      "result": {
+        "ruleset": "srd52",
+        "overlays": []
+      }
+    },
+    {
+      "name": "file",
+      "file": "{\"ruleset\": \"basic\", \"overlays\": [\"heroic\"]}",
+      "result": {
+        "ruleset": "basic",
+        "overlays": [
+          "heroic"
+        ]
+      }
+    },
+    {
+      "name": "explicit wins",
+      "explicit": {
+        "ruleset": "basic"
+      },
+      "environment": "srd52",
+      "file": "{\"ruleset\": \"x\"}",
+      "result": {
+        "ruleset": "basic",
+        "overlays": []
+      }
+    },
+    {
+      "name": "environment wins over the file",
+      "environment": "srd52",
+      "file": "{\"ruleset\": \"x\"}",
+      "result": {
+        "ruleset": "srd52",
+        "overlays": []
+      }
+    },
+    {
+      "name": "an empty environment value is unset",
+      "environment": "",
+      "file": "{\"ruleset\": \"basic\"}",
+      "result": {
+        "ruleset": "basic",
+        "overlays": []
+      }
+    },
+    {
+      "name": "later sources are not read",
+      "environment": "srd52",
+      "file": "{",
+      "result": {
+        "ruleset": "srd52",
+        "overlays": []
+      }
+    },
+    {
+      "name": "invalid explicit configuration",
+      "explicit": {
+        "ruleset": "core",
+        "extras": []
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "config"
+      }
+    },
+    {
+      "name": "explicit configuration without a ruleset",
+      "explicit": {
+        "overlays": []
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "config"
+      }
+    },
+    {
+      "name": "invalid overlays",
+      "explicit": {
+        "ruleset": "core",
+        "overlays": "heroic"
+      },
+      "error": {
+        "code": "invalid_definition",
+        "subject": "config"
+      }
+    },
+    {
+      "name": "invalid environment value",
+      "environment": "Fifth Edition",
+      "error": {
+        "code": "invalid_definition",
+        "subject": "config"
+      }
+    },
+    {
+      "name": "malformed file",
+      "file": "{",
+      "error": {
+        "code": "invalid_definition",
+        "subject": "config"
+      }
+    },
+    {
+      "name": "file is not an object",
+      "file": "[]",
+      "error": {
+        "code": "invalid_definition",
+        "subject": "config"
+      }
+    }
+  ]
+}

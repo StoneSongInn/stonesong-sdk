@@ -1,0 +1,520 @@
+{
+  "description": "Create a unit from the template below, then apply each operation in order. Operations: {\"op\": \"resolve\"}, {\"op\": \"variables\"}, {\"op\": \"change_resource\"|\"set_resource\", \"resource\", \"amount\"}, {\"op\": \"add_modifier\", \"modifier\"}, {\"op\": \"remove_modifier\", \"id\"}. Results give each operation's result (null for add_modifier) and the unit's serialized form afterwards. See spec/units.md.",
+  "template": {
+    "stats": {
+      "ability.dex": {
+        "base": 10,
+        "tags": [
+          "ability"
+        ]
+      },
+      "ability.dex_mod": {
+        "formula": "(ability.dex - 10) / 2"
+      },
+      "level": {
+        "base": 2
+      }
+    },
+    "resources": {
+      "hit_points": {
+        "maximum": "8 + level * 5"
+      }
+    },
+    "checks": {
+      "initiative": {
+        "roll": "1d20 + ability.dex_mod",
+        "tags": [
+          "dexterity"
+        ]
+      },
+      "stealth": {
+        "roll": "1d20 + ability.dex_mod",
+        "tags": [
+          "dexterity",
+          "skill"
+        ],
+        "comparator": "greater_than"
+      },
+      "attack": {
+        "roll": "1d20 + prof"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "spend, heal, and set",
+      "unit": {
+        "id": "u"
+      },
+      "operations": [
+        {
+          "op": "change_resource",
+          "resource": "hit_points",
+          "amount": -5
+        },
+        {
+          "op": "change_resource",
+          "resource": "hit_points",
+          "amount": 10
+        },
+        {
+          "op": "set_resource",
+          "resource": "hit_points",
+          "amount": 0
+        }
+      ],
+      "result": {
+        "results": [
+          {
+            "before": 18,
+            "after": 13,
+            "requested": -5,
+            "applied": -5
+          },
+          {
+            "before": 13,
+            "after": 18,
+            "requested": 10,
+            "applied": 5
+          },
+          {
+            "before": 18,
+            "after": 0,
+            "requested": -18,
+            "applied": -18
+          }
+        ],
+        "unit": {
+          "id": "u",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {
+            "hit_points": {
+              "current": 0
+            }
+          },
+          "modifiers": []
+        }
+      }
+    },
+    {
+      "name": "a falling maximum lowers current, which stays lowered",
+      "unit": {
+        "id": "u"
+      },
+      "operations": [
+        {
+          "op": "add_modifier",
+          "modifier": {
+            "id": "drain",
+            "target": "level",
+            "operation": "add",
+            "value": "-1"
+          }
+        },
+        {
+          "op": "resolve"
+        },
+        {
+          "op": "remove_modifier",
+          "id": "drain"
+        },
+        {
+          "op": "resolve"
+        }
+      ],
+      "result": {
+        "results": [
+          null,
+          {
+            "stats": {
+              "ability.dex": {
+                "value": 10,
+                "applied": [],
+                "suppressed": []
+              },
+              "ability.dex_mod": {
+                "value": 0,
+                "applied": [],
+                "suppressed": []
+              },
+              "level": {
+                "value": 1,
+                "applied": [
+                  "drain"
+                ],
+                "suppressed": []
+              }
+            },
+            "resources": {
+              "hit_points": {
+                "current": 13,
+                "minimum": 0,
+                "maximum": 13
+              }
+            }
+          },
+          true,
+          {
+            "stats": {
+              "ability.dex": {
+                "value": 10,
+                "applied": [],
+                "suppressed": []
+              },
+              "ability.dex_mod": {
+                "value": 0,
+                "applied": [],
+                "suppressed": []
+              },
+              "level": {
+                "value": 2,
+                "applied": [],
+                "suppressed": []
+              }
+            },
+            "resources": {
+              "hit_points": {
+                "current": 13,
+                "minimum": 0,
+                "maximum": 18
+              }
+            }
+          }
+        ],
+        "unit": {
+          "id": "u",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {
+            "hit_points": {
+              "current": 13
+            }
+          },
+          "modifiers": []
+        }
+      }
+    },
+    {
+      "name": "an unset current starts at the maximum when first resolved",
+      "unit": {
+        "id": "u"
+      },
+      "operations": [
+        {
+          "op": "add_modifier",
+          "modifier": {
+            "id": "boost",
+            "target": "level",
+            "operation": "add",
+            "value": "2"
+          }
+        },
+        {
+          "op": "change_resource",
+          "resource": "hit_points",
+          "amount": 5
+        }
+      ],
+      "result": {
+        "results": [
+          null,
+          {
+            "before": 28,
+            "after": 28,
+            "requested": 5,
+            "applied": 0
+          }
+        ],
+        "unit": {
+          "id": "u",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {
+            "hit_points": {
+              "current": 28
+            }
+          },
+          "modifiers": [
+            {
+              "id": "boost",
+              "source": "",
+              "target": "level",
+              "operation": "add",
+              "value": "2",
+              "priority": 0,
+              "group": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "removing a missing modifier",
+      "unit": {
+        "id": "u"
+      },
+      "operations": [
+        {
+          "op": "remove_modifier",
+          "id": "x"
+        }
+      ],
+      "result": {
+        "results": [
+          false
+        ],
+        "unit": {
+          "id": "u",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {},
+          "modifiers": []
+        }
+      }
+    },
+    {
+      "name": "removing removes the first with the id",
+      "unit": {
+        "id": "u",
+        "modifiers": [
+          {
+            "id": "m",
+            "target": "level",
+            "operation": "add",
+            "value": "1"
+          },
+          {
+            "id": "m",
+            "target": "level",
+            "operation": "add",
+            "value": "2"
+          }
+        ]
+      },
+      "operations": [
+        {
+          "op": "remove_modifier",
+          "id": "m"
+        },
+        {
+          "op": "variables"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          {
+            "ability.dex": 10,
+            "ability.dex_mod": 0,
+            "level": 4
+          }
+        ],
+        "unit": {
+          "id": "u",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {
+            "hit_points": {
+              "current": 28
+            }
+          },
+          "modifiers": [
+            {
+              "id": "m",
+              "source": "",
+              "target": "level",
+              "operation": "add",
+              "value": "2",
+              "priority": 0,
+              "group": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "unit-only resources and serialization",
+      "unit": {
+        "id": "u",
+        "name": "Monk",
+        "tags": [
+          "humanoid",
+          "agile",
+          "humanoid"
+        ],
+        "stats": {
+          "ability.dex": {
+            "base": 16,
+            "tags": [
+              "b",
+              "a"
+            ]
+          }
+        },
+        "resources": {
+          "ki": {
+            "maximum": "level"
+          }
+        }
+      },
+      "operations": [
+        {
+          "op": "change_resource",
+          "resource": "ki",
+          "amount": -1
+        }
+      ],
+      "result": {
+        "results": [
+          {
+            "before": 2,
+            "after": 1,
+            "requested": -1,
+            "applied": -1
+          }
+        ],
+        "unit": {
+          "id": "u",
+          "name": "Monk",
+          "tags": [
+            "agile",
+            "humanoid"
+          ],
+          "stats": {
+            "ability.dex": {
+              "base": 16,
+              "tags": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "resources": {
+            "hit_points": {
+              "current": 18
+            },
+            "ki": {
+              "maximum": "level",
+              "current": 1
+            }
+          },
+          "modifiers": []
+        }
+      }
+    },
+    {
+      "name": "unresolved entries serialize as given",
+      "unit": {
+        "id": "u",
+        "resources": {
+          "hit_points": {
+            "minimum": "-10"
+          }
+        }
+      },
+      "operations": [],
+      "result": {
+        "results": [],
+        "unit": {
+          "id": "u",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {
+            "hit_points": {
+              "minimum": "-10"
+            }
+          },
+          "modifiers": []
+        }
+      }
+    },
+    {
+      "name": "unknown resource",
+      "unit": {
+        "id": "u"
+      },
+      "operations": [
+        {
+          "op": "change_resource",
+          "resource": "mana",
+          "amount": -1
+        }
+      ],
+      "error": {
+        "code": "unknown_resource",
+        "subject": "mana"
+      }
+    },
+    {
+      "name": "invalid amount",
+      "unit": {
+        "id": "u"
+      },
+      "operations": [
+        {
+          "op": "set_resource",
+          "resource": "hit_points",
+          "amount": 1.5
+        }
+      ],
+      "error": {
+        "code": "invalid_amount"
+      }
+    },
+    {
+      "name": "invalid modifier added",
+      "unit": {
+        "id": "u"
+      },
+      "operations": [
+        {
+          "op": "add_modifier",
+          "modifier": {
+            "id": "m",
+            "target": "x",
+            "operation": "triple",
+            "value": "3"
+          }
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "m"
+      }
+    },
+    {
+      "name": "resolution errors stop operations",
+      "unit": {
+        "id": "u"
+      },
+      "operations": [
+        {
+          "op": "add_modifier",
+          "modifier": {
+            "id": "bad",
+            "target": "level",
+            "operation": "add",
+            "value": "nope"
+          }
+        },
+        {
+          "op": "change_resource",
+          "resource": "hit_points",
+          "amount": -1
+        }
+      ],
+      "error": {
+        "code": "unknown_variable",
+        "position": 0,
+        "subject": "bad"
+      }
+    }
+  ]
+}

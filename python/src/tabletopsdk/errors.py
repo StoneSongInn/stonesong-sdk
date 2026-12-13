@@ -13,7 +13,7 @@ __all__ = ["ErrorCode", "SpecError"]
 
 
 class ErrorCode(StrEnum):
-    """Error codes from ``spec/rng.md`` and ``spec/expressions.md``."""
+    """Error codes from the specification (``spec/``)."""
 
     # Random number generation
     INVALID_SEED = "invalid_seed"
@@ -46,6 +46,13 @@ class ErrorCode(StrEnum):
     INVALID_AMOUNT = "invalid_amount"
     DICE_NOT_ALLOWED = "dice_not_allowed"
     CIRCULAR_DEPENDENCY = "circular_dependency"
+
+    # Units
+    UNKNOWN_RESOURCE = "unknown_resource"
+    UNKNOWN_CHECK = "unknown_check"
+
+    # Rulesets
+    UNKNOWN_RULESET = "unknown_ruleset"
 
 
 class SpecError(ValueError):

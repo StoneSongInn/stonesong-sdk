@@ -17,7 +17,8 @@ const (
 	Equal       Comparator = "equal"
 )
 
-func (c Comparator) valid() bool {
+// Valid reports whether c is one of the comparators above.
+func (c Comparator) Valid() bool {
 	switch c {
 	case AtLeast, GreaterThan, AtMost, LessThan, Equal:
 		return true
@@ -111,7 +112,7 @@ func (in checkInput) build() (*CheckRequest, error) {
 	}
 	comparatorText, _ := in.comparator.(string)
 	comparator := Comparator(comparatorText)
-	if !comparator.valid() {
+	if !comparator.Valid() {
 		return nil, invalid
 	}
 	roll, err := parseExpression(rollText, name)

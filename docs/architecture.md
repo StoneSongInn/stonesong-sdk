@@ -33,19 +33,27 @@ are added without changing the core.
 
 ### Selecting a ruleset
 
-Rulesets are passed explicitly where possible (for example, `Ruleset.load("srd52")`).
-For convenience, a default can come from the `TABLETOPSDK_RULESET` environment
-variable or a `tabletopsdk.json` configuration file. Overlays stack on a base:
+Rulesets are passed explicitly where possible (for example,
+`load({"ruleset": "srd52"})` in Python). For convenience, a default can come
+from the `TABLETOPSDK_RULESET` environment variable or a `tabletopsdk.json`
+configuration file (Python and Go; the JavaScript core takes these as
+arguments). Overlays stack on a base:
 
 ```json
 { "ruleset": "srd52", "overlays": ["flanking"] }
 ```
 
+Units never refer to rulesets: a ruleset supplies a unit template and the
+pipeline hooks for the units it creates. Ruleset documents in `rulesets/` are
+copied into each package by `tools/bundle_rulesets.py`, so no implementation
+reads repository files at runtime ([ADR-0007](adr/0007-units-and-rulesets.md)).
+
 ## Cross-language contracts
 
 The [`spec/`](../spec/) directory defines every shared behavior once
 ([`rng.md`](../spec/rng.md), [`expressions.md`](../spec/expressions.md),
-[`engine.md`](../spec/engine.md)):
+[`engine.md`](../spec/engine.md), [`units.md`](../spec/units.md),
+[`rulesets.md`](../spec/rulesets.md)):
 
 - **Grammar** for dice notation and rule formulas.
 - **JSON Schemas** for serialized types. The canonical JSON form of a type is

@@ -7,7 +7,7 @@ NODE   ?= node
 export GOTOOLCHAIN := local
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: all test test-py test-go test-js lint lint-py lint-go lint-js fmt check vectors wiki-diff wiki-publish adr
+.PHONY: all test test-py test-go test-js lint lint-py lint-go lint-js fmt check vectors bundle wiki-diff wiki-publish adr
 
 all: check lint test
 
@@ -41,10 +41,14 @@ fmt:
 check:
 	$(PYTHON) tools/check_policy.py
 	$(PYTHON) tools/gen_vectors.py --check
+	$(PYTHON) tools/bundle_rulesets.py --check
 
 # Regenerate spec/conformance/ from tools/gen_vectors.py.
 vectors:
 	$(PYTHON) tools/gen_vectors.py
+
+bundle:
+	$(PYTHON) tools/bundle_rulesets.py
 
 wiki-diff:
 	$(PYTHON) tools/sync_wiki.py

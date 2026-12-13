@@ -5,10 +5,14 @@ package conformance
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"testing"
+
+	"github.com/ashahide/tabletopsdk/go/specerr"
 )
 
 // Dir is the absolute path of spec/conformance/.
@@ -77,4 +81,57 @@ type ErrorCase struct {
 	Code     string  `json:"code"`
 	Position *int    `json:"position"`
 	Subject  *string `json:"subject"`
+}
+
+// CheckError compares err with the expected code, position, and subject.
+func CheckError(t *testing.T, err error, want *ErrorCase) {
+	t.Helper()
+	var specErr *specerr.Error
+	if !errors.As(err, &specErr) {
+		t.Fatalf("error = %v, want %s", err, want.Code)
+	}
+	wantPosition := specerr.NoPosition
+	if want.Position != nil {
+		wantPosition = *want.Position
+	}
+	wantSubject := ""
+	if want.Subject != nil {
+		wantSubject = *want.Subject
+	}
+	if string(specErr.Code) != want.Code || specErr.Position != wantPosition || specErr.Subject != wantSubject {
+		t.Fatalf("error = (%s, %d, %q), want (%s, %d, %q)",
+			specErr.Code, specErr.Position, specErr.Subject, want.Code, wantPosition, wantSubject)
+	}
+}
+
+// RunCase checks the outcome of action against an expected result or, if
+// wantErr is not nil, an expected error. Results are compared in JSON form.
+func RunCase(t *testing.T, want any, wantErr *ErrorCase, action func() (any, error)) {
+	t.Helper()
+	got, err := action()
+	if wantErr != nil {
+		CheckError(t, err, wantErr)
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g, w := Normalize(t, got), Normalize(t, want); !reflect.DeepEqual(g, w) {
+		t.Errorf("result =\n%v\nwant\n%v", g, w)
+	}
+}
+
+// LoadFileNumbers decodes the whole file spec/conformance/<relative> into v,
+// with numbers in interface values decoded as json.Number.
+func LoadFileNumbers(t *testing.T, relative string, v any) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(Dir(), filepath.FromSlash(relative)))
+	if err != nil {
+		t.Fatalf("reading vectors: %v", err)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	if err := decoder.Decode(v); err != nil {
+		t.Fatalf("decoding %s: %v", relative, err)
+	}
 }
