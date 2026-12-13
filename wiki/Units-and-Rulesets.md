@@ -75,10 +75,10 @@ once.
 ## Rulesets
 
 A *ruleset* is a game's rules written as data: which stats and resources units
-have, which checks and actions exist, and how they are calculated. A ruleset
-can also include ready-made units, such as the monsters of a game. It can also include
-small pieces of code, called hooks, for rules that change how rolls work, such
-as rolling twice and keeping the higher.
+have, which checks and actions exist, and how they are calculated. It can
+include ready-made units, such as a game's monsters, and small pieces of code,
+called hooks, for rules that change how rolls work, such as rolling twice and
+keeping the higher.
 
 ### Building on other rulesets
 
