@@ -45,10 +45,12 @@ export const ErrorCode = Object.freeze({
   CIRCULAR_DEPENDENCY: "circular_dependency",
 });
 
+/** @typedef {typeof ErrorCode[keyof typeof ErrorCode]} ErrorCodeName One of the {@link ErrorCode} values. */
+
 /** An error defined by the specification. */
 export class SpecError extends Error {
   /**
-   * @param {string} code A value of {@link ErrorCode}.
+   * @param {ErrorCodeName} code A value of {@link ErrorCode}.
    * @param {number | null} [position] Zero-based character offset, or null.
    * @param {string} [message] Optional human-readable message.
    * @param {string | null} [subject] The stat, check, or modifier involved, or null.

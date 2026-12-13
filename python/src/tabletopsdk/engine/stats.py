@@ -63,12 +63,12 @@ class Stat:
 class StatBlock:
     """A set of stats, resolved together with modifiers.
 
-        >>> from tabletopsdk.engine import Modifier, StatBlock
+        >>> from tabletopsdk.engine import Modifier, ModifierTarget, Operation, StatBlock
         >>> block = StatBlock.from_dict({"stats": {
         ...     "strength": {"base": 15},
         ...     "strength_mod": {"formula": "(strength - 10) / 2"},
         ... }})
-        >>> belt = Modifier("belt", "strength", "set", "21")
+        >>> belt = Modifier("belt", ModifierTarget.named("strength"), Operation.SET, "21")
         >>> block.resolve([belt])["strength_mod"].value
         5
     """

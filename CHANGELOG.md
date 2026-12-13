@@ -33,3 +33,7 @@ All notable changes to this project are documented here. The format follows
   combined roll; and a build/modify/roll/evaluate/finalize pipeline with
   ordered hooks for rulesets. Spec errors now carry a `subject`. New wiki page:
   Modifiers and Checks.
+- Typed modifier targets: `ModifierTarget` (`named`/`tagged`/`parse`; Go
+  `Named`/`Tagged`/`ParseTarget`) replaces `"#tag"` strings in code. The
+  serialized form is unchanged. Enum parameters are typed as the enum in
+  Python and as unions of their values in JavaScript JSDoc.

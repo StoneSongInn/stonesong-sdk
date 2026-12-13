@@ -57,13 +57,75 @@ func (t Target) hasTag(tag string) bool {
 	return false
 }
 
+// TargetKind says whether a ModifierTarget names one stat or check, or a tag.
+type TargetKind string
+
+// Target kinds.
+const (
+	TargetName TargetKind = "name"
+	TargetTag  TargetKind = "tag"
+)
+
+// ModifierTarget is what a modifier applies to: a stat or check name, or a
+// tag. Its text form is "armor_class" or "#attack". It is validated when a
+// modifier is created.
+type ModifierTarget struct {
+	// Kind says how Value is matched.
+	Kind TargetKind
+	// Value is the name or the tag, without "#".
+	Value string
+}
+
+// Named targets the stat or check called name.
+func Named(name string) ModifierTarget { return ModifierTarget{Kind: TargetName, Value: name} }
+
+// Tagged targets every stat or check with tag.
+func Tagged(tag string) ModifierTarget { return ModifierTarget{Kind: TargetTag, Value: tag} }
+
+// ParseTarget reads the text form: a name, or "#" and a tag.
+func ParseTarget(text string) ModifierTarget {
+	if tag, ok := strings.CutPrefix(text, "#"); ok {
+		return Tagged(tag)
+	}
+	return Named(text)
+}
+
+// String returns the text form.
+func (t ModifierTarget) String() string {
+	if t.Kind == TargetTag {
+		return "#" + t.Value
+	}
+	return t.Value
+}
+
+// MarshalText encodes the text form.
+func (t ModifierTarget) MarshalText() ([]byte, error) { return []byte(t.String()), nil }
+
+// UnmarshalText decodes the text form.
+func (t *ModifierTarget) UnmarshalText(text []byte) error {
+	*t = ParseTarget(string(text))
+	return nil
+}
+
+// Matches reports whether target is a stat or check that t refers to.
+func (t ModifierTarget) Matches(target Target) bool {
+	if t.Kind == TargetTag {
+		return target.hasTag(t.Value)
+	}
+	return t.Kind == TargetName && t.Value == target.Name
+}
+
+func (t ModifierTarget) valid() bool {
+	return (t.Kind == TargetName || t.Kind == TargetTag) && isName(t.Value)
+}
+
 // Modifier is a change to a value, and why. Create one with NewModifier or
 // ModifierFromMap, which validate it.
 type Modifier struct {
 	// ID identifies the modifier in results.
 	ID string
-	// Target is a stat or check name, or a tag prefixed with "#".
-	Target string
+	// Target is the stat or check name, or the tag, the modifier applies to.
+	Target ModifierTarget
 	// Source is what produced the modifier, for display.
 	Source string
 	// Operation is what the modifier does.
@@ -91,7 +153,7 @@ type ModifierOptions struct {
 type modifierInput struct {
 	id                  string
 	idOK                bool
-	target              string
+	target              ModifierTarget
 	targetOK            bool
 	operation           string
 	operationOK         bool
@@ -116,7 +178,7 @@ func (in modifierInput) build() (*Modifier, error) {
 	if !in.idOK || !isName(in.id) {
 		return nil, invalid
 	}
-	if !in.targetOK || !isName(strings.TrimPrefix(in.target, "#")) {
+	if !in.targetOK || !in.target.valid() {
 		return nil, invalid
 	}
 	if !in.operationOK || Operation(in.operation).phase() < 0 {
@@ -150,10 +212,11 @@ func (in modifierInput) build() (*Modifier, error) {
 	}, nil
 }
 
-// NewModifier creates a validated modifier. value is expression text. It
+// NewModifier creates a validated modifier. target is usually Named(...) or
+// Tagged(...); value is expression text. It
 // fails with specerr.InvalidModifier (subject: id) for an invalid id, target,
 // operation, priority, or group, or with the parse error of value.
-func NewModifier(id, target string, op Operation, value string, opts ModifierOptions) (*Modifier, error) {
+func NewModifier(id string, target ModifierTarget, op Operation, value string, opts ModifierOptions) (*Modifier, error) {
 	return modifierInput{
 		id: id, idOK: true,
 		target: target, targetOK: true,
@@ -182,7 +245,9 @@ func ModifierFromMap(m map[string]any) (*Modifier, error) {
 			return nil, subjectError(specerr.InvalidModifier, in.id)
 		}
 	}
-	in.target, in.targetOK = m["target"].(string)
+	if text, ok := m["target"].(string); ok {
+		in.target, in.targetOK = ParseTarget(text), true
+	}
 	in.operation, in.operationOK = m["operation"].(string)
 	in.value, in.valueOK = m["value"].(string)
 	in.source, in.sourceOK = "", true
@@ -203,10 +268,7 @@ func ModifierFromMap(m map[string]any) (*Modifier, error) {
 
 // Matches reports whether the modifier applies to t.
 func (m *Modifier) Matches(t Target) bool {
-	if tag, ok := strings.CutPrefix(m.Target, "#"); ok {
-		return t.hasTag(tag)
-	}
-	return m.Target == t.Name
+	return m.Target.Matches(t)
 }
 
 // ModifierOutcome is a value after modifiers, with the ids of the modifiers

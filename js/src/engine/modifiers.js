@@ -30,13 +30,15 @@ export const Operation = Object.freeze({
   MAXIMUM: "maximum",
 });
 
-/** @type {readonly string[]} */
+/** @typedef {typeof Operation[keyof typeof Operation]} OperationName One of the {@link Operation} values. */
+
+/** @type {readonly OperationName[]} */
 const PHASES = Object.freeze(Object.values(Operation));
 const FIELDS = new Set(["id", "source", "target", "operation", "value", "priority", "group"]);
 
 /**
  * Zero-based phase in which operation applies.
- * @param {string} operation
+ * @param {OperationName} operation
  */
 export function phase(operation) {
   return PHASES.indexOf(operation);
@@ -44,7 +46,7 @@ export function phase(operation) {
 
 /**
  * Whether a check modifier with operation may contain dice.
- * @param {string} operation
+ * @param {OperationName} operation
  */
 export function allowsDiceInChecks(operation) {
   return operation === Operation.SET || operation === Operation.ADD;
@@ -68,18 +70,112 @@ export class Target {
   }
 }
 
+/** Whether a {@link ModifierTarget} names one stat or check, or a tag. */
+export const TargetKind = Object.freeze({
+  NAME: "name",
+  TAG: "tag",
+});
+
+/** @typedef {typeof TargetKind[keyof typeof TargetKind]} TargetKindName One of the {@link TargetKind} values. */
+
+/**
+ * What a modifier applies to: a stat or check name, or a tag. Immutable.
+ *
+ * Serialized as text: `"armor_class"` or `"#attack"`. Validated when a
+ * {@link Modifier} is created.
+ *
+ * @example
+ * String(ModifierTarget.tagged("attack")); // "#attack"
+ */
+export class ModifierTarget {
+  /**
+   * @param {TargetKindName} kind
+   * @param {string} value The name or the tag, without `#`.
+   */
+  constructor(kind, value) {
+    this.kind = kind;
+    this.value = value;
+    Object.freeze(this);
+  }
+
+  /**
+   * Target the stat or check called name.
+   * @param {string} name
+   */
+  static named(name) {
+    return new ModifierTarget(TargetKind.NAME, name);
+  }
+
+  /**
+   * Target every stat or check with tag.
+   * @param {string} tag
+   */
+  static tagged(tag) {
+    return new ModifierTarget(TargetKind.TAG, tag);
+  }
+
+  /**
+   * Read the serialized form: a name, or `#` and a tag.
+   * @param {string} text
+   */
+  static parse(text) {
+    return text.startsWith("#") ? ModifierTarget.tagged(text.slice(1)) : ModifierTarget.named(text);
+  }
+
+  /**
+   * Whether target is a stat or check this refers to.
+   * @param {Target} target
+   * @returns {boolean}
+   */
+  matches(target) {
+    if (this.kind === TargetKind.TAG) {
+      return target.tags.includes(this.value);
+    }
+    return this.kind === TargetKind.NAME && this.value === target.name;
+  }
+
+  /**
+   * Whether other refers to the same stat, check, or tag.
+   * @param {ModifierTarget} other
+   */
+  equals(other) {
+    return other instanceof ModifierTarget && other.kind === this.kind && other.value === this.value;
+  }
+
+  /** The serialized form. */
+  toString() {
+    return this.kind === TargetKind.TAG ? `#${this.value}` : this.value;
+  }
+
+  /** The serialized form. */
+  toJSON() {
+    return this.toString();
+  }
+}
+
+/**
+ * Whether target has a known kind and a valid name or tag.
+ * @param {ModifierTarget} target
+ */
+function isValidTarget(target) {
+  return Object.values(TargetKind).includes(target.kind) && isName(target.value);
+}
+
 /**
  * A change to a value, and why. Validated on creation; immutable.
  *
  * @example
- * const bless = new Modifier({ id: "bless", target: "#attack", operation: "add", value: "1d4" });
+ * const bless = new Modifier({
+ *   id: "bless", target: ModifierTarget.tagged("attack"), operation: Operation.ADD, value: "1d4",
+ * });
  */
 export class Modifier {
   /**
    * @param {object} options
    * @param {string} options.id Identifies the modifier in results.
-   * @param {string} options.target A stat or check name, or `#tag`.
-   * @param {string} options.operation A value of {@link Operation}.
+   * @param {ModifierTarget | string} options.target A {@link ModifierTarget}, or its
+   *   serialized text form (`"armor_class"`, `"#attack"`).
+   * @param {OperationName} options.operation A value of {@link Operation}.
    * @param {string} options.value Expression text, evaluated with the target's variables.
    * @param {string} [options.source] What produced the modifier, for display.
    * @param {number} [options.priority] Breaks ties in groups and among `set` modifiers.
@@ -91,7 +187,8 @@ export class Modifier {
     if (!isName(id)) {
       throw invalid;
     }
-    if (typeof target !== "string" || !isName(target.startsWith("#") ? target.slice(1) : target)) {
+    const parsed = typeof target === "string" ? ModifierTarget.parse(target) : target;
+    if (!(parsed instanceof ModifierTarget) || !isValidTarget(parsed)) {
       throw invalid;
     }
     if (!PHASES.includes(operation)) {
@@ -105,9 +202,9 @@ export class Modifier {
     }
     /** @type {string} */
     this.id = id;
-    /** @type {string} */
-    this.target = target;
-    /** @type {string} */
+    /** @type {ModifierTarget} */
+    this.target = parsed;
+    /** @type {OperationName} */
     this.operation = operation;
     /** @type {Expression} */
     this.value = parse(value, id, invalid);
@@ -151,7 +248,7 @@ export class Modifier {
     return {
       id: this.id,
       source: this.source,
-      target: this.target,
+      target: this.target.toString(),
       operation: this.operation,
       value: this.value.text,
       priority: this.priority,
@@ -165,10 +262,7 @@ export class Modifier {
    * @returns {boolean}
    */
   matches(target) {
-    if (this.target.startsWith("#")) {
-      return target.tags.includes(this.target.slice(1));
-    }
-    return this.target === target.name;
+    return this.target.matches(target);
   }
 }
 

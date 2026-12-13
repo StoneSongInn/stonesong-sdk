@@ -64,9 +64,9 @@ attack.evaluate(Xoshiro128StarStar(42), {"bonus": 5})   # RollResult(total=20, .
 ### Engine (`tabletopsdk.engine`)
 
 ```python
-from tabletopsdk.engine import CheckRequest, Modifier, Pipeline, Stage, StatBlock, resolve_check
+from tabletopsdk.engine import CheckRequest, Modifier, ModifierTarget, Operation, Pipeline, Stage, resolve_check
 
-bless = Modifier("bless", "#attack", "add", "1d4", source="spell.bless")
+bless = Modifier("bless", ModifierTarget.tagged("attack"), Operation.ADD, "1d4", source="spell.bless")
 request = CheckRequest("attack", "1d20 + 3", tags=["attack"], target_number=15, modifiers=[bless])
 resolve_check(request, Xoshiro128StarStar(42))          # CheckResult(total=19, success=True, ...)
 
@@ -77,7 +77,8 @@ pipeline.add_hook(Stage.EVALUATE, my_hook, order=1)     # hook(resolution) -> No
 | Symbol | Description |
 |--------|-------------|
 | `Operation` | `StrEnum` in phase order: `SET, ADD, MULTIPLY, DIVIDE, MINIMUM, MAXIMUM` |
-| `Modifier(id, target, operation, value, *, source, priority, group)` | Frozen, validated; `.from_dict()`, `.to_dict()`, `.matches(target)`; `value` is an `Expression` |
+| `Modifier(id, target, operation, value, *, source, priority, group)` | Frozen, validated; `.from_dict()`, `.to_dict()`, `.matches(target)`; `value` is an `Expression`; `target` is a `ModifierTarget` |
+| `ModifierTarget.named(n)`, `.tagged(t)`, `.parse(text)` | Frozen `(kind: TargetKind, value)`; `str()` gives `"name"` or `"#tag"` |
 | `Target(name, tags)` | What modifiers match |
 | `apply_modifiers(target, base, modifiers, variables)` | Dice-free application; returns `ModifierOutcome(value, applied, suppressed)` |
 | `Stat(name, *, base=None, formula=None, tags=())` | Exactly one of base or formula |
@@ -87,6 +88,10 @@ pipeline.add_hook(Stage.EVALUATE, my_hook, order=1)     # hook(resolution) -> No
 | `Comparator` | `AT_LEAST` (default), `GREATER_THAN`, `AT_MOST`, `LESS_THAN`, `EQUAL` |
 | `CheckResult` | Frozen; `.to_dict()` gives the spec form |
 | `Stage`, `Resolution`, `Hook`, `Pipeline`, `resolve_check(request, rng=None)` | Resolution pipeline |
+
+Typed parameters are annotated with the enum (`Operation`, `Comparator`,
+`Stage`, `ModifierTarget`); their serialized strings are also accepted at
+runtime, for data loaded from JSON.
 
 `Resolution` fields: `request`, `rng`, `effective`, `suppressed`, `base_expression`,
 `expression`, `roll`, `total`, `success`, `margin`, `tags`, `result`. Hooks must

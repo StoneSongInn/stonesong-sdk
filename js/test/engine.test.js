@@ -7,6 +7,8 @@ import {
   ErrorCode,
   Expression,
   Modifier,
+  ModifierTarget,
+  Operation,
   Pipeline,
   Resource,
   SpecError,
@@ -15,6 +17,7 @@ import {
   Stat,
   StatBlock,
   Target,
+  TargetKind,
   Xoshiro128StarStar,
   applyModifiers,
   resolveCheck,
@@ -283,5 +286,36 @@ describe("construction", () => {
   test("the engine subpath exports the same API", () => {
     assert.equal(engine.Pipeline, Pipeline);
     assert.deepEqual(STAGES, ["build", "modify", "roll", "evaluate", "finalize"]);
+  });
+});
+
+describe("modifier targets", () => {
+  test("tagged and named targets match and serialize", () => {
+    const tagged = new Modifier({ id: "m", target: ModifierTarget.tagged("attack"), operation: Operation.ADD, value: "1" });
+    assert.ok(tagged.target.equals(ModifierTarget.parse("#attack")));
+    assert.equal(tagged.toJSON().target, "#attack");
+    assert.equal(JSON.stringify(ModifierTarget.tagged("attack")), '"#attack"');
+    assert.ok(tagged.matches(new Target("hit", ["attack"])));
+    assert.ok(!tagged.matches(new Target("attack")));
+    const named = new Modifier({ id: "m", target: ModifierTarget.named("attack"), operation: Operation.ADD, value: "1" });
+    assert.equal(named.target.kind, TargetKind.NAME);
+    assert.equal(String(named.target), "attack");
+    assert.ok(named.matches(new Target("attack")));
+    const fromText = new Modifier({ id: "m", target: "attack", operation: "add", value: "1" });
+    assert.deepEqual(fromText.toJSON(), named.toJSON());
+  });
+
+  test("invalid targets are invalid_modifier", () => {
+    for (const target of [ModifierTarget.tagged("Bad"), ModifierTarget.named(""), "#", new ModifierTarget("other", "x"), 5]) {
+      assert.throws(
+        // @ts-ignore deliberately invalid
+        () => new Modifier({ id: "m", target, operation: Operation.ADD, value: "1" }),
+        (error) => error instanceof SpecError && error.code === ErrorCode.INVALID_MODIFIER && error.subject === "m",
+      );
+    }
+  });
+
+  test("ModifierTarget is immutable", () => {
+    assert.ok(Object.isFrozen(ModifierTarget.named("x")));
   });
 });

@@ -11,7 +11,7 @@ from tabletopsdk.dice import Expression
 from tabletopsdk.engine._common import evaluate_dice_free, in_safe_range, is_name, is_safe_int, parse, require_no_dice
 from tabletopsdk.errors import ErrorCode, SpecError
 
-__all__ = ["Modifier", "ModifierOutcome", "Operation", "Target", "apply_modifiers"]
+__all__ = ["Modifier", "ModifierOutcome", "ModifierTarget", "Operation", "Target", "TargetKind", "apply_modifiers"]
 
 
 class Operation(StrEnum):
@@ -47,14 +47,64 @@ class Target:
     tags: frozenset[str] = field(default_factory=frozenset)
 
 
+class TargetKind(StrEnum):
+    """Whether a modifier targets one stat or check by name, or every one with a tag."""
+
+    NAME = "name"
+    TAG = "tag"
+
+
+@dataclass(frozen=True, slots=True)
+class ModifierTarget:
+    """What a modifier applies to: a stat or check name, or a tag.
+
+    Serialized as text: ``"armor_class"`` or ``"#attack"``. Validated when a
+    :class:`Modifier` is created.
+
+        >>> from tabletopsdk.engine import ModifierTarget
+        >>> str(ModifierTarget.tagged("attack"))
+        '#attack'
+        >>> ModifierTarget.parse("#attack") == ModifierTarget.tagged("attack")
+        True
+    """
+
+    kind: TargetKind
+    value: str
+
+    @classmethod
+    def named(cls, name: str) -> ModifierTarget:
+        """Target the stat or check called name."""
+        return cls(TargetKind.NAME, name)
+
+    @classmethod
+    def tagged(cls, tag: str) -> ModifierTarget:
+        """Target every stat or check with tag."""
+        return cls(TargetKind.TAG, tag)
+
+    @classmethod
+    def parse(cls, text: str) -> ModifierTarget:
+        """Read the serialized form: a name, or ``#`` and a tag."""
+        return cls.tagged(text[1:]) if text.startswith("#") else cls.named(text)
+
+    def matches(self, target: Target) -> bool:
+        """Whether target is a stat or check this refers to."""
+        if self.kind is TargetKind.TAG:
+            return self.value in target.tags
+        return self.value == target.name
+
+    def __str__(self) -> str:
+        return f"#{self.value}" if self.kind is TargetKind.TAG else self.value
+
+
 @dataclass(frozen=True, slots=True, init=False)
 class Modifier:
     """A change to a value, and why. Validated on creation.
 
     Args:
         id: Identifies the modifier in results.
-        target: A stat or check name, or ``#tag``.
-        operation: An :class:`Operation` or its string value.
+        target: A :class:`ModifierTarget`. The serialized text form
+            (``"armor_class"``, ``"#attack"``) is also accepted.
+        operation: An :class:`Operation`. Its string value is also accepted.
         value: Expression text, evaluated with the target's variables.
         source: What produced the modifier, for display.
         priority: Breaks ties in groups and among ``set`` modifiers.
@@ -65,7 +115,7 @@ class Modifier:
     """
 
     id: str
-    target: str
+    target: ModifierTarget
     operation: Operation
     value: Expression
     source: str
@@ -75,8 +125,8 @@ class Modifier:
     def __init__(
         self,
         id: str,
-        target: str,
-        operation: Operation | str,
+        target: ModifierTarget,
+        operation: Operation,
         value: str,
         *,
         source: str = "",
@@ -86,7 +136,9 @@ class Modifier:
         invalid = SpecError(ErrorCode.INVALID_MODIFIER, subject=id if isinstance(id, str) else None)
         if not is_name(id):
             raise invalid
-        if not isinstance(target, str) or not is_name(target.removeprefix("#")):
+        if isinstance(target, str):
+            target = ModifierTarget.parse(target)
+        if not isinstance(target, ModifierTarget) or target.kind not in list(TargetKind) or not is_name(target.value):
             raise invalid
         if operation not in _PHASES:
             raise invalid
@@ -117,15 +169,13 @@ class Modifier:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "id": self.id, "source": self.source, "target": self.target, "operation": self.operation.value,
+            "id": self.id, "source": self.source, "target": str(self.target), "operation": self.operation.value,
             "value": self.value.text, "priority": self.priority, "group": self.group,
         }
 
     def matches(self, target: Target) -> bool:
         """Whether this modifier applies to target."""
-        if self.target.startswith("#"):
-            return self.target[1:] in target.tags
-        return self.target == target.name
+        return self.target.matches(target)
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,8 +255,8 @@ def apply_modifiers(
 ) -> ModifierOutcome:
     """Apply the modifiers matching target to base, without dice.
 
-        >>> from tabletopsdk.engine import Modifier, Target, apply_modifiers
-        >>> bonus = Modifier("ring", "armor_class", "add", "1")
+        >>> from tabletopsdk.engine import Modifier, ModifierTarget, Operation, Target, apply_modifiers
+        >>> bonus = Modifier("ring", ModifierTarget.named("armor_class"), Operation.ADD, "1")
         >>> apply_modifiers(Target("armor_class"), 15, [bonus]).value
         16
 
