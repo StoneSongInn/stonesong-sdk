@@ -1,8 +1,6 @@
 package units
 
 import (
-	"sort"
-
 	"github.com/ashahide/tabletopsdk/go/engine"
 	"github.com/ashahide/tabletopsdk/go/rng"
 	"github.com/ashahide/tabletopsdk/go/specerr"
@@ -83,12 +81,17 @@ type IntakeResult struct {
 	Changes []ResourceSpend `json:"changes"`
 	// Tags are the names added by hooks, sorted.
 	Tags []string `json:"tags"`
+	// Checks are the check results hooks made, in order; never nil.
+	Checks []*engine.CheckResult `json:"checks"`
 }
 
 // IntakeResolution is the mutable state of damage passing through a unit's
 // intake pipeline. Resolution is the unit's resolution before the damage;
 // Instances start with Adjusted equal to Amount. Adjust hooks change
-// Instances[i].Adjusted; apply hooks read Total and Changes.
+// Instances[i].Adjusted; apply hooks read Total and Changes. Hooks may make
+// checks through the unit's check pipeline with Rng and append the results
+// to Checks; a hook that changes a resource after apply updates its entry
+// in Changes.
 type IntakeResolution struct {
 	// Unit is the unit taking damage.
 	Unit *Unit
@@ -100,22 +103,29 @@ type IntakeResolution struct {
 	Total int64
 	// Changes lists the resources spent from (owned by apply).
 	Changes []ResourceSpend
-	// Tags are names added by hooks.
+	// Tags are names added by hooks; they become the result's tags.
 	Tags map[string]struct{}
+	// RequestTags are the tags given to Unit.TakeDamage, sorted, without
+	// duplicates.
+	RequestTags []string
+	// Rng is the random source for rolls hooks make.
+	Rng rng.RandomSource
+	// Checks are the check results hooks made, in order.
+	Checks []*engine.CheckResult
 }
 
 // IntakeHook is a function run during one stage of an intake pipeline. A
 // non-nil error stops resolution and is returned by Unit.TakeDamage.
 type IntakeHook func(*IntakeResolution) error
 
-// defaultAdjust applies the unit's modifiers matching damage_taken.<type>
+// defaultAdjust applies the unit's effective modifiers matching damage_taken.<type>
 // (tag damage_taken) to each instance, dice-free, then raises it to 0.
 func defaultAdjust(r *IntakeResolution) error {
 	variables := make(map[string]int64, len(r.Resolution.Stats))
 	for name, outcome := range r.Resolution.Stats {
 		variables[name] = outcome.Value
 	}
-	modifiers := r.Unit.modifiers
+	modifiers := r.Unit.effectiveModifiers()
 	for i := range r.Instances {
 		instance := &r.Instances[i]
 		target := engine.Target{Name: "damage_taken." + instance.Type, Tags: []string{"damage_taken"}}
@@ -201,13 +211,16 @@ func (p *IntakePipeline) Hooks(stage IntakeStage) []IntakeHook {
 
 // resolve runs instances through every stage for unit, whose template has a
 // damage entry, and returns the intake result.
-func (p *IntakePipeline) resolve(unit *Unit, resolution *UnitResolution, instances []DamageInstance) (*IntakeResult, error) {
+func (p *IntakePipeline) resolve(unit *Unit, resolution *UnitResolution, instances []DamageInstance, tags []string, source rng.RandomSource) (*IntakeResult, error) {
 	r := &IntakeResolution{
-		Unit:       unit,
-		Resolution: resolution,
-		Instances:  make([]InstanceResult, len(instances)),
-		Changes:    []ResourceSpend{},
-		Tags:       map[string]struct{}{},
+		Unit:        unit,
+		Resolution:  resolution,
+		Instances:   make([]InstanceResult, len(instances)),
+		Changes:     []ResourceSpend{},
+		Tags:        map[string]struct{}{},
+		RequestTags: tags,
+		Rng:         source,
+		Checks:      []*engine.CheckResult{},
 	}
 	for i, instance := range instances {
 		r.Instances[i] = InstanceResult{Type: instance.Type, Amount: instance.Amount, Adjusted: instance.Amount}
@@ -215,16 +228,12 @@ func (p *IntakePipeline) resolve(unit *Unit, resolution *UnitResolution, instanc
 	if err := p.staged.Run(r); err != nil {
 		return nil, err
 	}
-	tags := make([]string, 0, len(r.Tags))
-	for tag := range r.Tags {
-		tags = append(tags, tag)
-	}
-	sort.Strings(tags)
 	return &IntakeResult{
 		Instances: append([]InstanceResult{}, r.Instances...),
 		Total:     r.Total,
 		Changes:   append([]ResourceSpend{}, r.Changes...),
-		Tags:      tags,
+		Tags:      sortedKeys(r.Tags),
+		Checks:    append([]*engine.CheckResult{}, r.Checks...),
 	}, nil
 }
 

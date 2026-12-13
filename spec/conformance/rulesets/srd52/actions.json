@@ -1,5 +1,5 @@
 {
-  "description": "Compose srd52 from the default registry. The actor and target are each a ready-made unit ({\"ready_made\": name}, created with its name as id) or unit data. Call actor.act(name, target, modifiers?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result and target_resources, the target's resolved resources afterwards. See spec/srd52.md.",
+  "description": "Compose srd52 from the default registry. The actor and target are each a ready-made unit ({\"ready_made\": name, \"conditions\"?: [names]}, created with its name as id, then given each listed condition with add_condition) or unit data. Call actor.act(name, target, modifiers?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result and target_resources, the target's resolved resources afterwards. See spec/srd52.md.",
   "cases": [
     {
       "name": "a hit",
@@ -98,8 +98,10 @@
               "applied": -5
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 6,
@@ -161,6 +163,7 @@
         },
         "damage": null,
         "intake": null,
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 11,
@@ -288,8 +291,10 @@
               "applied": -14
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 86,
@@ -363,6 +368,7 @@
         },
         "damage": null,
         "intake": null,
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 15,
@@ -527,8 +533,10 @@
               "applied": -11
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 0,
@@ -703,8 +711,10 @@
               "applied": -11
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 0,
@@ -833,8 +843,10 @@
               "applied": -5
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 6,
@@ -946,8 +958,10 @@
               "applied": -4
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 9,
@@ -1069,8 +1083,10 @@
               "applied": -6
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 7,
@@ -1140,6 +1156,7 @@
         },
         "damage": null,
         "intake": null,
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 10,
@@ -1236,8 +1253,10 @@
               "applied": -2
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 5,
@@ -1409,13 +1428,3022 @@
               "applied": -21
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 79,
             "minimum": 0,
             "maximum": 100
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "frost breath: a failed save takes full damage",
+      "actor": {
+        "ready_made": "ice_mephit"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "frost_breath"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "check.save.con",
+          "expression": "(1d20 + save.con)",
+          "roll": {
+            "expression": "(1d20 + save.con)",
+            "total": 7,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 7,
+          "target_number": 10,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -3,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "frost_breath",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(3d4)",
+              "roll": {
+                "expression": "(3d4)",
+                "total": 7,
+                "dice": [
+                  {
+                    "notation": "3d4",
+                    "position": 1,
+                    "count": 3,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      },
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 7
+                  }
+                ]
+              },
+              "amount": 7,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 7,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 7,
+              "adjusted": 7
+            }
+          ],
+          "total": 7,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 4,
+              "requested": -7,
+              "applied": -7
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 4,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "frost breath: a successful save takes half",
+      "actor": {
+        "ready_made": "ice_mephit"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "frost_breath"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "check.save.con",
+          "expression": "(1d20 + save.con)",
+          "roll": {
+            "expression": "(1d20 + save.con)",
+            "total": 16,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 16,
+          "target_number": 10,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 6,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "frost_breath",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(3d4)",
+              "roll": {
+                "expression": "(3d4)",
+                "total": 8,
+                "dice": [
+                  {
+                    "notation": "3d4",
+                    "position": 1,
+                    "count": 3,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 1,
+                        "kept": true
+                      },
+                      {
+                        "value": 4,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 8
+                  }
+                ]
+              },
+              "amount": 8,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 8,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 4,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 7,
+              "requested": -4,
+              "applied": -4
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 7,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "frost breath against a cold-immune target",
+      "actor": {
+        "ready_made": "ice_mephit"
+      },
+      "target": {
+        "ready_made": "ice_mephit"
+      },
+      "act": {
+        "name": "frost_breath"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "check.save.con",
+          "expression": "(1d20 + save.con)",
+          "roll": {
+            "expression": "(1d20 + save.con)",
+            "total": 6,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 6,
+          "target_number": 10,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -4,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "frost_breath",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(3d4)",
+              "roll": {
+                "expression": "(3d4)",
+                "total": 7,
+                "dice": [
+                  {
+                    "notation": "3d4",
+                    "position": 1,
+                    "count": 3,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      },
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 7
+                  }
+                ]
+              },
+              "amount": 7,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 7,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 7,
+              "adjusted": 0
+            }
+          ],
+          "total": 0,
+          "changes": [],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 21,
+            "minimum": 0,
+            "maximum": 21
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a claw of two damage types",
+      "actor": {
+        "ready_made": "ice_mephit"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "claw"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "claw",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 18,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 18,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 2,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "claw",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d4 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d4 + ability.dex_mod)",
+                "total": 2,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 1,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 1
+                  }
+                ]
+              },
+              "amount": 2,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "cold",
+              "expression": "(1d4)",
+              "roll": {
+                "expression": "(1d4)",
+                "total": 4,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 4,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 4
+                  }
+                ]
+              },
+              "amount": 4,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 6,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 2,
+              "adjusted": 2
+            },
+            {
+              "type": "cold",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 6,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 5,
+              "requested": -6,
+              "applied": -6
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 5,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a giant centipede's bite poisons",
+      "actor": {
+        "ready_made": "giant_centipede"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "bite"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "bite",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "bite",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1d4 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d4 + ability.dex_mod)",
+                "total": 3,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 1,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 1
+                  }
+                ]
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 3,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 3,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 8,
+              "requested": -3,
+              "applied": -3
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [
+          "poisoned"
+        ],
+        "target_resources": {
+          "hit_points": {
+            "current": 8,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a bite that misses does not poison",
+      "actor": {
+        "ready_made": "giant_centipede"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "bite"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "bite",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 10,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 10,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -6,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 11,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a zombie cannot be poisoned",
+      "actor": {
+        "ready_made": "giant_centipede"
+      },
+      "target": {
+        "ready_made": "zombie"
+      },
+      "act": {
+        "name": "bite"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "bite",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 8,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 11,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "bite",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1d4 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d4 + ability.dex_mod)",
+                "total": 3,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 1,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 1
+                  }
+                ]
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 3,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 3,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 15,
+              "after": 12,
+              "requested": -3,
+              "applied": -3
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 12,
+            "minimum": 0,
+            "maximum": 15
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a poisoned attacker has disadvantage",
+      "actor": {
+        "ready_made": "goblin_warrior",
+        "conditions": [
+          "poisoned"
+        ]
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(((2d20kl1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kl1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 13,
+            "dice": [
+              {
+                "notation": "2d20kl1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_lowest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": false
+                  },
+                  {
+                    "value": 9,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 9
+              }
+            ]
+          },
+          "total": 13,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -3,
+          "applied": [
+            "poisoned.attack_roll"
+          ],
+          "suppressed": [],
+          "tags": [
+            "disadvantage"
+          ]
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 11,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a prone target: melee attacks have advantage",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "prone"
+        ]
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "2d20kh1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_highest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  },
+                  {
+                    "value": 9,
+                    "kept": false
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "prone.attacked_melee"
+          ],
+          "suppressed": [],
+          "tags": [
+            "advantage"
+          ]
+        },
+        "damage": {
+          "name": "scimitar",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 8,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 6
+                  }
+                ]
+              },
+              "amount": 8,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "slashing",
+              "expression": "(1d4)",
+              "roll": {
+                "expression": "(1d4)",
+                "total": 3,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 11,
+          "tags": [
+            "advantage"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 8,
+              "adjusted": 8
+            },
+            {
+              "type": "slashing",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 11,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 0,
+              "requested": -11,
+              "applied": -11
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a prone target: ranged attacks have disadvantage",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "prone"
+        ]
+      },
+      "act": {
+        "name": "shortbow"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "shortbow",
+          "expression": "(((2d20kl1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kl1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 13,
+            "dice": [
+              {
+                "notation": "2d20kl1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_lowest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": false
+                  },
+                  {
+                    "value": 9,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 9
+              }
+            ]
+          },
+          "total": 13,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -3,
+          "applied": [
+            "prone.attacked_ranged"
+          ],
+          "suppressed": [],
+          "tags": [
+            "disadvantage"
+          ]
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 11,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a poisoned attacker and a prone target cancel",
+      "actor": {
+        "ready_made": "goblin_warrior",
+        "conditions": [
+          "poisoned"
+        ]
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "prone"
+        ]
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "poisoned.attack_roll",
+            "prone.attacked_melee"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "scimitar",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 6,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 6,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a blinded target",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "blinded"
+        ]
+      },
+      "act": {
+        "name": "shortbow"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "shortbow",
+          "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "2d20kh1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_highest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  },
+                  {
+                    "value": 9,
+                    "kept": false
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "blinded.attacked"
+          ],
+          "suppressed": [],
+          "tags": [
+            "advantage"
+          ]
+        },
+        "damage": {
+          "name": "shortbow",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 8,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 6
+                  }
+                ]
+              },
+              "amount": 8,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "piercing",
+              "expression": "(1d4)",
+              "roll": {
+                "expression": "(1d4)",
+                "total": 3,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 11,
+          "tags": [
+            "advantage"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 8,
+              "adjusted": 8
+            },
+            {
+              "type": "piercing",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 11,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 0,
+              "requested": -11,
+              "applied": -11
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "an invisible target",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "invisible"
+        ]
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(((2d20kl1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kl1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 13,
+            "dice": [
+              {
+                "notation": "2d20kl1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_lowest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": false
+                  },
+                  {
+                    "value": 9,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 9
+              }
+            ]
+          },
+          "total": 13,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -3,
+          "applied": [
+            "invisible.attacked"
+          ],
+          "suppressed": [],
+          "tags": [
+            "disadvantage"
+          ]
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 11,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a restrained target",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "restrained"
+        ]
+      },
+      "act": {
+        "name": "shortbow"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "shortbow",
+          "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "2d20kh1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_highest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  },
+                  {
+                    "value": 9,
+                    "kept": false
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "restrained.attacked"
+          ],
+          "suppressed": [],
+          "tags": [
+            "advantage"
+          ]
+        },
+        "damage": {
+          "name": "shortbow",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 8,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 6
+                  }
+                ]
+              },
+              "amount": 8,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "piercing",
+              "expression": "(1d4)",
+              "roll": {
+                "expression": "(1d4)",
+                "total": 3,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 11,
+          "tags": [
+            "advantage"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 8,
+              "adjusted": 8
+            },
+            {
+              "type": "piercing",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 11,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 0,
+              "requested": -11,
+              "applied": -11
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a paralyzed target: a melee hit is a critical hit",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "paralyzed"
+        ]
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "2d20kh1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_highest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  },
+                  {
+                    "value": 9,
+                    "kept": false
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "paralyzed.attacked",
+            "paralyzed.critical"
+          ],
+          "suppressed": [],
+          "tags": [
+            "advantage",
+            "critical_hit",
+            "critical_on_hit"
+          ]
+        },
+        "damage": {
+          "name": "scimitar",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(2d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(2d6 + ability.dex_mod)",
+                "total": 11,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 9
+                  }
+                ]
+              },
+              "amount": 11,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "slashing",
+              "expression": "2d4",
+              "roll": {
+                "expression": "2d4",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "2d4",
+                    "position": 0,
+                    "count": 2,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 5
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 16,
+          "tags": [
+            "advantage",
+            "critical_hit",
+            "critical_on_hit"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 11,
+              "adjusted": 11
+            },
+            {
+              "type": "slashing",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 16,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 0,
+              "requested": -16,
+              "applied": -11
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a paralyzed target: a melee miss is not a critical hit",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "id": "wall",
+        "stats": {
+          "armor_class": {
+            "base": 30
+          },
+          "hit_point_maximum": {
+            "base": 100
+          }
+        },
+        "conditions": [
+          "paralyzed"
+        ]
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "2d20kh1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_highest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  },
+                  {
+                    "value": 9,
+                    "kept": false
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 30,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -11,
+          "applied": [
+            "paralyzed.attacked",
+            "paralyzed.critical"
+          ],
+          "suppressed": [],
+          "tags": [
+            "advantage",
+            "critical_on_hit"
+          ]
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 100,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a paralyzed target: a ranged hit is not",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "paralyzed"
+        ]
+      },
+      "act": {
+        "name": "shortbow"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "shortbow",
+          "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "2d20kh1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_highest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  },
+                  {
+                    "value": 9,
+                    "kept": false
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "paralyzed.attacked"
+          ],
+          "suppressed": [],
+          "tags": [
+            "advantage"
+          ]
+        },
+        "damage": {
+          "name": "shortbow",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 8,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 6
+                  }
+                ]
+              },
+              "amount": 8,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "piercing",
+              "expression": "(1d4)",
+              "roll": {
+                "expression": "(1d4)",
+                "total": 3,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 11,
+          "tags": [
+            "advantage"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 8,
+              "adjusted": 8
+            },
+            {
+              "type": "piercing",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 11,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 0,
+              "requested": -11,
+              "applied": -11
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "an unconscious target: ranged advantage and disadvantage cancel",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard",
+        "conditions": [
+          "unconscious"
+        ]
+      },
+      "act": {
+        "name": "shortbow"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "shortbow",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "prone.attacked_ranged",
+            "unconscious.attacked"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "shortbow",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 6,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 6,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a paralyzed target still rolls constitution saves",
+      "actor": {
+        "ready_made": "ice_mephit"
+      },
+      "target": {
+        "ready_made": "giant_rat",
+        "conditions": [
+          "paralyzed"
+        ]
+      },
+      "act": {
+        "name": "frost_breath"
+      },
+      "seed": 5,
+      "result": {
+        "check": {
+          "name": "check.save.con",
+          "expression": "(1d20 + save.con)",
+          "roll": {
+            "expression": "(1d20 + save.con)",
+            "total": 20,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 20,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 20
+              }
+            ]
+          },
+          "total": 20,
+          "target_number": 10,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 10,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "frost_breath",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(3d4)",
+              "roll": {
+                "expression": "(3d4)",
+                "total": 8,
+                "dice": [
+                  {
+                    "notation": "3d4",
+                    "position": 1,
+                    "count": 3,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 4,
+                        "kept": true
+                      },
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 8
+                  }
+                ]
+              },
+              "amount": 8,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 8,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 4,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 7,
+              "after": 3,
+              "requested": -4,
+              "applied": -4
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 3,
+            "minimum": 0,
+            "maximum": 7
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a paralyzed target fails dexterity saves, even on a 20",
+      "actor": {
+        "id": "caster",
+        "actions": {
+          "burst": {
+            "save": {
+              "check": "check.save.dex",
+              "dc": "5"
+            },
+            "on_success": "half",
+            "damage": [
+              {
+                "type": "fire",
+                "roll": "2d6"
+              }
+            ]
+          }
+        }
+      },
+      "target": {
+        "ready_made": "giant_rat",
+        "conditions": [
+          "paralyzed"
+        ]
+      },
+      "act": {
+        "name": "burst"
+      },
+      "seed": 5,
+      "result": {
+        "check": {
+          "name": "check.save.dex",
+          "expression": "(1d20 + save.dex)",
+          "roll": {
+            "expression": "(1d20 + save.dex)",
+            "total": 25,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 20,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 20
+              }
+            ]
+          },
+          "total": 25,
+          "target_number": 5,
+          "comparator": "at_least",
+          "success": false,
+          "margin": 20,
+          "applied": [
+            "paralyzed.save_dex"
+          ],
+          "suppressed": [],
+          "tags": [
+            "automatic_failure"
+          ]
+        },
+        "damage": {
+          "name": "burst",
+          "parts": [
+            {
+              "type": "fire",
+              "expression": "(2d6)",
+              "roll": {
+                "expression": "(2d6)",
+                "total": 12,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      },
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 12
+                  }
+                ]
+              },
+              "amount": 12,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 12,
+          "tags": [
+            "automatic_failure"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "fire",
+              "amount": 12,
+              "adjusted": 12
+            }
+          ],
+          "total": 12,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 7,
+              "after": 0,
+              "requested": -12,
+              "applied": -7
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 7
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "the same dexterity save without the condition",
+      "actor": {
+        "id": "caster",
+        "actions": {
+          "burst": {
+            "save": {
+              "check": "check.save.dex",
+              "dc": "5"
+            },
+            "on_success": "half",
+            "damage": [
+              {
+                "type": "fire",
+                "roll": "2d6"
+              }
+            ]
+          }
+        }
+      },
+      "target": {
+        "ready_made": "giant_rat"
+      },
+      "act": {
+        "name": "burst"
+      },
+      "seed": 5,
+      "result": {
+        "check": {
+          "name": "check.save.dex",
+          "expression": "(1d20 + save.dex)",
+          "roll": {
+            "expression": "(1d20 + save.dex)",
+            "total": 25,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 20,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 20
+              }
+            ]
+          },
+          "total": 25,
+          "target_number": 5,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 20,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "burst",
+          "parts": [
+            {
+              "type": "fire",
+              "expression": "(2d6)",
+              "roll": {
+                "expression": "(2d6)",
+                "total": 12,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      },
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 12
+                  }
+                ]
+              },
+              "amount": 12,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 12,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "fire",
+              "amount": 6,
+              "adjusted": 6
+            }
+          ],
+          "total": 6,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 7,
+              "after": 1,
+              "requested": -6,
+              "applied": -6
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 1,
+            "minimum": 0,
+            "maximum": 7
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "undead fortitude after an attack",
+      "actor": {
+        "ready_made": "skeleton"
+      },
+      "target": {
+        "name": "Zombie",
+        "tags": [
+          "immunity.condition.exhaustion",
+          "immunity.condition.poisoned",
+          "immunity.poison",
+          "size.medium",
+          "trait.undead_fortitude",
+          "undead"
+        ],
+        "stats": {
+          "ability.str": {
+            "base": 13
+          },
+          "ability.dex": {
+            "base": 6
+          },
+          "ability.con": {
+            "base": 16
+          },
+          "ability.int": {
+            "base": 3
+          },
+          "ability.wis": {
+            "base": 6
+          },
+          "ability.cha": {
+            "base": 5
+          },
+          "armor_class": {
+            "base": 8
+          },
+          "hit_point_maximum": {
+            "base": 15
+          },
+          "proficiency_bonus": {
+            "base": 2
+          },
+          "xp": {
+            "base": 50
+          },
+          "proficiency.save.wis": {
+            "base": 1
+          }
+        },
+        "actions": {
+          "slam": {
+            "check": {
+              "roll": "1d20 + ability.str_mod + proficiency_bonus",
+              "tags": [
+                "attack_roll",
+                "melee",
+                "weapon"
+              ]
+            },
+            "against": "armor_class",
+            "damage": [
+              {
+                "type": "bludgeoning",
+                "roll": "1d8 + ability.str_mod",
+                "tags": [
+                  "weapon"
+                ]
+              }
+            ]
+          }
+        },
+        "id": "zombie",
+        "resources": {
+          "hit_points": {
+            "current": 2
+          }
+        }
+      },
+      "act": {
+        "name": "shortsword"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "shortsword",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 20,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 20,
+          "target_number": 8,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 12,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "shortsword",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 6,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 6,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 6,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 6,
+              "adjusted": 6
+            }
+          ],
+          "total": 6,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 2,
+              "after": 1,
+              "requested": -6,
+              "applied": -1
+            }
+          ],
+          "tags": [
+            "undead_fortitude"
+          ],
+          "checks": [
+            {
+              "name": "check.save.con",
+              "expression": "(1d20 + save.con)",
+              "roll": {
+                "expression": "(1d20 + save.con)",
+                "total": 19,
+                "dice": [
+                  {
+                    "notation": "1d20",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 20,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 16,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 16
+                  }
+                ]
+              },
+              "total": 19,
+              "target_number": 11,
+              "comparator": "at_least",
+              "success": true,
+              "margin": 8,
+              "applied": [],
+              "suppressed": [],
+              "tags": []
+            }
+          ]
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 1,
+            "minimum": 0,
+            "maximum": 15
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a critical hit skips undead fortitude",
+      "actor": {
+        "ready_made": "skeleton"
+      },
+      "target": {
+        "name": "Zombie",
+        "tags": [
+          "immunity.condition.exhaustion",
+          "immunity.condition.poisoned",
+          "immunity.poison",
+          "size.medium",
+          "trait.undead_fortitude",
+          "undead"
+        ],
+        "stats": {
+          "ability.str": {
+            "base": 13
+          },
+          "ability.dex": {
+            "base": 6
+          },
+          "ability.con": {
+            "base": 16
+          },
+          "ability.int": {
+            "base": 3
+          },
+          "ability.wis": {
+            "base": 6
+          },
+          "ability.cha": {
+            "base": 5
+          },
+          "armor_class": {
+            "base": 8
+          },
+          "hit_point_maximum": {
+            "base": 15
+          },
+          "proficiency_bonus": {
+            "base": 2
+          },
+          "xp": {
+            "base": 50
+          },
+          "proficiency.save.wis": {
+            "base": 1
+          }
+        },
+        "actions": {
+          "slam": {
+            "check": {
+              "roll": "1d20 + ability.str_mod + proficiency_bonus",
+              "tags": [
+                "attack_roll",
+                "melee",
+                "weapon"
+              ]
+            },
+            "against": "armor_class",
+            "damage": [
+              {
+                "type": "bludgeoning",
+                "roll": "1d8 + ability.str_mod",
+                "tags": [
+                  "weapon"
+                ]
+              }
+            ]
+          }
+        },
+        "id": "zombie",
+        "resources": {
+          "hit_points": {
+            "current": 2
+          }
+        }
+      },
+      "act": {
+        "name": "shortsword"
+      },
+      "seed": 5,
+      "result": {
+        "check": {
+          "name": "shortsword",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 25,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 20,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 20
+              }
+            ]
+          },
+          "total": 25,
+          "target_number": 8,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 17,
+          "applied": [],
+          "suppressed": [],
+          "tags": [
+            "critical_hit"
+          ]
+        },
+        "damage": {
+          "name": "shortsword",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(2d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(2d6 + ability.dex_mod)",
+                "total": 15,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      },
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 12
+                  }
+                ]
+              },
+              "amount": 15,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 15,
+          "tags": [
+            "critical_hit"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 15,
+              "adjusted": 15
+            }
+          ],
+          "total": 15,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 2,
+              "after": 0,
+              "requested": -15,
+              "applied": -2
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 15
           },
           "temporary_hit_points": {
             "current": 0,

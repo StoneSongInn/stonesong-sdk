@@ -8,11 +8,12 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
-from tabletopsdk.engine import DamagePipeline, Pipeline, ResourceChange, Target
+from tabletopsdk.engine import CheckResult, DamagePipeline, Pipeline, ResourceChange, Target
 from tabletopsdk.engine._common import in_safe_range, is_safe_int, require_no_dice
 from tabletopsdk.engine.modifiers import apply_dice_free, select
 from tabletopsdk.engine.pipeline import StagedPipeline
 from tabletopsdk.errors import ErrorCode, SpecError
+from tabletopsdk.rng import RandomSource
 from tabletopsdk.units.templates import is_damage_type
 
 if TYPE_CHECKING:
@@ -94,12 +95,14 @@ class ResourceSpend:
 
 @dataclass(frozen=True, slots=True)
 class IntakeResult:
-    """The outcome of taking damage."""
+    """The outcome of taking damage: ``tags`` and ``checks`` are what hooks
+    added and the check results they made."""
 
     instances: tuple[InstanceResult, ...]
     total: int
     changes: tuple[ResourceSpend, ...]
     tags: tuple[str, ...]
+    checks: tuple[CheckResult, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -107,6 +110,7 @@ class IntakeResult:
             "total": self.total,
             "changes": [c.to_dict() for c in self.changes],
             "tags": list(self.tags),
+            "checks": [c.to_dict() for c in self.checks],
         }
 
 
@@ -117,14 +121,19 @@ class IntakeResolution:
     ``resolution`` is the unit's resolution before the damage; ``instances``
     starts with each amount unadjusted. ``adjust`` hooks change
     ``instances[i].adjusted``; ``apply`` hooks read ``total`` and ``changes``.
+    ``request_tags`` describe the damage and ``rng`` is the random source for
+    checks hooks make (appended to ``checks``); ``tags`` are the tags hooks add.
     """
 
     unit: Unit
     resolution: UnitResolution
     instances: list[InstanceResult]
+    request_tags: frozenset[str] = frozenset()
+    rng: RandomSource | None = None
     total: int = 0
     changes: list[ResourceSpend] = field(default_factory=list)
     tags: set[str] = field(default_factory=set)
+    checks: list[CheckResult] = field(default_factory=list)
     result: IntakeResult | None = None
 
 
@@ -134,7 +143,7 @@ IntakeHook = Callable[[IntakeResolution], None]
 def _adjust(resolution: IntakeResolution) -> None:
     unit = resolution.unit
     variables = {name: outcome.value for name, outcome in resolution.resolution.stats.items()}
-    modifiers = [m for m in unit.modifiers if m.operation.numeric]
+    modifiers = [m for m in unit.effective_modifiers() if m.operation.numeric]
     for instance in resolution.instances:
         target = Target(f"damage_taken.{instance.type}", frozenset({"damage_taken"}))
         matching = [m for m in modifiers if m.matches(target)]
@@ -166,7 +175,8 @@ def _apply(resolution: IntakeResolution) -> None:
 
 def _finalize(resolution: IntakeResolution) -> None:
     resolution.result = IntakeResult(
-        tuple(resolution.instances), resolution.total, tuple(resolution.changes), tuple(sorted(resolution.tags))
+        tuple(resolution.instances), resolution.total, tuple(resolution.changes), tuple(sorted(resolution.tags)),
+        tuple(resolution.checks),
     )
 
 
@@ -180,9 +190,18 @@ class IntakePipeline(StagedPipeline[IntakeResolution]):
     def __init__(self) -> None:
         super().__init__(IntakeStage, {IntakeStage.ADJUST: _adjust, IntakeStage.APPLY: _apply})
 
-    def resolve(self, unit: Unit, resolution: UnitResolution, instances: Iterable[DamageInstance]) -> IntakeResult:
+    def resolve(
+        self,
+        unit: Unit,
+        resolution: UnitResolution,
+        instances: Iterable[DamageInstance],
+        tags: Iterable[str] = (),
+        rng: RandomSource | None = None,
+    ) -> IntakeResult:
         """Run the instances through every stage; the unit must have a damage entry."""
-        state = IntakeResolution(unit, resolution, [InstanceResult(i.type, i.amount, i.amount) for i in instances])
+        state = IntakeResolution(
+            unit, resolution, [InstanceResult(i.type, i.amount, i.amount) for i in instances], frozenset(tags), rng
+        )
         self._run(state)
         _finalize(state)
         assert state.result is not None

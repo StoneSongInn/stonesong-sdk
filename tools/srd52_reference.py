@@ -2,7 +2,7 @@
 
 Used only by gen_vectors.py. Hooks attach to the reference pipelines in
 engine_reference.py and units_reference.py, after the default behavior of
-their stage (order 100).
+their stage, in the order spec/srd52.md lists.
 """
 
 from __future__ import annotations
@@ -36,6 +36,13 @@ def check_modify(state: dict[str, Any]) -> None:
 
 
 def check_evaluate(state: dict[str, Any]) -> None:
+    """Hooks 2, 5, and 6, in order (orders 100, 110, 120)."""
+    natural_results(state)
+    automatic_failure(state)
+    automatic_critical(state)
+
+
+def natural_results(state: dict[str, Any]) -> None:
     """Hook 2, Rolling 20 or 1 (attack rolls only)."""
     if "attack_roll" not in state["request_tags"]:
         return
@@ -53,6 +60,18 @@ def check_evaluate(state: dict[str, Any]) -> None:
             state["success"] = False
 
 
+def automatic_failure(state: dict[str, Any]) -> None:
+    """Hook 5, Saving Throws Affected: automatic_failure fails a check with a target number."""
+    if "automatic_failure" in state["tags"] and state["target_number"] is not None:
+        state["success"] = False
+
+
+def automatic_critical(state: dict[str, Any]) -> None:
+    """Hook 6, Automatic Critical Hits: a successful attack roll with critical_on_hit."""
+    if "attack_roll" in state["request_tags"] and state["success"] is True and "critical_on_hit" in state["tags"]:
+        state["tags"].add("critical_hit")
+
+
 def damage_modify(tags: set[str], parts: list[dict[str, Any]]) -> None:
     """Hook 3, Critical Hits: roll every damage die twice."""
     if "critical_hit" in tags:
@@ -62,7 +81,7 @@ def damage_modify(tags: set[str], parts: list[dict[str, Any]]) -> None:
 
 def intake_adjust(unit: units.Unit, instances: list[dict[str, Any]]) -> None:
     """Hook 4, Immunity, then Resistance (halve, round down), then Vulnerability (double)."""
-    tags = set(unit.tags)
+    tags = set(unit.effective_tags())
     for instance in instances:
         t = instance["type"]
         if f"immunity.{t}" in tags:
@@ -74,7 +93,34 @@ def intake_adjust(unit: units.Unit, instances: list[dict[str, Any]]) -> None:
             instance["adjusted"] *= 2
 
 
-HOOKS = {"check": {"modify": check_modify, "evaluate": check_evaluate}, "damage": {"modify": damage_modify}, "intake": intake_adjust}
+def intake_apply(unit: units.Unit, intake: dict[str, Any]) -> None:
+    """Hook 7, Undead Fortitude."""
+    if "trait.undead_fortitude" not in unit.effective_tags():
+        return
+    change = next((c for c in intake["changes"] if c["resource"] == "hit_points"), None)
+    if change is None or not (change["before"] > 0 and change["after"] == 0):
+        return
+    if any(i["type"] == "radiant" and i["adjusted"] > 0 for i in intake["instances"]):
+        return
+    if "critical_hit" in intake["request_tags"]:
+        return
+    check = unit.check_rng("check.save.con", intake["rng"], 5 + intake["total"])
+    intake["checks"].append(check)
+    if check["success"]:
+        bounds = unit.resolve()["resources"]["hit_points"]
+        after = max(bounds["minimum"], min(1, bounds["maximum"]))
+        unit.current["hit_points"] = after
+        change["after"] = after
+        change["applied"] = after - change["before"]
+        intake["tags"].add("undead_fortitude")
+
+
+HOOKS = {
+    "check": {"modify": check_modify, "evaluate": check_evaluate},
+    "damage": {"modify": damage_modify},
+    "intake": intake_adjust,
+    "intake_apply": intake_apply,
+}
 
 
 def documents() -> list[dict[str, Any]]:

@@ -154,6 +154,18 @@ describe("stat blocks", () => {
     assert.match(skeleton, /<strong>Vulnerabilities<\/strong> Bludgeoning<\/p><p class="tt-list"><strong>Immunities<\/strong> Poison/);
   });
 
+  test("save actions and conditions", () => {
+    const mephit = toHTML(renderStatBlock(srd.unit("ice_mephit", "m"), LAYOUTS.srd52));
+    assert.match(mephit, /<span class="tt-action-save" data-check="check.save.con">Constitution Saving Throw: DC 10<\/span>\. <span class="tt-action-hit">Failure: <span class="tt-action-damage" data-type="cold">7 \(3d4\) Cold<\/span> \(half damage on a success\)<\/span>/);
+    const centipede = toHTML(renderStatBlock(srd.unit("giant_centipede", "c"), LAYOUTS.srd52));
+    assert.match(centipede, /<span class="tt-action-conditions">Conditions: Poisoned<\/span>/);
+    const zombie = toHTML(renderStatBlock(srd.unit("zombie", "z"), LAYOUTS.srd52));
+    assert.match(zombie, /<p class="tt-subtitle">Medium, Undead<\/p>/);
+    assert.match(zombie, /<strong>Immunities<\/strong> Poison<\/p><p class="tt-list"><strong>Condition Immunities<\/strong> Exhaustion, Poisoned<\/p>/);
+    const plain = toHTML(renderStatBlock(srd.unit("ice_mephit", "m")));
+    assert.match(plain, /Save: DC 10<\/span>\. <span class="tt-action-hit">Damage: .* \(half on a success\)/);
+  });
+
   test("the default layout lists every stat and resource", () => {
     const unit = srd.createUnit({ id: "plain" });
     const html = toHTML(renderStatBlock(unit));

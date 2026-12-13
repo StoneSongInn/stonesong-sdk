@@ -16,12 +16,13 @@ import spec_reference as ref
 from spec_reference import MAX_SAFE, SpecError
 
 RULESET_ID = re.compile(r"[a-z][a-z0-9_]*")
-TEMPLATE_FIELDS = {"stats", "resources", "checks", "actions", "damage"}
+TEMPLATE_FIELDS = {"stats", "resources", "checks", "actions", "conditions", "damage"}
 RESOURCE_DEF_FIELDS = {"maximum", "minimum", "initial"}
-ACTION_FIELDS = {"check", "against", "damage"}
+ACTION_FIELDS = {"check", "against", "save", "on_success", "damage", "conditions"}
+CONDITION_FIELDS = {"modifiers", "incoming", "tags", "includes", "blocked_by"}
 ACTION_PART_FIELDS = {"type", "roll", "tags", "when"}
 CHECK_DEF_FIELDS = {"roll", "tags", "comparator"}
-UNIT_FIELDS = {"id", "name", "tags", "stats", "resources", "actions", "modifiers"}
+UNIT_FIELDS = {"id", "name", "tags", "stats", "resources", "actions", "modifiers", "conditions"}
 RESOURCE_ENTRY_FIELDS = {"current", "maximum", "minimum"}
 DOCUMENT_FIELDS = {"id", "name", "version", "license", "extends", "units", *TEMPLATE_FIELDS}
 CONFIG_FIELDS = {"ruleset", "overlays"}
@@ -59,8 +60,9 @@ def make_template(data: Any, complete: bool = True) -> dict[str, Any]:
     resources = data.get("resources", {})
     checks = data.get("checks", {})
     actions = data.get("actions", {})
+    conditions = data.get("conditions", {})
     damage = data.get("damage")
-    if not all(isinstance(x, dict) for x in (stats, resources, checks, actions)):
+    if not all(isinstance(x, dict) for x in (stats, resources, checks, actions, conditions)):
         raise SpecError("invalid_definition")
     if damage is not None and not isinstance(damage, dict):
         raise SpecError("invalid_definition")
@@ -83,6 +85,7 @@ def make_template(data: Any, complete: bool = True) -> dict[str, Any]:
 
     out_checks = {name: make_check_definition(name, checks[name]) for name in sorted(checks)}
     out_actions = make_actions(actions)
+    out_conditions = make_conditions(conditions, complete)
 
     out_damage = None
     if damage is not None:
@@ -100,6 +103,7 @@ def make_template(data: Any, complete: bool = True) -> dict[str, Any]:
         "resources": out_resources,
         "checks": out_checks,
         "actions": out_actions,
+        "conditions": out_conditions,
         "damage": out_damage,
     }
 
@@ -123,13 +127,22 @@ def make_actions(actions: dict[str, Any]) -> dict[str, Any]:
     for name in sorted(actions):
         spec = actions[name]
         bad = SpecError("invalid_definition", None, name)
-        if not eng.is_name(name) or not isinstance(spec, dict) or set(spec) - ACTION_FIELDS or "check" not in spec:
+        if not eng.is_name(name) or not isinstance(spec, dict) or set(spec) - ACTION_FIELDS:
+            raise bad
+        if ("check" in spec) == ("save" in spec):
             raise bad
         against = spec.get("against")
+        save = spec.get("save")
         parts = spec.get("damage", [])
-        if against is not None and not eng.is_name(against):
+        conditions = spec.get("conditions", [])
+        if against is not None and (save is not None or not eng.is_name(against)):
             raise bad
-        if not isinstance(parts, list):
+        if "on_success" in spec and (save is None or spec["on_success"] not in ("none", "half")):
+            raise bad
+        if "save" in spec and (not isinstance(save, dict) or set(save) != {"check", "dc"}
+                                 or not eng.is_name(save["check"]) or not isinstance(save["dc"], str)):
+            raise bad
+        if not isinstance(parts, list) or not is_tags(conditions):
             raise bad
         for part in parts:
             if not isinstance(part, dict) or set(part) - ACTION_PART_FIELDS or not eng.is_damage_type(part.get("type")):
@@ -138,20 +151,67 @@ def make_actions(actions: dict[str, Any]) -> dict[str, Any]:
                 raise bad
             if part.get("when") is not None and not eng.is_name(part["when"]):
                 raise bad
-        check = make_check_definition(name, spec["check"])
+        normal: dict[str, Any] = {}
+        if save is None:
+            normal["check"] = make_check_definition(name, spec["check"])
+            if against is not None:
+                normal["against"] = against
+        else:
+            dice_free(save["dc"], name)
+            normal["save"] = {"check": save["check"], "dc": save["dc"]}
+            normal["on_success"] = spec.get("on_success", "none")
         for part in parts:
             eng.parse_with_subject(part["roll"], name)
-        normal: dict[str, Any] = {"check": check}
-        if against is not None:
-            normal["against"] = against
         normal["damage"] = []
         for p in parts:
             part = {"type": p["type"], "roll": p["roll"], "tags": sorted(set(p.get("tags", [])))}
             if p.get("when") is not None:
                 part["when"] = p["when"]
             normal["damage"].append(part)
+        if conditions:
+            normal["conditions"] = sorted(set(conditions))
         out[name] = normal
     return out
+
+
+def make_conditions(conditions: dict[str, Any], complete: bool = True) -> dict[str, Any]:
+    """Validate condition definitions in name order, then includes; return normalized forms."""
+    out = {}
+    for name in sorted(conditions):
+        spec = conditions[name]
+        bad = SpecError("invalid_definition", None, name)
+        if not eng.is_name(name) or not isinstance(spec, dict) or set(spec) - CONDITION_FIELDS:
+            raise bad
+        if not all(isinstance(spec.get(f, []), list) for f in ("modifiers", "incoming")):
+            raise bad
+        if not all(is_tags(spec.get(f, [])) for f in ("tags", "includes", "blocked_by")):
+            raise bad
+        normal: dict[str, Any] = {}
+        for field in ("modifiers", "incoming"):
+            normal[field] = [eng.modifier_json(m) for m in spec.get(field, [])]
+        for field in ("tags", "includes", "blocked_by"):
+            normal[field] = sorted(set(spec.get(field, [])))
+        out[name] = normal
+    for name in out:
+        for included in out[name]["includes"]:
+            if included not in out and complete:
+                raise SpecError("unknown_condition", None, included)
+    if complete:
+        for name in out:
+            if reaches(out, name, name, set()):
+                raise SpecError("circular_dependency", None, name)
+    return out
+
+
+def reaches(conditions: dict[str, Any], start: str, goal: str, seen: set[str]) -> bool:
+    for included in conditions[start]["includes"]:
+        if included == goal:
+            return True
+        if included not in seen:
+            seen.add(included)
+            if reaches(conditions, included, goal, seen):
+                return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -175,7 +235,8 @@ class Unit:
         resources = data.get("resources", {})
         actions = data.get("actions", {})
         modifiers = data.get("modifiers", [])
-        if not isinstance(name, str) or not is_tags(tags) or not isinstance(stats, dict):
+        conditions = data.get("conditions", [])
+        if not isinstance(name, str) or not is_tags(tags) or not isinstance(stats, dict) or not is_tags(conditions):
             raise bad
         if not isinstance(resources, dict) or not isinstance(actions, dict) or not isinstance(modifiers, list):
             raise bad
@@ -201,6 +262,9 @@ class Unit:
         own_actions = make_actions(actions)
         for m in modifiers:
             eng.make_modifier(m)
+        for c in conditions:
+            if c not in self.template["conditions"]:
+                raise SpecError("unknown_condition", None, c)
 
         self.id = raw_id
         self.name = name
@@ -214,6 +278,53 @@ class Unit:
         }
         self.modifiers = [dict(m) for m in modifiers]
         self.actions = own_actions
+        self.conditions = list(dict.fromkeys(conditions))
+
+    # -- Conditions -------------------------------------------------------
+
+    def active_conditions(self) -> list[str]:
+        active: set[str] = set()
+        pending = list(self.conditions)
+        while pending:
+            name = pending.pop()
+            if name not in active:
+                active.add(name)
+                pending.extend(self.template["conditions"][name]["includes"])
+        return sorted(active)
+
+    def effective_tags(self) -> list[str]:
+        tags = set(self.tags)
+        for name in self.active_conditions():
+            tags.add(f"condition.{name}")
+            tags.update(self.template["conditions"][name]["tags"])
+        return sorted(tags)
+
+    def effective_modifiers(self) -> list[dict[str, Any]]:
+        out = list(self.modifiers)
+        for name in self.active_conditions():
+            out.extend(self.template["conditions"][name]["modifiers"])
+        return out
+
+    def incoming_modifiers(self) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for name in self.active_conditions():
+            out.extend(self.template["conditions"][name]["incoming"])
+        return out
+
+    def add_condition(self, name: str) -> bool:
+        definition = self.template["conditions"].get(name)
+        if definition is None:
+            raise SpecError("unknown_condition", None, name)
+        if name in self.conditions or set(definition["blocked_by"]) & set(self.effective_tags()):
+            return False
+        self.conditions.append(name)
+        return True
+
+    def remove_condition(self, name: str) -> bool:
+        if name in self.conditions:
+            self.conditions.remove(name)
+            return True
+        return False
 
     def resource_names(self) -> list[str]:
         return sorted(set(self.template["resources"]) | set(self.entries))
@@ -225,7 +336,7 @@ class Unit:
 
     def resolve(self) -> dict[str, Any]:
         merged = {**self.template["stats"], **self.stats}
-        stats = eng.resolve_stats({"stats": merged}, self.modifiers)["stats"]
+        stats = eng.resolve_stats({"stats": merged}, self.effective_modifiers())["stats"]
         values = {n: s["value"] for n, s in stats.items()}
         bounds = {}
         for res in self.resource_names():
@@ -275,7 +386,7 @@ class Unit:
             "roll": definition["roll"],
             "tags": definition["tags"],
             "comparator": definition["comparator"],
-            "modifiers": self.modifiers + list(modifiers or []),
+            "modifiers": self.effective_modifiers() + list(modifiers or []),
             "variables": {**values, **(variables or {})},
         }
         if target_number is not None:
@@ -293,41 +404,74 @@ class Unit:
         rng = ref.Xoshiro128StarStar(seed)
         values = self.variables()
         target_values = target.variables()
-        target_number = None
-        if "against" in action:
-            if action["against"] not in target_values:
-                raise SpecError("unknown_variable", None, name)
-            target_number = target_values[action["against"]]
+        for condition in action.get("conditions", []):
+            if condition not in target.template["conditions"]:
+                raise SpecError("unknown_condition", None, condition)
         merged = {**values, **(variables or {})}
-        all_modifiers = self.modifiers + list(modifiers or [])
-        definition = action["check"]
-        request: dict[str, Any] = {
-            "name": name,
-            "roll": definition["roll"],
-            "tags": sorted(set(definition["tags"]) | {f"vs.{t}" for t in target.tags}),
-            "comparator": definition["comparator"],
-            "modifiers": all_modifiers,
-            "variables": merged,
-        }
-        if target_number is not None:
-            request["target_number"] = target_number
-        check = eng.resolve_check_rng(request, rng, self.hooks.get("check"))
+        call_modifiers = list(modifiers or [])
+        if "save" in action:
+            dc = eng.evaluate_dice_free(eng.parse_with_subject(action["save"]["dc"], name), merged, name)
+            check_name = action["save"]["check"]
+            definition = target.template["checks"].get(check_name)
+            if definition is None:
+                raise SpecError("unknown_check", None, check_name)
+            request: dict[str, Any] = {
+                "name": check_name,
+                "roll": definition["roll"],
+                "tags": sorted(set(definition["tags"]) | {f"vs.{t}" for t in self.effective_tags()}),
+                "comparator": definition["comparator"],
+                "modifiers": target.effective_modifiers() + call_modifiers,
+                "variables": target_values,
+                "target_number": dc,
+            }
+            check = eng.resolve_check_rng(request, rng, target.hooks.get("check"))
+            lands = check["success"] is False
+            halve = check["success"] is True and action["on_success"] == "half"
+        else:
+            target_number = None
+            if "against" in action:
+                if action["against"] not in target_values:
+                    raise SpecError("unknown_variable", None, name)
+                target_number = target_values[action["against"]]
+            definition = action["check"]
+            request = {
+                "name": name,
+                "roll": definition["roll"],
+                "tags": sorted(set(definition["tags"]) | {f"vs.{t}" for t in target.effective_tags()}),
+                "comparator": definition["comparator"],
+                "modifiers": self.effective_modifiers() + target.incoming_modifiers() + call_modifiers,
+                "variables": merged,
+            }
+            if target_number is not None:
+                request["target_number"] = target_number
+            check = eng.resolve_check_rng(request, rng, self.hooks.get("check"))
+            lands = check["success"] is not False
+            halve = False
         damage = intake = None
         parts = [p for p in action["damage"] if p.get("when") is None or p["when"] in check["tags"]]
-        if parts and check["success"] is not False:
+        if parts and (lands or halve):
             damage = eng.resolve_damage({
                 "name": name,
                 "tags": check["tags"],
                 "parts": [{"type": p["type"], "roll": p["roll"], "tags": p["tags"]} for p in parts],
-                "modifiers": all_modifiers,
+                "modifiers": self.effective_modifiers() + call_modifiers,
                 "variables": merged,
             }, rng, self.hooks.get("damage"))
-            intake = target.take_damage([{"type": p["type"], "amount": p["amount"]} for p in damage["parts"]])
-        return {"check": check, "damage": damage, "intake": intake}
+            instances = [{"type": p["type"], "amount": p["amount"] // 2 if halve else p["amount"]} for p in damage["parts"]]
+            intake = target.take_damage(instances, damage["tags"], rng)
+        added = []
+        if lands:
+            for condition in action.get("conditions", []):
+                if target.add_condition(condition):
+                    added.append(condition)
+        return {"check": check, "damage": damage, "intake": intake, "conditions": added}
 
-    def take_damage(self, instances: Any) -> dict[str, Any]:
+    def take_damage(self, instances: Any, tags: Any = None, rng: Any = None) -> dict[str, Any]:
         config = self.template["damage"]
         if config is None:
+            raise SpecError("invalid_definition", None, self.id)
+        tags = [] if tags is None else tags
+        if not is_tags(tags):
             raise SpecError("invalid_definition", None, self.id)
         if not isinstance(instances, list) or not all(
             isinstance(i, dict) and set(i) == {"type", "amount"} and eng.is_damage_type(i["type"])
@@ -336,7 +480,7 @@ class Unit:
             raise SpecError("invalid_amount")
         state = self.resolve()
         values = {n: s["value"] for n, s in state["stats"].items()}
-        modifiers = eng.numeric([eng.make_modifier(m) for m in self.modifiers])
+        modifiers = eng.numeric([eng.make_modifier(m) for m in self.effective_modifiers()])
         adjusted_list = []
         for instance in instances:
             matching = [m for m in modifiers if eng.matches(m, f"damage_taken.{instance['type']}", ["damage_taken"])]
@@ -367,7 +511,12 @@ class Unit:
             r["current"] = after
             self.current[res] = after
             remaining -= take
-        return {"instances": adjusted_list, "total": total, "changes": changes, "tags": []}
+        intake = {"instances": adjusted_list, "total": total, "changes": changes, "tags": set(), "checks": [],
+                  "request_tags": sorted(set(tags)), "rng": rng}
+        if "intake_apply" in self.hooks:
+            self.hooks["intake_apply"](self, intake)
+        return {"instances": adjusted_list, "total": total, "changes": changes, "tags": sorted(intake["tags"]),
+                "checks": intake["checks"]}
 
     def add_modifier(self, data: dict[str, Any]) -> None:
         eng.make_modifier(data)
@@ -396,6 +545,7 @@ class Unit:
             "resources": resources,
             "actions": self.actions,
             "modifiers": [eng.modifier_json(m) for m in self.modifiers],
+            "conditions": list(self.conditions),
         }
 
 
@@ -414,6 +564,16 @@ def run_operations(unit: Unit, operations: list[dict[str, Any]]) -> list[Any]:
             results.append(None)
         elif kind == "remove_modifier":
             results.append(unit.remove_modifier(op["id"]))
+        elif kind == "add_condition":
+            results.append(unit.add_condition(op["name"]))
+        elif kind == "remove_condition":
+            results.append(unit.remove_condition(op["name"]))
+        elif kind == "active_conditions":
+            results.append(unit.active_conditions())
+        elif kind == "effective_tags":
+            results.append(unit.effective_tags())
+        elif kind == "check":
+            results.append(unit.check(op["check"], op["seed"], op.get("target_number")))
         else:  # pragma: no cover - generator bug
             raise AssertionError(kind)
     return results
@@ -475,7 +635,7 @@ def compose(documents: list[Any], base: str, overlays: list[str]) -> dict[str, A
         for rid in chain(start):
             if rid not in components:
                 components.append(rid)
-    merged: dict[str, dict[str, Any]] = {f: {} for f in ("stats", "resources", "checks", "actions")}
+    merged: dict[str, dict[str, Any]] = {f: {} for f in ("stats", "resources", "checks", "actions", "conditions")}
     damage = None
     units: dict[str, Any] = {}
     for rid in components:

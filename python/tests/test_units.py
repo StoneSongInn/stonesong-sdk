@@ -13,6 +13,7 @@ from tabletopsdk.errors import ErrorCode, SpecError
 from tabletopsdk.rng import Xoshiro128StarStar
 from tabletopsdk.units import (
     CheckDefinition,
+    ConditionDefinition,
     DamageInstance,
     IntakeResolution,
     IntakeStage,
@@ -155,6 +156,31 @@ class Combat(unittest.TestCase):
     def test_template_actions_and_unit_actions_merge(self) -> None:
         unit = Unit.from_dict({"id": "u", "actions": {"kick": {"check": {"roll": "1d20"}}}}, COMBAT)
         self.assertEqual(list(unit.actions), ["hit", "kick"])
+
+
+
+class Conditions(unittest.TestCase):
+    def test_typed_template_checks_includes(self) -> None:
+        with self.assertRaises(SpecError) as raised:
+            UnitTemplate(conditions=[ConditionDefinition("stunned", includes=frozenset({"dazed"}))])
+        self.assertEqual((raised.exception.code, raised.exception.subject), (ErrorCode.UNKNOWN_CONDITION, "dazed"))
+        loop = [ConditionDefinition("a", includes=frozenset({"b"})), ConditionDefinition("b", includes=frozenset({"a"}))]
+        with self.assertRaises(SpecError) as raised:
+            UnitTemplate(conditions=loop)
+        self.assertEqual((raised.exception.code, raised.exception.subject), (ErrorCode.CIRCULAR_DEPENDENCY, "a"))
+
+    def test_typed_unit_matches_from_dict(self) -> None:
+        template = UnitTemplate(conditions=[ConditionDefinition("dazed", tags=frozenset({"slow"}))])
+        typed = Unit("u", template=template, conditions=["dazed", "dazed"])
+        self.assertEqual(typed.conditions, ("dazed",))
+        self.assertEqual(Unit.from_dict(typed.to_dict(), template).effective_tags(), ["condition.dazed", "slow"])
+
+    def test_take_damage_passes_tags_and_rng_to_hooks(self) -> None:
+        unit, rng = Unit("t", template=COMBAT), Xoshiro128StarStar(1)
+        seen = []
+        unit.pipelines.intake.add_hook(IntakeStage.APPLY, lambda r: seen.append((r.request_tags, r.rng)))
+        unit.take_damage([DamageInstance("cold", 1)], ["critical_hit"], rng)
+        self.assertEqual(seen, [(frozenset({"critical_hit"}), rng)])
 
 
 if __name__ == "__main__":

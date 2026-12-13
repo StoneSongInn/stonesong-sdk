@@ -113,25 +113,32 @@ const template = UnitTemplate.fromJSON(templateData);
 const scout = Unit.fromJSON({ id: "scout" }, template); // default pipelines
 scout.changeResource("hit_points", -5);                 // ResourceChange
 scout.check("initiative", { targetNumber: 10, rng: new Xoshiro128StarStar(42) });
-scout.act("scimitar", goblin, { rng });                 // ActionResult {check, damage, intake}
-goblin.takeDamage([{ type: "fire", amount: 3 }]);       // IntakeResult
+scout.act("scimitar", goblin, { rng });                 // ActionResult {check, damage, intake, conditions}
+goblin.takeDamage([{ type: "fire", amount: 3 }], { tags: ["critical_hit"], rng }); // IntakeResult
+goblin.addCondition("poisoned");                        // true; false if present or blocked
 ```
 
 | Symbol | Description |
 |--------|-------------|
-| `new UnitTemplate({stats, resources, checks, actions, damage, partial})`, `UnitTemplate.fromJSON(data, {partial})`, `toJSON()` | Immutable; getters return name-ordered `Map`s, `damage` a `DamageEntry` or `null`; `partial` (ruleset documents): damage names need only be names |
+| `new UnitTemplate({stats, resources, checks, actions, conditions, damage, partial})`, `UnitTemplate.fromJSON(data, {partial})`, `toJSON()` | Immutable; getters return name-ordered `Map`s, `damage` a `DamageEntry` or `null`; `partial` (ruleset documents): damage names need only be names, and `includes` are not checked (no `unknown_condition`/`circular_dependency`) |
 | `new ResourceDefinition(name, maximum, minimum = "0", initial = null)`, `new CheckDefinition(name, roll, {tags, comparator})`, `CheckDefinition.fromJSON(name, data, subject?)` | Template entries; `initial` is used when `current` was never set (clamped) |
-| `ActionDefinition.fromJSON(name, data)`, `new ActionDefinition(name, check, {against, damage})`, `new ActionPart(type, roll, tags, when)` | Actions; `when` is a check-result tag |
+| `ActionDefinition.fromJSON(name, data)`, `new ActionDefinition(name, check, {against, save, onSuccess, damage, conditions})`, `new ActionPart(type, roll, tags, when)` | Actions; exactly one of `check` (`CheckDefinition`) and `save` (else `invalid_definition`); `when` is a check-result tag; `conditions` stored sorted and distinct; `onSuccess` is `null` for check actions |
+| `new ActionSave(check, dc)`, `OnSuccess` (`NONE`, `HALF`) | A save action's roll: the target's check name and a dice-free `Expression` over the actor's stats |
+| `ConditionDefinition.fromJSON(name, data)`, `new ConditionDefinition(name, {modifiers, incoming, tags, includes, blockedBy})` | Conditions: `modifiers`/`incoming` are `Modifier` arrays; name lists stored sorted; `toJSON()` uses `blocked_by` |
 | `new DamageEntry(resource, buffers)` | Where damage goes: buffers in order, then `resource` |
-| `new Unit(id, {template, name, tags, stats, resources, actions, modifiers, pipelines})`, `Unit.fromJSON(data, template, pipelines)` | Mutable; every operation resolves first; `actions` getter merges template and own |
+| `new Unit(id, {template, name, tags, stats, resources, actions, modifiers, conditions, pipelines})`, `Unit.fromJSON(data, template, pipelines)` | Mutable; every operation resolves first; `actions` getter merges template and own; `conditions` getter: own list (frozen copy) |
 | `new ResourceEntry(name, {current, maximum, minimum})` | A unit's own resource data |
 | `resolve()`, `variables()` | `UnitResolution` (`stats`, `resources` Maps; `toJSON()`); `Map` of stat values |
 | `changeResource(name, n)`, `setResource(name, n)` | Return `ResourceChange` |
 | `check(name, {targetNumber, modifiers, variables, rng})` | Through `unit.pipelines.check`; call variables replace stats |
-| `act(name, target, {modifiers, variables, rng})` | `ActionResult` (`check`, `damage`, `intake`; last two `null` without damage); check tags add `vs.<tag>` per target tag; one rng for check and damage |
-| `takeDamage(instances)` | Array of `DamageInstance` or `{type, amount}`; through `unit.pipelines.intake`; `IntakeResult` (`instances`, `total`, `changes` of `ResourceSpend`, `tags`) |
-| `new Pipelines({check, damage, intake})` | Frozen set of a unit's pipelines; defaults are new pipelines. `IntakePipeline`, `IntakeStage` (`ADJUST`, `APPLY`), `INTAKE_STAGES`, `IntakeResolution`, `InstanceResult` |
-| `addModifier(m)`, `removeModifier(id)`, `toJSON()` | `toJSON` does not resolve; includes the unit's own `actions` |
+| `act(name, target, {modifiers, variables, rng})` | `ActionResult` (`check`, `damage`, `intake`, `conditions` added; `damage`/`intake` `null` without damage). Check actions: actor's pipeline, actor's effective then target's incoming then call modifiers, tags `vs.<tag>` per target effective tag. Save actions: target's check through target's pipeline, target's effective then call modifiers, `vs.<tag>` per actor effective tag, target number `dc`; `OnSuccess.HALF` floors each instance. One rng for check, damage, and intake |
+| `takeDamage(instances, {tags, rng})` | Array of `DamageInstance` or `{type, amount}`; `tags` names (else `invalid_definition`, subject the id); through `unit.pipelines.intake`; `IntakeResult` (`instances`, `total`, `changes` of `ResourceSpend`, `tags`, `checks`) |
+| `addCondition(name)`, `removeCondition(name)` | Return whether the list changed; `unknown_condition` for an undefined name (add); blocked when effective tags include a `blockedBy` tag |
+| `activeConditions()`, `effectiveTags()` | Sorted arrays: own conditions plus transitive `includes`; own tags plus `condition.<name>` and condition tags |
+| `effectiveModifiers()`, `incomingModifiers()` | Own modifiers then active conditions' `modifiers` (used for resolution, checks, damage dealt and taken); active conditions' `incoming` |
+| `new Pipelines({check, damage, intake})` | Frozen set of a unit's pipelines; defaults are new pipelines. `IntakePipeline`, `IntakeStage` (`ADJUST`, `APPLY`), `INTAKE_STAGES`, `InstanceResult` |
+| `IntakeResolution` | Hook state: `unit`, `resolution`, `instances`, `total`, `changes` (replace an entry after changing a resource), `tags` (hook-added, become the result's), `requestTags` (sorted), `rng`, `checks` (append check results) |
+| `addModifier(m)`, `removeModifier(id)`, `toJSON()` | `toJSON` does not resolve; includes the unit's own `actions` and `conditions` |
 
 ### Rulesets (`src/rulesets/index.js`, also `./rulesets` and `src/index.js`)
 
@@ -150,7 +157,7 @@ const goblin = defaultRegistry().compose("srd52").unit("goblin_warrior", "goblin
 | `Ruleset` | `components`, `template`, `units` (`Map` in name order), `pipelines()` (new each call), `createUnit(data)`, `unit(name, id)` (`unknown_unit`) |
 | `new Config(ruleset, overlays = [])`, `Config.fromJSON`, `resolveConfig({explicit, environment, file})` | Pure precedence function |
 | `defaultRegistry()`, `load(config?)`, `INSTALLERS`, `isRulesetId` | Bundled rulesets from `src/rulesets/data/` (generated by `make bundle`) |
-| `srd52` | Namespace (`src/rulesets/srd52.js`): `HOOK_ORDER` (100), hooks `advantage`, `naturalResults` (check `modify`, `evaluate`), `criticalDamage` (damage `modify`), `damageDefenses` (intake `adjust`), `install(pipelines)`; `INSTALLERS.srd52`. See spec/srd52.md |
+| `srd52` | Namespace (`src/rulesets/srd52.js`): `HOOK_ORDER` (100), hooks `advantage` (check `modify`), `naturalResults`, `automaticFailure` (110), `automaticCritical` (120) (check `evaluate`), `criticalDamage` (damage `modify`), `damageDefenses` (intake `adjust`, effective tags), `undeadFortitude` (intake `apply`), `install(pipelines)`; `INSTALLERS.srd52`. See spec/srd52.md |
 
 Results never contain `-0`.
 
@@ -172,7 +179,7 @@ toHTML(h("p", { class: "note" }, userText));                 // text is always e
 | `signed(n)`, `humanize(name)` | `+3`/`-1`; `goblin_warrior` → `Goblin warrior` |
 | `summarizeRoll(expression, variables)` | `{text, constant, average}`: top-level `+`/`-` terms split into dice (kept) and dice-free (evaluated, summed): `1d20 + ability.dex_mod + proficiency_bonus` → `1d20 + 4`; `average` floors, `null` if a dice term has a selector or is nested |
 | `renderRoll(result, {label, variables})`, `renderCheck`, `renderDamage(result, {variables})`, `renderIntake`, `renderAction`, `renderTags` | Result renderers; `variables` shows summarized expressions (full one in `title`) |
-| `renderStatBlock(unit, layout = defaultLayout(unit))`, `defaultLayout(unit)` | Layout is data: `{subtitle: {exclude, first, labels}, sections}`; section kinds `properties`, `table`, `list`, `tags`, `actions`. See JSDoc in `src/html/statblock.js`. `TypeError` names unknown stats, resources, and kinds |
+| `renderStatBlock(unit, layout = defaultLayout(unit))`, `defaultLayout(unit)` | Layout is data: `{subtitle: {exclude, first, labels}, sections}`; section kinds `properties`, `table`, `list`, `tags` (`exclude` prefixes), `actions` (save actions: `saveLabels`, `saveDamageLabel`, `halfLabel`; `conditionsLabel`). See JSDoc in `src/html/statblock.js`. `TypeError` names unknown stats, resources, and kinds |
 | `LAYOUTS` | Frozen layouts by ruleset id: `srd52` |
 
 Class names are the styling contract: `web/README.md`.

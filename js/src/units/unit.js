@@ -19,7 +19,7 @@ import {
 import { ErrorCode, SpecError } from "../errors.js";
 import { MAX_SAFE_INTEGER, SystemRandom } from "../rng/source.js";
 import { DamageInstance, Pipelines } from "./intake.js";
-import { ActionDefinition, UnitTemplate, bound, toObject, validTags } from "./templates.js";
+import { ActionDefinition, OnSuccess, UnitTemplate, bound, toObject, validTags } from "./templates.js";
 
 /** @typedef {import("../engine/checks.js").CheckResult} CheckResult */
 /** @typedef {import("../engine/damage.js").DamageResult} DamageResult */
@@ -29,7 +29,7 @@ import { ActionDefinition, UnitTemplate, bound, toObject, validTags } from "./te
 /** @typedef {import("../engine/stats.js").Stat} Stat */
 /** @typedef {import("../rng/source.js").RandomSource} RandomSource */
 
-const UNIT_FIELDS = new Set(["id", "name", "tags", "stats", "resources", "actions", "modifiers"]);
+const UNIT_FIELDS = new Set(["id", "name", "tags", "stats", "resources", "actions", "modifiers", "conditions"]);
 const ENTRY_FIELDS = new Set(["current", "maximum", "minimum"]);
 
 /**
@@ -107,19 +107,23 @@ export class UnitResolution {
 }
 
 /**
- * The outcome of an action: its check, and the damage dealt and taken (both
- * `null` when no damage was dealt). Immutable.
+ * The outcome of an action: its check (the actor's check or the target's
+ * save), the damage dealt and taken (both `null` when no damage was dealt),
+ * and the conditions added to the target. Immutable.
  */
 export class ActionResult {
   /**
    * @param {CheckResult} check
    * @param {DamageResult | null} damage
    * @param {IntakeResult | null} intake
+   * @param {Iterable<string>} [conditions] Conditions added, in name order.
    */
-  constructor(check, damage, intake) {
+  constructor(check, damage, intake, conditions = []) {
     this.check = check;
     this.damage = damage;
     this.intake = intake;
+    /** @type {readonly string[]} */
+    this.conditions = Object.freeze([...conditions]);
     Object.freeze(this);
   }
 
@@ -129,6 +133,7 @@ export class ActionResult {
       check: this.check.toJSON(),
       damage: this.damage === null ? null : this.damage.toJSON(),
       intake: this.intake === null ? null : this.intake.toJSON(),
+      conditions: [...this.conditions],
     };
   }
 }
@@ -166,6 +171,8 @@ export class Unit {
   #actions;
   /** @type {Modifier[]} */
   #modifiers;
+  /** @type {string[]} */
+  #conditions;
   /** @type {Pipelines} */
   #pipelines;
   /** @type {Map<string, number | null>} */
@@ -181,16 +188,28 @@ export class Unit {
    * @param {Iterable<ResourceEntry>} [options.resources] The unit's resource entries.
    * @param {Iterable<ActionDefinition>} [options.actions] Actions added to, or replacing by name, the template's.
    * @param {Iterable<Modifier>} [options.modifiers] Apply to the unit's stats, checks, actions, and damage.
+   * @param {Iterable<string>} [options.conditions] Active conditions, each defined by
+   *   the template; duplicates are dropped, keeping the first.
    * @param {Pipelines} [options.pipelines] Resolve the unit's checks, damage, and damage taken;
    *   default a new {@link Pipelines}.
    * @throws {SpecError} As spec/units.md defines for unit validation.
    */
   constructor(
     id,
-    { template, name = "", tags = [], stats = [], resources = [], actions = [], modifiers = [], pipelines } = {},
+    {
+      template,
+      name = "",
+      tags = [],
+      stats = [],
+      resources = [],
+      actions = [],
+      modifiers = [],
+      conditions = [],
+      pipelines,
+    } = {},
   ) {
     const invalid = new SpecError(ErrorCode.INVALID_DEFINITION, null, undefined, typeof id === "string" ? id : null);
-    if (!isName(id) || typeof name !== "string" || !validTags(tags)) {
+    if (!isName(id) || typeof name !== "string" || !validTags(tags) || !validTags(conditions)) {
       throw invalid;
     }
     this.#template = template ?? new UnitTemplate();
@@ -213,6 +232,13 @@ export class Unit {
     const ownActions = [...actions].sort((a, b) => byCode(a.name, b.name));
     this.#actions = new Map(ownActions.map((action) => [action.name, action]));
     this.#modifiers = [...modifiers];
+    const definedConditions = this.#template.conditions;
+    for (const condition of conditions) {
+      if (!definedConditions.has(condition)) {
+        throw new SpecError(ErrorCode.UNKNOWN_CONDITION, null, undefined, condition);
+      }
+    }
+    this.#conditions = [...new Set(conditions)];
     this.#pipelines = pipelines ?? new Pipelines();
     const names = [...new Set([...definitions.keys(), ...entries.keys()])].sort(byCode);
     this.#current = new Map(names.map((n) => [n, entries.get(n)?.current ?? null]));
@@ -242,7 +268,11 @@ export class Unit {
     const resources = get("resources", {});
     const modifiers = get("modifiers", []);
     const actions = get("actions", {});
+    const conditions = get("conditions", []);
     if (typeof name !== "string" || !Array.isArray(tags) || !validTags(tags) || !isObject(stats)) {
+      throw invalid;
+    }
+    if (!Array.isArray(conditions) || !validTags(conditions)) {
       throw invalid;
     }
     if (!isObject(resources) || !isObject(actions) || !Array.isArray(modifiers)) {
@@ -283,6 +313,7 @@ export class Unit {
       resources: entries,
       actions: ownActions,
       modifiers: parsedModifiers,
+      conditions,
       pipelines: pipelines ?? undefined,
     });
   }
@@ -338,6 +369,110 @@ export class Unit {
     return Object.freeze([...this.#modifiers]);
   }
 
+  /**
+   * The unit's own conditions, in the order given and added (a frozen copy).
+   * @returns {readonly string[]}
+   */
+  get conditions() {
+    return Object.freeze([...this.#conditions]);
+  }
+
+  // -- Conditions -----------------------------------------------------------
+
+  /**
+   * The conditions in effect: the unit's own and, transitively, those they
+   * include, each once, in name order.
+   * @returns {string[]}
+   */
+  activeConditions() {
+    const definitions = this.#template.conditions;
+    /** @type {Set<string>} */
+    const active = new Set();
+    const pending = [...this.#conditions];
+    while (pending.length > 0) {
+      const name = /** @type {string} */ (pending.pop());
+      if (!active.has(name)) {
+        active.add(name);
+        pending.push(...(definitions.get(name)?.includes ?? []));
+      }
+    }
+    return [...active].sort(byCode);
+  }
+
+  /**
+   * The unit's own tags plus, for each active condition, `condition.<name>`
+   * and its tags; sorted and distinct.
+   * @returns {string[]}
+   */
+  effectiveTags() {
+    const tags = new Set(this.#tags);
+    for (const definition of this.#activeDefinitions()) {
+      tags.add(`condition.${definition.name}`);
+      for (const tag of definition.tags) {
+        tags.add(tag);
+      }
+    }
+    return [...tags].sort(byCode);
+  }
+
+  /**
+   * The unit's own modifiers, then each active condition's `modifiers`, in
+   * name order of the conditions. Used for resolution, checks, damage dealt,
+   * and damage taken.
+   * @returns {Modifier[]}
+   */
+  effectiveModifiers() {
+    return [...this.#modifiers, ...this.#activeDefinitions().flatMap((d) => d.modifiers)];
+  }
+
+  /**
+   * Each active condition's `incoming` modifiers, in name order of the
+   * conditions: they apply to an actor's check in an action targeting this unit.
+   * @returns {Modifier[]}
+   */
+  incomingModifiers() {
+    return this.#activeDefinitions().flatMap((d) => d.incoming);
+  }
+
+  /**
+   * Add a condition, unless the unit already has it or its effective tags
+   * include one of the condition's `blocked_by` tags.
+   * @param {string} name
+   * @returns {boolean} Whether the condition was added.
+   * @throws {SpecError} `unknown_condition` (subject: name) if the template
+   *   does not define it.
+   */
+  addCondition(name) {
+    const definition = this.#template.conditions.get(name);
+    if (definition === undefined) {
+      throw new SpecError(ErrorCode.UNKNOWN_CONDITION, null, undefined, name);
+    }
+    if (this.#conditions.includes(name)) {
+      return false;
+    }
+    const tags = new Set(this.effectiveTags());
+    if (definition.blockedBy.some((tag) => tags.has(tag))) {
+      return false;
+    }
+    this.#conditions.push(name);
+    return true;
+  }
+
+  /**
+   * Remove one of the unit's own conditions; those active only through
+   * `includes` cannot be removed on their own.
+   * @param {string} name
+   * @returns {boolean} Whether it was removed.
+   */
+  removeCondition(name) {
+    const index = this.#conditions.indexOf(name);
+    if (index < 0) {
+      return false;
+    }
+    this.#conditions.splice(index, 1);
+    return true;
+  }
+
   // -- Operations -----------------------------------------------------------
 
   /**
@@ -346,7 +481,7 @@ export class Unit {
    * @throws {SpecError} As spec/units.md defines for resolution; the unit is unchanged.
    */
   resolve() {
-    const outcomes = this.#block.resolve(this.#modifiers);
+    const outcomes = this.#block.resolve(this.effectiveModifiers());
     /** @type {Map<string, number>} */
     const values = new Map([...outcomes].map(([name, outcome]) => [name, outcome.value]));
     /** @type {Map<string, [number, number, number]>} */
@@ -412,7 +547,7 @@ export class Unit {
    * Make the template's check called name, through this unit's check pipeline.
    *
    * The unit's stats are the check's variables; `variables` replace stats of
-   * the same name. The unit's modifiers come before `modifiers`.
+   * the same name. The unit's effective modifiers come before `modifiers`.
    *
    * @param {string} name
    * @param {object} [options]
@@ -428,12 +563,9 @@ export class Unit {
     if (definition === undefined) {
       throw new SpecError(ErrorCode.UNKNOWN_CHECK, null, undefined, name);
     }
-    const allModifiers = [...this.#modifiers, ...modifiers];
+    const allModifiers = [...this.effectiveModifiers(), ...modifiers];
     const merged = this.variables();
-    const extra = variables instanceof Map ? [...variables] : Object.entries(variables ?? {});
-    for (const [key, value] of extra) {
-      merged.set(key, value);
-    }
+    mergeVariables(merged, variables);
     const request = new CheckRequest({
       name,
       roll: definition.roll.text,
@@ -450,21 +582,27 @@ export class Unit {
    * Perform the action called name against target. See "Actions" in
    * spec/units.md.
    *
-   * The check (and any damage) go through this unit's pipelines, with its
-   * stats as variables (`variables` replace them) and its modifiers then
-   * `modifiers`; the target takes the damage through its own intake pipeline.
+   * For an action with a check, the check and any damage go through this
+   * unit's pipelines, with its stats as variables (`variables` replace them)
+   * and its effective modifiers, then the target's incoming modifiers (check
+   * only), then `modifiers`. For a save action the target makes the save
+   * through its own check pipeline, with its stats and its effective
+   * modifiers, then `modifiers`. The target takes damage through its own
+   * intake pipeline; if the action lands, its conditions are added to the target.
    *
    * @param {string} name
    * @param {Unit} target
    * @param {object} [options]
    * @param {Iterable<Modifier>} [options.modifiers]
    * @param {Map<string, number> | Record<string, number> | null} [options.variables]
-   * @param {RandomSource} [options.rng] Used for the check and the damage;
-   *   defaults to a new SystemRandom.
+   * @param {RandomSource} [options.rng] Used for the check, the damage, and
+   *   the intake; defaults to a new SystemRandom.
    * @returns {ActionResult}
    * @throws {SpecError} `unknown_action`, a resolution error,
-   *   `unknown_variable` (subject: the action) if the target lacks the
-   *   `against` stat, or a check, damage, or intake error.
+   *   `unknown_condition`, `unknown_variable` (subject: the action) if the
+   *   target lacks the `against` stat, a `dc` error (subject: the action),
+   *   `unknown_check` for a save the target lacks, or a check, damage, or
+   *   intake error.
    */
   act(name, target, { modifiers = [], variables, rng } = {}) {
     const action = this.actions.get(name);
@@ -474,46 +612,86 @@ export class Unit {
     const source = rng ?? new SystemRandom();
     const merged = this.variables();
     const targetValues = target.variables();
-    let targetNumber = null;
-    if (action.against !== null) {
-      const value = targetValues.get(action.against);
-      if (value === undefined) {
-        throw new SpecError(ErrorCode.UNKNOWN_VARIABLE, null, undefined, name);
+    const targetConditions = target.template.conditions;
+    for (const condition of action.conditions) {
+      if (!targetConditions.has(condition)) {
+        throw new SpecError(ErrorCode.UNKNOWN_CONDITION, null, undefined, condition);
       }
-      targetNumber = value;
     }
-    const allModifiers = [...this.#modifiers, ...modifiers];
-    const extra = variables instanceof Map ? [...variables] : Object.entries(variables ?? {});
-    for (const [key, value] of extra) {
-      merged.set(key, value);
-    }
-    const definition = action.check;
-    const request = new CheckRequest({
-      name,
-      roll: definition.roll.text,
-      tags: [...definition.tags, ...target.tags.map((tag) => `vs.${tag}`)],
-      targetNumber,
-      comparator: definition.comparator,
-      modifiers: allModifiers,
-      variables: merged,
-    });
-    const check = this.#pipelines.check.resolve(request, source);
-    const parts = action.damage.filter((p) => p.when === null || check.tags.includes(p.when));
-    if (parts.length === 0 || check.success === false) {
-      return new ActionResult(check, null, null);
-    }
-    const damage = this.#pipelines.damage.resolve(
-      new DamageRequest({
+    mergeVariables(merged, variables);
+    const callModifiers = [...modifiers];
+    const ownModifiers = this.effectiveModifiers();
+    let check;
+    let lands;
+    let halve = false;
+    if (action.save !== null) {
+      const dc = evaluateDiceFree(action.save.dc, merged, name);
+      const checkName = action.save.check;
+      const definition = target.template.checks.get(checkName);
+      if (definition === undefined) {
+        throw new SpecError(ErrorCode.UNKNOWN_CHECK, null, undefined, checkName);
+      }
+      const request = new CheckRequest({
+        name: checkName,
+        roll: definition.roll.text,
+        tags: [...definition.tags, ...this.effectiveTags().map((tag) => `vs.${tag}`)],
+        targetNumber: dc,
+        comparator: definition.comparator,
+        modifiers: [...target.effectiveModifiers(), ...callModifiers],
+        variables: targetValues,
+      });
+      check = target.pipelines.check.resolve(request, source);
+      lands = check.success === false;
+      halve = check.success === true && action.onSuccess === OnSuccess.HALF;
+    } else {
+      const definition = /** @type {import("./templates.js").CheckDefinition} */ (action.check);
+      let targetNumber = null;
+      if (action.against !== null) {
+        const value = targetValues.get(action.against);
+        if (value === undefined) {
+          throw new SpecError(ErrorCode.UNKNOWN_VARIABLE, null, undefined, name);
+        }
+        targetNumber = value;
+      }
+      const request = new CheckRequest({
         name,
-        parts: parts.map((p) => new DamagePart(p.type, p.roll.text, p.tags)),
-        tags: check.tags,
-        modifiers: allModifiers,
+        roll: definition.roll.text,
+        tags: [...definition.tags, ...target.effectiveTags().map((tag) => `vs.${tag}`)],
+        targetNumber,
+        comparator: definition.comparator,
+        modifiers: [...ownModifiers, ...target.incomingModifiers(), ...callModifiers],
         variables: merged,
-      }),
-      source,
-    );
-    const intake = target.takeDamage(damage.parts.map((p) => new DamageInstance(p.type, p.amount)));
-    return new ActionResult(check, damage, intake);
+      });
+      check = this.#pipelines.check.resolve(request, source);
+      lands = check.success !== false;
+    }
+    const parts = action.damage.filter((p) => p.when === null || check.tags.includes(p.when));
+    let damage = null;
+    let intake = null;
+    if (parts.length > 0 && (lands || halve)) {
+      damage = this.#pipelines.damage.resolve(
+        new DamageRequest({
+          name,
+          parts: parts.map((p) => new DamagePart(p.type, p.roll.text, p.tags)),
+          tags: check.tags,
+          modifiers: [...ownModifiers, ...callModifiers],
+          variables: merged,
+        }),
+        source,
+      );
+      const instances = damage.parts.map((p) => new DamageInstance(p.type, halve ? Math.floor(p.amount / 2) : p.amount));
+      intake = target.takeDamage(instances, { tags: damage.tags, rng: source });
+    }
+    /** @type {string[]} */
+    const added = [];
+    if (lands) {
+      for (const condition of action.conditions) {
+        if (target.addCondition(condition)) {
+          added.push(condition);
+        }
+      }
+    }
+    return new ActionResult(check, damage, intake, added);
   }
 
   /**
@@ -521,17 +699,20 @@ export class Unit {
    * spec/units.md.
    *
    * @param {readonly (DamageInstance | {type: string, amount: number})[]} instances
+   * @param {object} [options]
+   * @param {Iterable<string>} [options.tags] Names describing the damage, such as `critical_hit`.
+   * @param {RandomSource} [options.rng] For rolls hooks make; defaults to a new SystemRandom.
    * @returns {IntakeResult}
    * @throws {SpecError} `invalid_definition` (subject: the unit's id) if the
-   *   template has no damage entry; `invalid_amount` for an invalid instance;
-   *   a resolution error; or `overflow`.
+   *   template has no damage entry or tags are not names; `invalid_amount`
+   *   for an invalid instance; a resolution error; `overflow`; or a hook's error.
    */
-  takeDamage(instances) {
-    if (this.#template.damage === null) {
+  takeDamage(instances, { tags = [], rng } = {}) {
+    if (this.#template.damage === null || !validTags(tags)) {
       throw new SpecError(ErrorCode.INVALID_DEFINITION, null, undefined, this.#id);
     }
     const parsed = DamageInstance.parseAll(instances);
-    return this.#pipelines.intake.resolve(this, this.resolve(), parsed);
+    return this.#pipelines.intake.resolve(this, this.resolve(), parsed, { tags, rng: rng ?? new SystemRandom() });
   }
 
   /**
@@ -591,10 +772,22 @@ export class Unit {
       resources,
       actions: toObject(this.#actions),
       modifiers: this.#modifiers.map((m) => m.toJSON()),
+      conditions: [...this.#conditions],
     };
   }
 
   // -- Internals ------------------------------------------------------------
+
+  /**
+   * The definitions of the active conditions, in name order.
+   * @returns {import("./templates.js").ConditionDefinition[]}
+   */
+  #activeDefinitions() {
+    const definitions = this.#template.conditions;
+    return this.activeConditions().map(
+      (name) => /** @type {import("./templates.js").ConditionDefinition} */ (definitions.get(name)),
+    );
+  }
 
   /**
    * The bound expressions of a resource: the entry's where given, else the
@@ -634,5 +827,17 @@ export class Unit {
   #record(name, change) {
     this.#current.set(name, change.after);
     return change;
+  }
+}
+
+/**
+ * Set call variables over resolved stat values.
+ * @param {Map<string, number>} merged
+ * @param {Map<string, number> | Record<string, number> | null | undefined} variables
+ */
+function mergeVariables(merged, variables) {
+  const extra = variables instanceof Map ? [...variables] : Object.entries(variables ?? {});
+  for (const [key, value] of extra) {
+    merged.set(key, value);
   }
 }

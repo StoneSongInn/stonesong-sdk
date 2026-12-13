@@ -65,6 +65,21 @@ Actions also know who the target is. An attack on an undead creature carries
 the tag `vs.undead`, so a bonus "against undead" is just a modifier with that
 tag.
 
+Some actions make the *target* roll instead: a **save action** names the
+target's check (say, a Constitution saving throw) and a DC worked out from the
+attacker's stats. A failed save means the action lands; on a success the target
+takes half damage or none, as the action says.
+
+### Conditions
+
+A **condition** is a named state from the ruleset, such as poisoned or prone.
+While a unit has one, the condition's modifiers apply to the unit's own rolls,
+and its *incoming* modifiers apply to attacks against it. A condition can
+include others (unconscious includes prone), add tags to the unit, and be
+blocked by tags, which is how immunity to a condition works. Actions can add
+conditions to their target when they land. Conditions are data, so a ruleset
+or overlay can define its own.
+
 ### Marking rolls
 
 Some rules don't add a number; they change how you roll, such as advantage.

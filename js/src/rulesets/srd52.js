@@ -2,9 +2,9 @@
 /**
  * Hooks of the `srd52` ruleset (fifth edition, SRD 5.2.1). See spec/srd52.md.
  *
- * The ruleset's data is bundled; {@link install} adds its four hooks, each
- * after its stage's default (order 100). It is registered for `srd52` in the
- * default registry.
+ * The ruleset's data is bundled; {@link install} adds its seven hooks, each
+ * after its stage's default (orders 100, 110, and 120). It is registered for
+ * `srd52` in the default registry.
  *
  * @example
  * const ruleset = defaultRegistry().compose("srd52");
@@ -18,15 +18,15 @@
  * @module tabletopsdk/rulesets/srd52
  */
 import { Expression } from "../dice/index.js";
-import { Stage } from "../engine/index.js";
-import { IntakeStage } from "../units/index.js";
+import { ResourceChange, Stage } from "../engine/index.js";
+import { IntakeStage, ResourceSpend } from "../units/index.js";
 
 /** @typedef {import("../engine/pipeline.js").Resolution} Resolution */
 /** @typedef {import("../engine/damage.js").DamageResolution} DamageResolution */
 /** @typedef {import("../units/intake.js").IntakeResolution} IntakeResolution */
 /** @typedef {import("../units/intake.js").Pipelines} Pipelines */
 
-/** Order of every srd52 hook: after the stage's default. */
+/** Order of the srd52 hooks (after the stage's default); hooks 5 and 6 follow at 110 and 120. */
 export const HOOK_ORDER = 100;
 
 /**
@@ -98,12 +98,12 @@ export function criticalDamage(resolution) {
 
 /**
  * Intake `adjust`: Immunity, then Resistance (halve, rounding down), then
- * Vulnerability (double), from the unit's tags (`immunity.fire`,
+ * Vulnerability (double), from the unit's effective tags (`immunity.fire`,
  * `resistance.all`, ...).
  * @param {IntakeResolution} resolution
  */
 export function damageDefenses(resolution) {
-  const tags = new Set(resolution.unit.tags);
+  const tags = new Set(resolution.unit.effectiveTags());
   for (const instance of resolution.instances) {
     const kind = instance.type;
     if (tags.has(`immunity.${kind}`)) {
@@ -120,12 +120,72 @@ export function damageDefenses(resolution) {
 }
 
 /**
- * Add the four srd52 hooks to pipelines.
+ * Check `evaluate` (order 110): Saving Throws Affected. A check with tag
+ * `automatic_failure` and a target number fails.
+ * @param {Resolution} resolution
+ */
+export function automaticFailure(resolution) {
+  if (resolution.tags.has("automatic_failure") && resolution.request.targetNumber !== null) {
+    resolution.success = false;
+  }
+}
+
+/**
+ * Check `evaluate` (order 120): Automatic Critical Hits. A successful attack
+ * roll with tag `critical_on_hit` gains `critical_hit`.
+ * @param {Resolution} resolution
+ */
+export function automaticCritical(resolution) {
+  if (resolution.request.tags.has("attack_roll") && resolution.success === true && resolution.tags.has("critical_on_hit")) {
+    resolution.tags.add("critical_hit");
+  }
+}
+
+/**
+ * Intake `apply`: Undead Fortitude. A unit with tag `trait.undead_fortitude`
+ * whose hit points dropped from above 0 to 0, from damage that is not radiant
+ * and not a critical hit, makes its `check.save.con` against 5 plus the
+ * damage taken; on a success it drops to 1 hit point instead.
+ * @param {IntakeResolution} resolution
+ */
+export function undeadFortitude(resolution) {
+  const unit = resolution.unit;
+  if (!unit.effectiveTags().includes("trait.undead_fortitude")) {
+    return;
+  }
+  const index = resolution.changes.findIndex((spend) => spend.resource === "hit_points");
+  if (index < 0) {
+    return;
+  }
+  const { before, after, requested } = resolution.changes[index].change;
+  if (!(before > 0 && after === 0)) {
+    return;
+  }
+  if (resolution.instances.some((i) => i.type === "radiant" && i.adjusted > 0)) {
+    return;
+  }
+  if (resolution.requestTags.includes("critical_hit")) {
+    return;
+  }
+  const check = unit.check("check.save.con", { targetNumber: 5 + resolution.total, rng: resolution.rng });
+  resolution.checks.push(check);
+  if (check.success) {
+    unit.setResource("hit_points", 1);
+    resolution.changes[index] = new ResourceSpend("hit_points", new ResourceChange(before, 1, requested, 1 - before));
+    resolution.tags.add("undead_fortitude");
+  }
+}
+
+/**
+ * Add the seven srd52 hooks to pipelines.
  * @param {Pipelines} pipelines
  */
 export function install(pipelines) {
   pipelines.check.addHook(Stage.MODIFY, advantage, HOOK_ORDER);
   pipelines.check.addHook(Stage.EVALUATE, naturalResults, HOOK_ORDER);
+  pipelines.check.addHook(Stage.EVALUATE, automaticFailure, HOOK_ORDER + 10);
+  pipelines.check.addHook(Stage.EVALUATE, automaticCritical, HOOK_ORDER + 20);
   pipelines.damage.addHook(Stage.MODIFY, criticalDamage, HOOK_ORDER);
   pipelines.intake.addHook(IntakeStage.ADJUST, damageDefenses, HOOK_ORDER);
+  pipelines.intake.addHook(IntakeStage.APPLY, undeadFortitude, HOOK_ORDER);
 }

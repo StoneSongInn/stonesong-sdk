@@ -26,11 +26,11 @@ from tabletopsdk.errors import ErrorCode, SpecError
 from tabletopsdk.rng import RandomSource, SystemRandom
 from tabletopsdk.rng.source import MAX_SAFE_INTEGER
 from tabletopsdk.units.intake import DamageInstance, IntakeResult, Pipelines
-from tabletopsdk.units.templates import ActionDefinition, UnitTemplate, bound, valid_tags
+from tabletopsdk.units.templates import ActionDefinition, OnSuccess, UnitTemplate, bound, valid_tags
 
 __all__ = ["ActionResult", "ResourceEntry", "ResourceState", "Unit", "UnitResolution"]
 
-_UNIT_FIELDS = frozenset({"id", "name", "tags", "stats", "resources", "actions", "modifiers"})
+_UNIT_FIELDS = frozenset({"id", "name", "tags", "stats", "resources", "actions", "modifiers", "conditions"})
 _ENTRY_FIELDS = frozenset({"current", "maximum", "minimum"})
 
 
@@ -89,18 +89,21 @@ class UnitResolution:
 
 @dataclass(frozen=True, slots=True)
 class ActionResult:
-    """The outcome of an action: its check, and the damage dealt and taken
-    (both ``None`` when no damage was dealt)."""
+    """The outcome of an action: its check (the actor's check or the target's
+    save), the damage dealt and taken (both ``None`` when no damage was dealt),
+    and the conditions added to the target."""
 
     check: CheckResult
     damage: DamageResult | None
     intake: IntakeResult | None
+    conditions: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "check": self.check.to_dict(),
             "damage": None if self.damage is None else self.damage.to_dict(),
             "intake": None if self.intake is None else self.intake.to_dict(),
+            "conditions": list(self.conditions),
         }
 
 
@@ -128,6 +131,8 @@ class Unit:
         resources: The unit's resource entries.
         actions: Actions added to, or replacing by name, the template's.
         modifiers: Apply to the unit's stats, checks, actions, and damage.
+        conditions: Names of the template's conditions the unit has;
+            duplicates are dropped, keeping the first.
         pipelines: Resolve the unit's checks, damage, and damage taken;
             default a new :class:`Pipelines`.
 
@@ -136,8 +141,8 @@ class Unit:
     """
 
     __slots__ = (
-        "_actions", "_block", "_current", "_entries", "_id", "_modifiers", "_name", "_pipelines", "_stats", "_tags",
-        "_template",
+        "_actions", "_block", "_conditions", "_current", "_entries", "_id", "_modifiers", "_name", "_pipelines", "_stats",
+        "_tags", "_template",
     )
 
     def __init__(
@@ -151,10 +156,12 @@ class Unit:
         resources: Iterable[ResourceEntry] = (),
         actions: Iterable[ActionDefinition] = (),
         modifiers: Iterable[Modifier] = (),
+        conditions: Iterable[str] = (),
         pipelines: Pipelines | None = None,
     ) -> None:
         invalid = SpecError(ErrorCode.INVALID_DEFINITION, subject=id if isinstance(id, str) else None)
-        if not is_name(id) or not isinstance(name, str) or not valid_tags(tags):
+        conditions = list(conditions) if not isinstance(conditions, str) else [conditions]
+        if not is_name(id) or not isinstance(name, str) or not valid_tags(tags) or not valid_tags(conditions):
             raise invalid
         self._template = template if template is not None else UnitTemplate()
         own = StatBlock(stats).stats
@@ -171,6 +178,10 @@ class Unit:
         self._entries = entries
         self._actions = {a.name: a for a in sorted(actions, key=lambda a: a.name)}
         self._modifiers = list(modifiers)
+        for condition in conditions:
+            if condition not in self._template.conditions:
+                raise SpecError(ErrorCode.UNKNOWN_CONDITION, subject=condition)
+        self._conditions = list(dict.fromkeys(conditions))
         self._pipelines = pipelines if pipelines is not None else Pipelines()
         names = sorted(set(self._template.resources) | set(entries))
         self._current: dict[str, int | None] = {n: entries[n].current if n in entries else None for n in names}
@@ -186,8 +197,10 @@ class Unit:
             raise invalid
         name, tags = data.get("name", ""), data.get("tags", [])
         stats, resources, modifiers = data.get("stats", {}), data.get("resources", {}), data.get("modifiers", [])
-        actions = data.get("actions", {})
+        actions, conditions = data.get("actions", {}), data.get("conditions", [])
         if not isinstance(name, str) or not isinstance(tags, list) or not valid_tags(tags) or not isinstance(stats, Mapping):
+            raise invalid
+        if not isinstance(conditions, list) or not valid_tags(conditions):
             raise invalid
         if not isinstance(resources, Mapping) or not isinstance(actions, Mapping) or not isinstance(modifiers, list):
             raise invalid
@@ -205,7 +218,7 @@ class Unit:
         own_actions = [ActionDefinition.from_dict(action, actions[action]) for action in sorted(actions)]
         parsed_modifiers = [Modifier.from_dict(m) for m in modifiers]
         return cls(raw_id, template=template, name=name, tags=tags, stats=own, resources=entries,
-                   actions=own_actions, modifiers=parsed_modifiers, pipelines=pipelines)
+                   actions=own_actions, modifiers=parsed_modifiers, conditions=conditions, pipelines=pipelines)
 
     # -- Properties ---------------------------------------------------------
 
@@ -239,13 +252,79 @@ class Unit:
 
     @property
     def modifiers(self) -> tuple[Modifier, ...]:
+        """The unit's own modifiers (see :meth:`effective_modifiers`)."""
         return tuple(self._modifiers)
+
+    @property
+    def conditions(self) -> tuple[str, ...]:
+        """The conditions added to the unit, in the order added (see :meth:`active_conditions`)."""
+        return tuple(self._conditions)
+
+    # -- Conditions ---------------------------------------------------------
+
+    def active_conditions(self) -> list[str]:
+        """The unit's conditions and every condition they include, transitively, in name order."""
+        definitions = self._template.conditions
+        active: set[str] = set()
+        pending = list(self._conditions)
+        while pending:
+            name = pending.pop()
+            if name not in active:
+                active.add(name)
+                pending.extend(definitions[name].includes)
+        return sorted(active)
+
+    def effective_tags(self) -> list[str]:
+        """The unit's tags, ``condition.<name>`` for each active condition, and
+        each active condition's tags, in name order."""
+        definitions = self._template.conditions
+        tags = set(self._tags)
+        for name in self.active_conditions():
+            tags.add(f"condition.{name}")
+            tags.update(definitions[name].tags)
+        return sorted(tags)
+
+    def effective_modifiers(self) -> list[Modifier]:
+        """The unit's modifiers, then each active condition's ``modifiers``, in name order."""
+        definitions = self._template.conditions
+        out = list(self._modifiers)
+        for name in self.active_conditions():
+            out.extend(definitions[name].modifiers)
+        return out
+
+    def incoming_modifiers(self) -> list[Modifier]:
+        """Each active condition's ``incoming`` modifiers, in name order: they
+        apply to attacks against the unit."""
+        definitions = self._template.conditions
+        return [m for name in self.active_conditions() for m in definitions[name].incoming]
+
+    def add_condition(self, name: str) -> bool:
+        """Add a condition; return ``False`` if the unit already has it or one
+        of its ``blocked_by`` tags is an effective tag.
+
+        Raises:
+            SpecError: ``unknown_condition`` if the template does not define it.
+        """
+        definition = self._template.conditions.get(name)
+        if definition is None:
+            raise SpecError(ErrorCode.UNKNOWN_CONDITION, subject=name if isinstance(name, str) else None)
+        if name in self._conditions or definition.blocked_by & set(self.effective_tags()):
+            return False
+        self._conditions.append(name)
+        return True
+
+    def remove_condition(self, name: str) -> bool:
+        """Remove a condition added to the unit; return whether it was there."""
+        if name in self._conditions:
+            self._conditions.remove(name)
+            return True
+        return False
 
     # -- Operations ---------------------------------------------------------
 
     def resolve(self) -> UnitResolution:
         """Resolve stats, then resource bounds, then clamp resource amounts."""
-        outcomes = self._block.resolve(self._modifiers)
+        outcomes = self._block.resolve(self.effective_modifiers())
         values = {name: outcome.value for name, outcome in outcomes.items()}
         bounds: dict[str, tuple[int, int, int]] = {}
         for res in self._current:
@@ -291,7 +370,7 @@ class Unit:
         """Make the template's check called name, through this unit's pipeline.
 
         The unit's stats are the check's variables; ``variables`` replace stats
-        of the same name. The unit's modifiers come before ``modifiers``.
+        of the same name. The unit's effective modifiers come before ``modifiers``.
         """
         definition = self._template.checks.get(name)
         if definition is None:
@@ -302,7 +381,7 @@ class Unit:
             tags=definition.tags,
             target_number=target_number,
             comparator=definition.comparator,
-            modifiers=[*self._modifiers, *modifiers],
+            modifiers=[*self.effective_modifiers(), *modifiers],
             variables={**self.variables(), **(variables or {})},
         )
         return self._pipelines.check.resolve(request, rng)
@@ -319,9 +398,12 @@ class Unit:
         """Perform the action called name against target. See "Actions" in
         ``spec/units.md``.
 
-        The check (and any damage) go through this unit's pipelines, with its
-        stats as variables (``variables`` replace them) and its modifiers then
-        ``modifiers``; the target takes the damage through its own.
+        A check action's check and any damage go through this unit's
+        pipelines, with its stats as variables (``variables`` replace them)
+        and its effective modifiers, the target's incoming modifiers, then
+        ``modifiers``. A save action's save is the target's check, through the
+        target's pipeline, with its effective modifiers then ``modifiers``.
+        The target takes damage through its own pipeline.
         """
         action = self.actions.get(name)
         if action is None:
@@ -329,52 +411,88 @@ class Unit:
         rng = rng or SystemRandom()
         values = self.variables()
         target_values = target.variables()
-        target_number = None
-        if action.against is not None:
-            if action.against not in target_values:
-                raise SpecError(ErrorCode.UNKNOWN_VARIABLE, subject=name)
-            target_number = target_values[action.against]
-        all_modifiers = [*self._modifiers, *modifiers]
+        for condition in action.conditions:
+            if condition not in target.template.conditions:
+                raise SpecError(ErrorCode.UNKNOWN_CONDITION, subject=condition)
         merged = {**values, **(variables or {})}
-        definition = action.check
-        request = CheckRequest(
-            name,
-            definition.roll.text,
-            tags=definition.tags | {f"vs.{tag}" for tag in target.tags},
-            target_number=target_number,
-            comparator=definition.comparator,
-            modifiers=all_modifiers,
-            variables=merged,
-        )
-        check = self._pipelines.check.resolve(request, rng)
-        parts = [p for p in action.damage if p.when is None or p.when in check.tags]
-        if not parts or check.success is False:
-            return ActionResult(check, None, None)
-        damage = self._pipelines.damage.resolve(
-            DamageRequest(
+        call_modifiers = list(modifiers)
+        if action.save is not None:
+            dc = evaluate_dice_free(action.save.dc, merged, name)
+            definition = target.template.checks.get(action.save.check)
+            if definition is None:
+                raise SpecError(ErrorCode.UNKNOWN_CHECK, subject=action.save.check)
+            request = CheckRequest(
+                action.save.check,
+                definition.roll.text,
+                tags=definition.tags | {f"vs.{tag}" for tag in self.effective_tags()},
+                target_number=dc,
+                comparator=definition.comparator,
+                modifiers=[*target.effective_modifiers(), *call_modifiers],
+                variables=target_values,
+            )
+            check = target.pipelines.check.resolve(request, rng)
+            lands = check.success is False
+            halve = check.success is True and action.on_success == OnSuccess.HALF
+        else:
+            target_number = None
+            if action.against is not None:
+                if action.against not in target_values:
+                    raise SpecError(ErrorCode.UNKNOWN_VARIABLE, subject=name)
+                target_number = target_values[action.against]
+            assert action.check is not None
+            definition = action.check
+            request = CheckRequest(
                 name,
-                [DamagePart(p.type, p.roll.text, p.tags) for p in parts],
-                tags=check.tags,
-                modifiers=all_modifiers,
+                definition.roll.text,
+                tags=definition.tags | {f"vs.{tag}" for tag in target.effective_tags()},
+                target_number=target_number,
+                comparator=definition.comparator,
+                modifiers=[*self.effective_modifiers(), *target.incoming_modifiers(), *call_modifiers],
                 variables=merged,
-            ),
-            rng,
-        )
-        intake = target.take_damage([DamageInstance(p.type, p.amount) for p in damage.parts])
-        return ActionResult(check, damage, intake)
+            )
+            check = self._pipelines.check.resolve(request, rng)
+            lands = check.success is not False
+            halve = False
+        damage = intake = None
+        parts = [p for p in action.damage if p.when is None or p.when in check.tags]
+        if parts and (lands or halve):
+            damage = self._pipelines.damage.resolve(
+                DamageRequest(
+                    name,
+                    [DamagePart(p.type, p.roll.text, p.tags) for p in parts],
+                    tags=check.tags,
+                    modifiers=[*self.effective_modifiers(), *call_modifiers],
+                    variables=merged,
+                ),
+                rng,
+            )
+            instances = [DamageInstance(p.type, p.amount // 2 if halve else p.amount) for p in damage.parts]
+            intake = target.take_damage(instances, damage.tags, rng)
+        added = tuple(c for c in action.conditions if lands and target.add_condition(c))
+        return ActionResult(check, damage, intake, added)
 
-    def take_damage(self, instances: Iterable[DamageInstance | Mapping[str, Any]]) -> IntakeResult:
-        """Take damage through this unit's intake pipeline. See "Taking damage"
-        in ``spec/units.md``.
+    def take_damage(
+        self,
+        instances: Iterable[DamageInstance | Mapping[str, Any]],
+        tags: Iterable[str] = (),
+        rng: RandomSource | None = None,
+    ) -> IntakeResult:
+        """Take damage through this unit's intake pipeline. ``tags`` describe
+        the damage (such as ``critical_hit``); ``rng`` is the random source for
+        checks hooks make (default a system source). See "Taking damage" in
+        ``spec/units.md``.
 
         Raises:
             SpecError: ``invalid_definition`` if the template has no damage
-                entry; ``invalid_amount`` for an invalid instance.
+                entry or tags are not names; ``invalid_amount`` for an invalid instance.
         """
         if self._template.damage is None:
             raise SpecError(ErrorCode.INVALID_DEFINITION, subject=self._id)
+        tags = list(tags) if isinstance(tags, (list, tuple, set, frozenset)) else tags
+        if not valid_tags(tags):
+            raise SpecError(ErrorCode.INVALID_DEFINITION, subject=self._id)
         parsed = DamageInstance.parse_all(list(instances) if isinstance(instances, tuple) else instances)
-        return self._pipelines.intake.resolve(self, self.resolve(), parsed)
+        return self._pipelines.intake.resolve(self, self.resolve(), parsed, tags, rng or SystemRandom())
 
     def add_modifier(self, modifier: Modifier) -> None:
         """Add a modifier after the existing ones."""
@@ -410,6 +528,7 @@ class Unit:
             "resources": resources,
             "actions": {name: action.to_dict() for name, action in self._actions.items()},
             "modifiers": [modifier.to_dict() for modifier in self._modifiers],
+            "conditions": list(self._conditions),
         }
 
     def __repr__(self) -> str:

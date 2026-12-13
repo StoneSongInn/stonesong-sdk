@@ -40,9 +40,9 @@ func subjectError(code specerr.Code, subject string) *specerr.Error {
 }
 
 var (
-	templateFields = []string{"stats", "resources", "checks", "actions", "damage"}
+	templateFields = []string{"stats", "resources", "checks", "actions", "conditions", "damage"}
 	documentFields = []string{"id", "name", "version", "license", "extends", "units",
-		"stats", "resources", "checks", "actions", "damage"}
+		"stats", "resources", "checks", "actions", "conditions", "damage"}
 )
 
 // RulesetDefinition is a validated ruleset document plus its optional hook
@@ -62,7 +62,8 @@ type RulesetDefinition struct {
 // specerr.InvalidDefinition with the ruleset's id as subject (none if the id
 // is not a string); the template entries are then validated as a unit
 // template (units.PartialUnitTemplateFromMap: the damage entry may name
-// inherited resources), with their own subjects. Ready-made unit data is
+// inherited resources, and condition includes inherited conditions), with
+// their own subjects. Ready-made unit data is
 // validated only when a unit is created from it. install may be nil.
 func NewRulesetDefinition(document map[string]any, install Installer) (*RulesetDefinition, error) {
 	id, _ := document["id"].(string)
@@ -214,6 +215,7 @@ func newRuleset(definitions []*RulesetDefinition) (*Ruleset, error) {
 	resources := map[string]*units.ResourceDefinition{}
 	checks := map[string]*units.CheckDefinition{}
 	actions := map[string]*units.ActionDefinition{}
+	conditions := map[string]*units.ConditionDefinition{}
 	var damage *units.DamageEntry
 	r := &Ruleset{units: map[string]map[string]any{}}
 	for _, d := range definitions {
@@ -229,6 +231,9 @@ func newRuleset(definitions []*RulesetDefinition) (*Ruleset, error) {
 		for _, action := range d.template.Actions() {
 			actions[action.Name()] = action
 		}
+		for _, condition := range d.template.Conditions() {
+			conditions[condition.Name()] = condition
+		}
 		if entry := d.template.Damage(); entry != nil {
 			damage = entry
 		}
@@ -241,7 +246,7 @@ func newRuleset(definitions []*RulesetDefinition) (*Ruleset, error) {
 		}
 	}
 	template, err := units.NewUnitTemplateWith(values(stats), values(resources), values(checks),
-		units.TemplateOptions{Actions: values(actions), Damage: damage})
+		units.TemplateOptions{Actions: values(actions), Conditions: values(conditions), Damage: damage})
 	if err != nil {
 		return nil, err
 	}

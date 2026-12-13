@@ -4,19 +4,32 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
 from tabletopsdk.dice import Expression
-from tabletopsdk.engine import Comparator, Stat, StatBlock
+from tabletopsdk.engine import Comparator, Modifier, Stat, StatBlock
 from tabletopsdk.engine._common import is_name, parse, require_no_dice
 from tabletopsdk.errors import ErrorCode, SpecError
 
-__all__ = ["ActionDefinition", "ActionPart", "CheckDefinition", "DamageEntry", "ResourceDefinition", "UnitTemplate"]
+__all__ = [
+    "ActionDefinition",
+    "ActionPart",
+    "CheckDefinition",
+    "ConditionDefinition",
+    "DamageEntry",
+    "OnSuccess",
+    "ResourceDefinition",
+    "ActionSave",
+    "UnitTemplate",
+]
 
-_TEMPLATE_FIELDS = frozenset({"stats", "resources", "checks", "actions", "damage"})
+_TEMPLATE_FIELDS = frozenset({"stats", "resources", "checks", "actions", "conditions", "damage"})
 _RESOURCE_FIELDS = frozenset({"maximum", "minimum", "initial"})
 _CHECK_FIELDS = frozenset({"roll", "tags", "comparator"})
-_ACTION_FIELDS = frozenset({"check", "against", "damage"})
+_ACTION_FIELDS = frozenset({"check", "against", "save", "on_success", "damage", "conditions"})
+_CONDITION_FIELDS = frozenset({"modifiers", "incoming", "tags", "includes", "blocked_by"})
+
 _PART_FIELDS = frozenset({"type", "roll", "tags", "when"})
 _DAMAGE_FIELDS = frozenset({"resource", "buffers"})
 _TAG_CONTAINERS = (list, tuple, set, frozenset)
@@ -131,30 +144,63 @@ class ActionPart:
         return out
 
 
+class OnSuccess(StrEnum):
+    """What a save action does when the target's save succeeds."""
+
+    NONE = "none"
+    HALF = "half"
+
+
+@dataclass(frozen=True, slots=True)
+class ActionSave:
+    """The roll a save action asks of its target: the target's check ``check``
+    against a target number from ``dc``, a dice-free formula over the actor's stats."""
+
+    check: str
+    dc: Expression
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"check": self.check, "dc": self.dc.text}
+
+
 @dataclass(frozen=True, slots=True)
 class ActionDefinition:
-    """Something a unit does to a target: a check, optionally against a stat of
-    the target, then damage parts when it succeeds. See "Actions" in
-    ``spec/units.md``."""
+    """Something a unit does to a target: a check the actor makes (optionally
+    against a stat of the target) or a save the target makes, then damage parts
+    and conditions when the action lands. See "Actions" in ``spec/units.md``."""
 
     name: str
-    check: CheckDefinition
+    check: CheckDefinition | None
     against: str | None = None
     damage: tuple[ActionPart, ...] = ()
+    save: ActionSave | None = None
+    on_success: OnSuccess | None = None
+    conditions: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, name: str, data: Mapping[str, Any]) -> ActionDefinition:
         """Create a definition from its serialized form.
 
         Raises:
-            SpecError: ``invalid_definition`` or a parse error, with the
-                action's name as subject.
+            SpecError: ``invalid_definition``, a parse error, or
+                ``dice_not_allowed`` (in ``dc``), with the action's name as subject.
         """
         invalid = SpecError(ErrorCode.INVALID_DEFINITION, subject=name if isinstance(name, str) else None)
-        if not is_name(name) or not isinstance(data, Mapping) or set(data) - _ACTION_FIELDS or "check" not in data:
+        if not is_name(name) or not isinstance(data, Mapping) or set(data) - _ACTION_FIELDS:
             raise invalid
-        against, parts = data.get("against"), data.get("damage", [])
-        if (against is not None and not is_name(against)) or not isinstance(parts, list):
+        if ("check" in data) == ("save" in data):
+            raise invalid
+        against, save, parts = data.get("against"), data.get("save"), data.get("damage", [])
+        conditions = data.get("conditions", [])
+        if against is not None and (save is not None or not is_name(against)):
+            raise invalid
+        if "on_success" in data and (save is None or data["on_success"] not in list(OnSuccess)):
+            raise invalid
+        if "save" in data and (
+            not isinstance(save, Mapping) or set(save) != {"check", "dc"} or not is_name(save["check"]) or not isinstance(save["dc"], str)
+        ):
+            raise invalid
+        if not isinstance(parts, list) or not isinstance(conditions, list) or not valid_tags(conditions):
             raise invalid
         for part in parts:
             if not isinstance(part, Mapping) or set(part) - _PART_FIELDS or not is_damage_type(part.get("type")):
@@ -164,19 +210,80 @@ class ActionDefinition:
                 raise invalid
             if when is not None and not is_name(when):
                 raise invalid
-        check = CheckDefinition.from_dict(name, data["check"])
+        check = None
+        save_definition = None
+        if save is None:
+            check = CheckDefinition.from_dict(name, data["check"])
+        else:
+            dc = parse(save["dc"], name, invalid)
+            require_no_dice(dc, name)
+            save_definition = ActionSave(save["check"], dc)
         damage = tuple(
             ActionPart(part["type"], parse(part["roll"], name, invalid), frozenset(part.get("tags", [])), part.get("when"))
             for part in parts
         )
-        return cls(name, check, against, damage)
+        on_success = None if save is None else OnSuccess(data.get("on_success", OnSuccess.NONE))
+        return cls(name, check, against, damage, save_definition, on_success, tuple(sorted(set(conditions))))
 
     def to_dict(self) -> dict[str, Any]:
-        out: dict[str, Any] = {"check": self.check.to_dict()}
-        if self.against is not None:
-            out["against"] = self.against
+        out: dict[str, Any] = {}
+        if self.save is None:
+            assert self.check is not None
+            out["check"] = self.check.to_dict()
+            if self.against is not None:
+                out["against"] = self.against
+        else:
+            out["save"] = self.save.to_dict()
+            out["on_success"] = (self.on_success or OnSuccess.NONE).value
         out["damage"] = [part.to_dict() for part in self.damage]
+        if self.conditions:
+            out["conditions"] = list(self.conditions)
         return out
+
+
+@dataclass(frozen=True, slots=True)
+class ConditionDefinition:
+    """A named state a unit can be in: modifiers on the unit (``modifiers``) and
+    on attacks against it (``incoming``), effective tags, included conditions,
+    and tags that block it. See "Conditions" in ``spec/units.md``."""
+
+    name: str
+    modifiers: tuple[Modifier, ...] = ()
+    incoming: tuple[Modifier, ...] = ()
+    tags: frozenset[str] = frozenset()
+    includes: frozenset[str] = frozenset()
+    blocked_by: frozenset[str] = frozenset()
+
+    @classmethod
+    def from_dict(cls, name: str, data: Mapping[str, Any]) -> ConditionDefinition:
+        """Create a definition from its serialized form.
+
+        Raises:
+            SpecError: ``invalid_definition`` (subject: the condition), or a
+                modifier's error.
+        """
+        invalid = SpecError(ErrorCode.INVALID_DEFINITION, subject=name if isinstance(name, str) else None)
+        if not is_name(name) or not isinstance(data, Mapping) or set(data) - _CONDITION_FIELDS:
+            raise invalid
+        if not all(isinstance(data.get(field, []), list) for field in ("modifiers", "incoming", "tags", "includes", "blocked_by")):
+            raise invalid
+        if not all(valid_tags(data.get(field, [])) for field in ("tags", "includes", "blocked_by")):
+            raise invalid
+        modifiers = tuple(Modifier.from_dict(m) for m in data.get("modifiers", []))
+        incoming = tuple(Modifier.from_dict(m) for m in data.get("incoming", []))
+        return cls(
+            name, modifiers, incoming,
+            frozenset(data.get("tags", [])), frozenset(data.get("includes", [])), frozenset(data.get("blocked_by", [])),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "modifiers": [m.to_dict() for m in self.modifiers],
+            "incoming": [m.to_dict() for m in self.incoming],
+            "tags": sorted(self.tags),
+            "includes": sorted(self.includes),
+            "blocked_by": sorted(self.blocked_by),
+        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -206,7 +313,7 @@ class UnitTemplate:
         ['hit_points']
     """
 
-    __slots__ = ("_actions", "_checks", "_damage", "_resources", "_stats")
+    __slots__ = ("_actions", "_checks", "_conditions", "_damage", "_resources", "_stats")
 
     def __init__(
         self,
@@ -216,12 +323,16 @@ class UnitTemplate:
         actions: Iterable[ActionDefinition] = (),
         damage: DamageEntry | None = None,
         *,
+        conditions: Iterable[ConditionDefinition] = (),
         partial: bool = False,
     ) -> None:
         self._stats = _by_name(stats)
         self._resources = _by_name(resources)
         self._checks = _by_name(checks)
         self._actions = _by_name(actions)
+        self._conditions = _by_name(conditions)
+        if not partial:
+            _check_includes(self._conditions)
         if damage is not None:
             names = [damage.resource, *damage.buffers]
             if not isinstance(damage, DamageEntry) or not all(
@@ -237,9 +348,11 @@ class UnitTemplate:
         entries, whose damage entry may name inherited resources."""
         if not isinstance(data, Mapping) or set(data) - _TEMPLATE_FIELDS:
             raise SpecError(ErrorCode.INVALID_DEFINITION)
-        stats, resources, checks, actions = (data.get(field, {}) for field in ("stats", "resources", "checks", "actions"))
+        stats, resources, checks, actions, conditions = (
+            data.get(field, {}) for field in ("stats", "resources", "checks", "actions", "conditions")
+        )
         damage = data.get("damage")
-        if not all(isinstance(part, Mapping) for part in (stats, resources, checks, actions)):
+        if not all(isinstance(part, Mapping) for part in (stats, resources, checks, actions, conditions)):
             raise SpecError(ErrorCode.INVALID_DEFINITION)
         if damage is not None and not isinstance(damage, Mapping):
             raise SpecError(ErrorCode.INVALID_DEFINITION)
@@ -254,13 +367,16 @@ class UnitTemplate:
 
         check_list = [CheckDefinition.from_dict(name, checks[name]) for name in sorted(checks)]
         action_list = [ActionDefinition.from_dict(name, actions[name]) for name in sorted(actions)]
+        condition_list = [ConditionDefinition.from_dict(name, conditions[name]) for name in sorted(conditions)]
+        if not partial:
+            _check_includes({c.name: c for c in condition_list})
         entry = None
         if damage is not None:
             buffers = damage.get("buffers", [])
             if set(damage) - _DAMAGE_FIELDS or not isinstance(buffers, list) or not isinstance(damage.get("resource"), str):
                 raise SpecError(ErrorCode.INVALID_DEFINITION, subject="damage")
             entry = DamageEntry(damage["resource"], tuple(buffers))
-        return cls(block.stats.values(), resource_list, check_list, action_list, entry, partial=partial)
+        return cls(block.stats.values(), resource_list, check_list, action_list, entry, conditions=condition_list, partial=partial)
 
     def to_dict(self) -> dict[str, Any]:
         """The normalized form defined in ``spec/units.md``."""
@@ -269,6 +385,7 @@ class UnitTemplate:
             "resources": {name: r.to_dict() for name, r in self._resources.items()},
             "checks": {name: c.to_dict() for name, c in self._checks.items()},
             "actions": {name: a.to_dict() for name, a in self._actions.items()},
+            "conditions": {name: c.to_dict() for name, c in self._conditions.items()},
             "damage": None if self._damage is None else self._damage.to_dict(),
         }
 
@@ -293,12 +410,35 @@ class UnitTemplate:
         return dict(self._actions)
 
     @property
+    def conditions(self) -> Mapping[str, ConditionDefinition]:
+        """Condition definitions, by name, in name order."""
+        return dict(self._conditions)
+
+    @property
     def damage(self) -> DamageEntry | None:
         """Where damage goes, or ``None`` if units of this template cannot take damage."""
         return self._damage
 
     def __repr__(self) -> str:
         return f"UnitTemplate(stats={list(self._stats)}, resources={list(self._resources)}, checks={list(self._checks)})"
+
+
+def _check_includes(conditions: Mapping[str, ConditionDefinition]) -> None:
+    """Every include is defined (``unknown_condition``), then no condition
+    reaches itself (``circular_dependency``, the first in name order)."""
+    for condition in conditions.values():
+        for included in sorted(condition.includes):
+            if included not in conditions:
+                raise SpecError(ErrorCode.UNKNOWN_CONDITION, subject=included)
+    for name in sorted(conditions):
+        pending, seen = list(conditions[name].includes), set()
+        while pending:
+            current = pending.pop()
+            if current == name:
+                raise SpecError(ErrorCode.CIRCULAR_DEPENDENCY, subject=name)
+            if current not in seen:
+                seen.add(current)
+                pending.extend(conditions[current].includes)
 
 
 def _by_name(items: Iterable[Any]) -> dict[str, Any]:

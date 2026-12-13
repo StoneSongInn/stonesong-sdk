@@ -21,7 +21,8 @@ func compose(t *testing.T) *rulesets.Ruleset {
 	return ruleset
 }
 
-// makeUnit creates {"ready_made": name} as Unit(name, name), or unit data
+// makeUnit creates {"ready_made": name, "conditions"?: [names]} as
+// Unit(name, name) then AddCondition for each listed condition, or unit data
 // with CreateUnit.
 func makeUnit(t *testing.T, ruleset *rulesets.Ruleset, data map[string]any) *units.Unit {
 	t.Helper()
@@ -29,9 +30,18 @@ func makeUnit(t *testing.T, ruleset *rulesets.Ruleset, data map[string]any) *uni
 	var err error
 	if name, ok := data["ready_made"].(string); ok {
 		unit, err = ruleset.Unit(name, name)
-	} else {
-		unit, err = ruleset.CreateUnit(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		conditions, _ := data["conditions"].([]any)
+		for _, condition := range conditions {
+			if _, err := unit.AddCondition(condition.(string)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return unit
 	}
+	unit, err = ruleset.CreateUnit(data)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -195,6 +205,8 @@ func TestDamageVectors(t *testing.T) {
 		Name      string         `json:"name"`
 		Target    map[string]any `json:"target"`
 		Instances any            `json:"instances"`
+		Tags      []string       `json:"tags"`
+		Seed      *uint64        `json:"seed"`
 		Result    any            `json:"result"`
 	}
 	conformance.LoadNumbers(t, "rulesets/srd52/damage.json", &cases)
@@ -206,7 +218,11 @@ func TestDamageVectors(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			intake, err := target.TakeDamage(instances)
+			opts := units.DamageCallOptions{Tags: tc.Tags}
+			if tc.Seed != nil {
+				opts.Source = rng.NewXoshiro128StarStar(*tc.Seed)
+			}
+			intake, err := target.TakeDamage(instances, opts)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -223,44 +239,86 @@ func TestDamageVectors(t *testing.T) {
 	}
 }
 
-// TestInstallAddsOneHookAtHookOrder brackets each affected stage with marker
-// hooks at HookOrder and HookOrder+1, registered first. Ties run in
-// registration order, so after Install the stage runs [default, marker at
-// HookOrder, srd52, marker at HookOrder+1] exactly when Install added one hook
-// there, at order HookOrder.
-func TestInstallAddsOneHookAtHookOrder(t *testing.T) {
-	var log []string
-	mark := func(name string) func() error {
-		return func() error { log = append(log, name); return nil }
+func TestConditionVectors(t *testing.T) {
+	var cases []struct {
+		Name       string                 `json:"name"`
+		Unit       map[string]any         `json:"unit"`
+		Operations []map[string]any       `json:"operations"`
+		Result     any                    `json:"result"`
+		Error      *conformance.ErrorCase `json:"error"`
 	}
+	conformance.LoadNumbers(t, "rulesets/srd52/conditions.json", &cases)
+	if len(cases) == 0 {
+		t.Fatal("no cases")
+	}
+	ruleset := compose(t)
+	for _, tc := range cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			conformance.RunCase(t, tc.Result, tc.Error, func() (any, error) {
+				unit := makeUnit(t, ruleset, tc.Unit)
+				results := []any{}
+				for _, op := range tc.Operations {
+					var result any
+					var err error
+					switch op["op"] {
+					case "add_condition":
+						result, err = unit.AddCondition(op["name"].(string))
+					case "remove_condition":
+						result = unit.RemoveCondition(op["name"].(string))
+					case "active_conditions":
+						result = unit.ActiveConditions()
+					case "effective_tags":
+						result = unit.EffectiveTags()
+					default:
+						t.Fatalf("unknown operation %v", op["op"])
+					}
+					if err != nil {
+						return nil, err
+					}
+					results = append(results, result)
+				}
+				return map[string]any{"results": results}, nil
+			})
+		})
+	}
+}
+
+// TestInstallHookOrders brackets each srd52 hook's order o with marker
+// hooks at o and o+1, registered first. Ties run in registration order, so
+// after Install each affected stage runs [default, then for each srd52
+// order: marker, srd52 hook, marker] exactly when Install added one hook at
+// each listed order and none elsewhere.
+func TestInstallHookOrders(t *testing.T) {
+	var log []string
 	pipelines := units.NewPipelines()
-	for _, order := range []int{srd52.HookOrder, srd52.HookOrder + 1} {
-		check, damage, intake := mark("check"), mark("damage"), mark("intake")
-		pipelines.Check.AddHook(engine.Modify, func(*engine.Resolution) error { return check() }, order)
-		pipelines.Check.AddHook(engine.Evaluate, func(*engine.Resolution) error { return check() }, order)
-		pipelines.Damage.AddHook(engine.Modify, func(*engine.DamageResolution) error { return damage() }, order)
-		pipelines.Intake.AddHook(units.Adjust, func(*units.IntakeResolution) error { return intake() }, order)
+	orders := map[string][]int{
+		"check.modify":   {srd52.HookOrder},
+		"check.evaluate": {srd52.HookOrder, srd52.AutomaticFailureOrder, srd52.AutomaticCriticalOrder},
+		"damage.modify":  {srd52.HookOrder},
+		"intake.adjust":  {srd52.HookOrder},
+		"intake.apply":   {srd52.HookOrder},
+	}
+	mark := func() error { log = append(log, "marker"); return nil }
+	for key, list := range orders {
+		for _, base := range list {
+			for _, order := range []int{base, base + 1} {
+				switch key {
+				case "check.modify":
+					pipelines.Check.AddHook(engine.Modify, func(*engine.Resolution) error { return mark() }, order)
+				case "check.evaluate":
+					pipelines.Check.AddHook(engine.Evaluate, func(*engine.Resolution) error { return mark() }, order)
+				case "damage.modify":
+					pipelines.Damage.AddHook(engine.Modify, func(*engine.DamageResolution) error { return mark() }, order)
+				case "intake.adjust":
+					pipelines.Intake.AddHook(units.Adjust, func(*units.IntakeResolution) error { return mark() }, order)
+				case "intake.apply":
+					pipelines.Intake.AddHook(units.Apply, func(*units.IntakeResolution) error { return mark() }, order)
+				}
+			}
+		}
 	}
 	srd52.Install(pipelines)
 
-	counts := map[string]int{}
-	for _, stage := range engine.Stages {
-		counts["check."+string(stage)] = len(pipelines.Check.Hooks(stage))
-		counts["damage."+string(stage)] = len(pipelines.Damage.Hooks(stage))
-	}
-	for _, stage := range units.IntakeStages {
-		counts["intake."+string(stage)] = len(pipelines.Intake.Hooks(stage))
-	}
-	want := map[string]int{ // default, markers, and srd52 on affected stages
-		"check.build": 1, "check.modify": 4, "check.roll": 1, "check.evaluate": 4, "check.finalize": 1,
-		"damage.build": 1, "damage.modify": 4, "damage.roll": 1, "damage.evaluate": 1, "damage.finalize": 1,
-		"intake.adjust": 4, "intake.apply": 1,
-	}
-	if !reflect.DeepEqual(counts, want) {
-		t.Fatalf("hook counts = %v, want %v", counts, want)
-	}
-
-	// Index 2 must be the srd52 hook (logs nothing); 1 and 3 the markers.
 	request, err := engine.NewCheckRequest("c", "1d20", engine.CheckOptions{})
 	if err != nil {
 		t.Fatal(err)
@@ -269,26 +327,55 @@ func TestInstallAddsOneHookAtHookOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, stage := range []engine.Stage{engine.Modify, engine.Evaluate} {
-		hooks := pipelines.Check.Hooks(stage)
-		for i, wantLog := range map[int]int{1: 1, 2: 0, 3: 1} {
+	// run calls every hook of a stage after the default; each marker logs and
+	// each srd52 hook (given state it ignores) does not.
+	run := func(key string, n int, call func(i int) error) {
+		t.Helper()
+		want := 1 + 3*len(orders[key])
+		if n != want {
+			t.Errorf("%s: %d hooks, want %d", key, n, want)
+			return
+		}
+		for i := 1; i < n; i++ {
 			log = nil
-			r := &engine.Resolution{Request: request, BaseExpression: "1d20", Tags: map[string]struct{}{}}
-			if err := hooks[i](r); err != nil || len(log) != wantLog {
-				t.Errorf("check %s hook %d: log %v, err %v", stage, i, log, err)
+			wantLog := 1
+			if i%3 == 2 {
+				wantLog = 0
+			}
+			if err := call(i); err != nil || len(log) != wantLog {
+				t.Errorf("%s hook %d: log %v, err %v", key, i, log, err)
 			}
 		}
 	}
-	damageHooks := pipelines.Damage.Hooks(engine.Modify)
-	intakeHooks := pipelines.Intake.Hooks(units.Adjust)
-	for i, wantLog := range map[int]int{1: 1, 2: 0, 3: 1} {
-		log = nil
-		if err := damageHooks[i](&engine.DamageResolution{Tags: map[string]struct{}{}}); err != nil || len(log) != wantLog {
-			t.Errorf("damage modify hook %d: log %v, err %v", i, log, err)
+	for _, stage := range engine.Stages {
+		key := "check." + string(stage)
+		hooks := pipelines.Check.Hooks(stage)
+		if _, affected := orders[key]; !affected {
+			if len(hooks) != 1 {
+				t.Errorf("%s: %d hooks, want 1", key, len(hooks))
+			}
+		} else {
+			run(key, len(hooks), func(i int) error {
+				return hooks[i](&engine.Resolution{Request: request, BaseExpression: "1d20", Tags: map[string]struct{}{}})
+			})
 		}
-		log = nil
-		if err := intakeHooks[i](&units.IntakeResolution{Unit: unit, Tags: map[string]struct{}{}}); err != nil || len(log) != wantLog {
-			t.Errorf("intake adjust hook %d: log %v, err %v", i, log, err)
+		key = "damage." + string(stage)
+		damageHooks := pipelines.Damage.Hooks(stage)
+		if _, affected := orders[key]; !affected {
+			if len(damageHooks) != 1 {
+				t.Errorf("%s: %d hooks, want 1", key, len(damageHooks))
+			}
+		} else {
+			run(key, len(damageHooks), func(i int) error {
+				return damageHooks[i](&engine.DamageResolution{Tags: map[string]struct{}{}})
+			})
 		}
+	}
+	for _, stage := range units.IntakeStages {
+		key := "intake." + string(stage)
+		hooks := pipelines.Intake.Hooks(stage)
+		run(key, len(hooks), func(i int) error {
+			return hooks[i](&units.IntakeResolution{Unit: unit, Tags: map[string]struct{}{}})
+		})
 	}
 }

@@ -18,6 +18,15 @@ const ABILITIES = Object.freeze([
   ["cha", "Cha"],
 ]);
 
+const ABILITY_NAMES = Object.freeze([
+  ["str", "Strength"],
+  ["dex", "Dexterity"],
+  ["con", "Constitution"],
+  ["int", "Intelligence"],
+  ["wis", "Wisdom"],
+  ["cha", "Charisma"],
+]);
+
 const SKILLS = Object.freeze([
   "acrobatics", "animal_handling", "arcana", "athletics", "deception", "history",
   "insight", "intimidation", "investigation", "medicine", "nature", "perception",
@@ -29,7 +38,7 @@ const SIZES = Object.freeze(["tiny", "small", "medium", "large", "huge", "gargan
 /** Fifth edition (SRD 5.2.1) stat blocks, for units of the `srd52` ruleset. */
 export const srd52 = deepFreeze(/** @type {StatBlockLayout} */ ({
   subtitle: {
-    exclude: ["immunity.", "resistance.", "vulnerability."],
+    exclude: ["immunity.", "resistance.", "vulnerability.", "trait."],
     first: ["size."],
     labels: Object.fromEntries(SIZES.map((size) => [`size.${size}`, size.charAt(0).toUpperCase() + size.slice(1)])),
   },
@@ -67,7 +76,8 @@ export const srd52 = deepFreeze(/** @type {StatBlockLayout} */ ({
     },
     { kind: "tags", label: "Vulnerabilities", prefix: "vulnerability." },
     { kind: "tags", label: "Resistances", prefix: "resistance." },
-    { kind: "tags", label: "Immunities", prefix: "immunity." },
+    { kind: "tags", label: "Immunities", prefix: "immunity.", exclude: ["immunity.condition."] },
+    { kind: "tags", label: "Condition Immunities", prefix: "immunity.condition." },
     {
       kind: "properties",
       items: [
@@ -84,6 +94,9 @@ export const srd52 = deepFreeze(/** @type {StatBlockLayout} */ ({
       exclude: ["unarmed_strike"],
       damageLabel: "Hit",
       whenLabels: { advantage: "if the attack roll has Advantage" },
+      saveLabels: Object.fromEntries(ABILITY_NAMES.map(([ability, name]) => [`check.save.${ability}`, `${name} Saving Throw`])),
+      saveDamageLabel: "Failure",
+      halfLabel: "half damage on a success",
     },
   ],
 }));

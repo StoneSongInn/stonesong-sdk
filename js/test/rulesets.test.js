@@ -67,7 +67,7 @@ describe("bundled ruleset vectors", () => {
 });
 
 test("every ruleset vector ran", () => {
-  assert.equal(vectorCount, 43);
+  assert.equal(vectorCount, 45);
 });
 
 /**
@@ -173,6 +173,7 @@ describe("composition", () => {
       resources: {},
       checks: {},
       actions: {},
+      conditions: {},
       damage: null,
       units: {},
     });

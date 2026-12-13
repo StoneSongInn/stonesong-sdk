@@ -50,6 +50,51 @@ Damage reduction from features ("reduce the damage by 5") is a modifier on
 damage taken and applies before resistance, as the SRD says. Temporary hit
 points are lost first.
 
+## Saving throws against a DC
+
+Some actions make the *target* roll instead of the attacker, like the Ice
+Mephit's Frost Breath: the target makes a Constitution saving throw against
+DC 10. If the save fails, the target takes the full damage; if it succeeds, it
+takes half (rounded down) or none, as the action says. The result's `check` is
+the target's saving throw.
+
+```python
+mephit = ruleset.unit("ice_mephit", "mephit_1")
+result = mephit.act("frost_breath", guard)
+print(result.check.success, result.intake.total)
+```
+
+## Conditions
+
+Every unit can have the SRD's conditions. Add and remove them by name:
+
+```python
+guard.add_condition("prone")        # True; False if already prone or immune
+goblin.act("scimitar", guard)       # melee attacks against a prone target have advantage
+guard.remove_condition("prone")
+```
+
+| Condition | What it does here |
+|-----------|-------------------|
+| Blinded | Its attacks have disadvantage; attacks against it have advantage |
+| Charmed, Deafened, Grappled | Can be added and checked for; no effect on rolls yet |
+| Frightened | Disadvantage on its ability checks and attacks |
+| Incapacitated | Disadvantage on Initiative |
+| Invisible | Advantage on its attacks and Initiative; attacks against it have disadvantage |
+| Paralyzed | Incapacitated; fails Strength and Dexterity saves; attacks against it have advantage, and a melee hit is a critical hit |
+| Petrified | Incapacitated; fails Strength and Dexterity saves; attacks against it have advantage; resistance to all damage; cannot be poisoned |
+| Poisoned | Disadvantage on its attacks and ability checks |
+| Prone | Its attacks have disadvantage; melee attacks against it have advantage, ranged ones disadvantage |
+| Restrained | Disadvantage on its attacks and Dexterity saves; attacks against it have advantage |
+| Stunned | Incapacitated; fails Strength and Dexterity saves; attacks against it have advantage |
+| Unconscious | Incapacitated and Prone; fails Strength and Dexterity saves; attacks against it have advantage, and a melee hit is a critical hit |
+
+Some actions add a condition when they land, like the Giant Centipede's bite
+(Poisoned); the result's `conditions` lists what was added. A unit with the
+tag `immunity.condition.poisoned` can't be poisoned. "Within 5 feet" in the
+SRD is treated as "a melee attack", since units have no positions yet.
+Exhaustion and the effects on movement, actions, and senses are not included.
+
 ## Monsters
 
 | Id | Monster | Notable for |
@@ -57,14 +102,17 @@ points are lost first.
 | `giant_rat` | Giant Rat | A proficient Dexterity saving throw |
 | `guard` | Guard | A spear for melee (`spear`) or throwing (`spear_thrown`) |
 | `goblin_warrior` | Goblin Warrior | Extra damage when it attacks with advantage |
-| `zombie` | Zombie | Immune to poison damage |
+| `zombie` | Zombie | Undead Fortitude: a Constitution save to stay at 1 hit point instead of 0 (not against radiant damage or a critical hit) |
 | `skeleton` | Skeleton | Vulnerable to bludgeoning, immune to poison |
+| `giant_centipede` | Giant Centipede | A bite that poisons |
+| `ice_mephit` | Ice Mephit | Frost Breath, a saving throw for half damage; vulnerable to fire |
 
 The monsters carry their ability scores, Armor Class, hit points, proficiency,
-saves, skills, defenses, and attacks. Their special traits (such as Pack
-Tactics), movement, senses, and Challenge Rating are not included yet.
+saves, skills, defenses, condition immunities, and attacks. Other special
+traits (such as Pack Tactics), recharge, movement, senses, and Challenge
+Rating are not included yet.
 
 ## Not included yet
 
-Spells, conditions, saving-throw attacks (where the target rolls against a
-DC), character classes, and equipment.
+Spells, exhaustion, positions and areas of effect, character classes, and
+equipment.

@@ -8,12 +8,15 @@ import { DamagePipeline, Pipeline, StagedPipeline, Target } from "../engine/inde
 import { byCode, has, isObject, isSafeInt, requireNoDice } from "../engine/common.js";
 import { applyDiceFree, isNumeric, select } from "../engine/modifiers.js";
 import { ErrorCode, SpecError } from "../errors.js";
+import { SystemRandom } from "../rng/source.js";
 import { isDamageType } from "./templates.js";
 
 /** @typedef {import("../dice/expression.js").Expression} Expression */
 /** @typedef {import("../engine/resources.js").ResourceChange} ResourceChange */
 /** @typedef {import("./unit.js").Unit} Unit */
 /** @typedef {import("./unit.js").UnitResolution} UnitResolution */
+/** @typedef {import("../engine/checks.js").CheckResult} CheckResult */
+/** @typedef {import("../rng/source.js").RandomSource} RandomSource */
 
 /** Intake pipeline stages, in the order they run. */
 export const IntakeStage = Object.freeze({
@@ -117,12 +120,14 @@ export class IntakeResult {
    * @param {number} fields.total The sum of adjusted amounts.
    * @param {readonly ResourceSpend[]} fields.changes
    * @param {readonly string[]} fields.tags Sorted.
+   * @param {readonly CheckResult[]} [fields.checks] Check results hooks made, in order.
    */
-  constructor({ instances, total, changes, tags }) {
+  constructor({ instances, total, changes, tags, checks = [] }) {
     this.instances = Object.freeze(instances.map((i) => Object.freeze(new InstanceResult(i.type, i.amount, i.adjusted))));
     this.total = total;
     this.changes = Object.freeze([...changes]);
     this.tags = Object.freeze([...tags]);
+    this.checks = Object.freeze([...checks]);
     Object.freeze(this);
   }
 
@@ -133,6 +138,7 @@ export class IntakeResult {
       total: this.total,
       changes: this.changes.map((c) => c.toJSON()),
       tags: [...this.tags],
+      checks: this.checks.map((c) => c.toJSON()),
     };
   }
 }
@@ -142,15 +148,20 @@ export class IntakeResult {
  *
  * `resolution` is the unit's resolution before the damage; `instances` starts
  * with each amount unadjusted. `adjust` hooks change `instances[i].adjusted`;
- * `apply` hooks read `total` and `changes`.
+ * `apply` hooks read `total` and `changes` (a hook that changes a resource
+ * replaces its entry). `requestTags` describe the damage; hooks that make
+ * checks use `rng` and append the results to `checks`.
  */
 export class IntakeResolution {
   /**
    * @param {Unit} unit
    * @param {UnitResolution} resolution
    * @param {InstanceResult[]} instances
+   * @param {object} [options]
+   * @param {Iterable<string>} [options.requestTags] The damage's tags.
+   * @param {RandomSource} [options.rng] For rolls hooks make; default a new SystemRandom.
    */
-  constructor(unit, resolution, instances) {
+  constructor(unit, resolution, instances, { requestTags = [], rng } = {}) {
     /** @type {Unit} */
     this.unit = unit;
     /** @type {UnitResolution} */
@@ -163,6 +174,12 @@ export class IntakeResolution {
     this.changes = [];
     /** Tags added by hooks; sorted into the result. @type {Set<string>} */
     this.tags = new Set();
+    /** The damage's tags, sorted and distinct. @type {readonly string[]} */
+    this.requestTags = Object.freeze([...new Set(requestTags)].sort(byCode));
+    /** @type {RandomSource} */
+    this.rng = rng ?? new SystemRandom();
+    /** Check results hooks made, in order. @type {CheckResult[]} */
+    this.checks = [];
     /** @type {IntakeResult | null} */
     this.result = null;
   }
@@ -175,7 +192,7 @@ function defaultAdjust(resolution) {
   const unit = resolution.unit;
   /** @type {Map<string, number>} */
   const variables = new Map([...resolution.resolution.stats].map(([name, outcome]) => [name, outcome.value]));
-  const modifiers = unit.modifiers.filter((m) => isNumeric(m.operation));
+  const modifiers = unit.effectiveModifiers().filter((m) => isNumeric(m.operation));
   for (const instance of resolution.instances) {
     const target = new Target(`damage_taken.${instance.type}`, ["damage_taken"]);
     const matching = modifiers.filter((m) => m.matches(target));
@@ -242,13 +259,17 @@ export class IntakePipeline extends StagedPipeline {
    * @param {Unit} unit
    * @param {UnitResolution} resolution The unit's resolution before the damage.
    * @param {Iterable<DamageInstance>} instances
+   * @param {object} [options]
+   * @param {Iterable<string>} [options.tags] The damage's tags.
+   * @param {RandomSource} [options.rng] For rolls hooks make.
    * @returns {IntakeResult}
    */
-  resolve(unit, resolution, instances) {
+  resolve(unit, resolution, instances, { tags = [], rng } = {}) {
     const state = new IntakeResolution(
       unit,
       resolution,
       [...instances].map((i) => new InstanceResult(i.type, i.amount, i.amount)),
+      { requestTags: tags, rng },
     );
     this.runStages(state);
     state.result = new IntakeResult({
@@ -256,6 +277,7 @@ export class IntakePipeline extends StagedPipeline {
       total: state.total,
       changes: state.changes,
       tags: [...state.tags].sort(byCode),
+      checks: state.checks,
     });
     return state.result;
   }

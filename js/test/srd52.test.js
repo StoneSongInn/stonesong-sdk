@@ -14,19 +14,27 @@ import {
   defaultRegistry,
   srd52,
 } from "../src/index.js";
-import { loadFile } from "./vectors.js";
+import { loadFile, runCase } from "./vectors.js";
 
 /** @typedef {import("../src/units/unit.js").Unit} Unit */
 
 const ruleset = defaultRegistry().compose("srd52");
 
 /**
- * A ready-made unit (`{"ready_made": name}`) or a unit from data.
+ * A ready-made unit (`{"ready_made": name, "conditions"?: [names]}`, given
+ * each listed condition with addCondition) or a unit from data.
  * @param {any} data
  * @returns {Unit}
  */
 function unit(data) {
-  return "ready_made" in data ? ruleset.unit(data.ready_made, data.ready_made) : ruleset.createUnit(data);
+  if (!("ready_made" in data)) {
+    return ruleset.createUnit(data);
+  }
+  const subject = ruleset.unit(data.ready_made, data.ready_made);
+  for (const name of data.conditions ?? []) {
+    subject.addCondition(name);
+  }
+  return subject;
 }
 
 /**
@@ -105,7 +113,10 @@ describe("srd52 damage vectors", () => {
     vectorCount++;
     test(c.name, () => {
       const target = unit(c.target);
-      const intake = target.takeDamage(c.instances);
+      const intake = target.takeDamage(c.instances, {
+        tags: c.tags ?? [],
+        rng: c.seed === undefined ? undefined : new Xoshiro128StarStar(c.seed),
+      });
       const resources = target.resolve().resources;
       assert.deepEqual(
         {
@@ -119,8 +130,44 @@ describe("srd52 damage vectors", () => {
   }
 });
 
+describe("srd52 condition vectors", () => {
+  for (const c of loadFile("rulesets/srd52/conditions.json").cases) {
+    vectorCount++;
+    test(c.name, () =>
+      runCase(c, () => {
+        const subject = unit(c.unit);
+        return { results: c.operations.map((/** @type {any} */ op) => operation(subject, op)) };
+      }),
+    );
+  }
+});
+
+/**
+ * Run one condition operation.
+ * @param {Unit} subject
+ * @param {any} op
+ */
+function operation(subject, op) {
+  switch (op.op) {
+    case "add_condition":
+      return subject.addCondition(op.name);
+    case "remove_condition":
+      return subject.removeCondition(op.name);
+    case "active_conditions":
+      return subject.activeConditions();
+    case "effective_tags":
+      return subject.effectiveTags();
+    case "variables":
+      return Object.fromEntries(subject.variables());
+    case "check":
+      return subject.check(op.check, { targetNumber: op.target_number ?? null, rng: new Xoshiro128StarStar(op.seed) });
+    default:
+      throw new Error(`unknown operation ${op.op}`);
+  }
+}
+
 test("every srd52 vector ran", () => {
-  assert.equal(vectorCount, 55);
+  assert.equal(vectorCount, 120);
 });
 
 describe("srd52 hooks", () => {
@@ -141,13 +188,18 @@ describe("srd52 hooks", () => {
     );
   });
 
-  test("install adds the four hooks after each stage's default", () => {
+  test("install adds the seven hooks after each stage's default", () => {
     const pipelines = new Pipelines();
     srd52.install(pipelines);
     assert.equal(srd52.HOOK_ORDER, 100);
     assert.equal(INSTALLERS.srd52, srd52.install);
     assert.equal(pipelines.check.hooks(Stage.MODIFY).at(-1), srd52.advantage);
-    assert.equal(pipelines.check.hooks(Stage.EVALUATE).at(-1), srd52.naturalResults);
+    assert.deepEqual(pipelines.check.hooks(Stage.EVALUATE).slice(-3), [
+      srd52.naturalResults,
+      srd52.automaticFailure,
+      srd52.automaticCritical,
+    ]);
+    assert.equal(pipelines.intake.hooks(IntakeStage.APPLY).at(-1), srd52.undeadFortitude);
     assert.equal(pipelines.damage.hooks(Stage.MODIFY).at(-1), srd52.criticalDamage);
     assert.equal(pipelines.intake.hooks(IntakeStage.ADJUST).at(-1), srd52.damageDefenses);
   });

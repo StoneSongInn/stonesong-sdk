@@ -774,6 +774,782 @@
         "suppressed": [],
         "tags": []
       }
+    },
+    {
+      "name": "poisoned: disadvantage on ability checks",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "poisoned"
+        ]
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "target_number": 15
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "((2d20kl1 + skill.stealth))",
+        "roll": {
+          "expression": "((2d20kl1 + skill.stealth))",
+          "total": 13,
+          "dice": [
+            {
+              "notation": "2d20kl1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_lowest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": false
+                },
+                {
+                  "value": 9,
+                  "kept": true
+                }
+              ],
+              "subtotal": 9
+            }
+          ]
+        },
+        "total": 13,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": false,
+        "margin": -2,
+        "applied": [
+          "poisoned.ability_check"
+        ],
+        "suppressed": [],
+        "tags": [
+          "disadvantage"
+        ]
+      }
+    },
+    {
+      "name": "poisoned and advantage cancel",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "poisoned"
+        ]
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "target_number": 15,
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "advantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "(1d20 + skill.stealth)",
+        "roll": {
+          "expression": "(1d20 + skill.stealth)",
+          "total": 19,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 19,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 4,
+        "applied": [
+          "poisoned.ability_check",
+          "adv"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "poisoned leaves saving throws alone",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "poisoned"
+        ]
+      },
+      "check": {
+        "name": "check.save.dex"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.save.dex",
+        "expression": "(1d20 + save.dex)",
+        "roll": {
+          "expression": "(1d20 + save.dex)",
+          "total": 17,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 17,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "frightened: disadvantage on ability checks",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "frightened"
+        ]
+      },
+      "check": {
+        "name": "check.dex"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.dex",
+        "expression": "((2d20kl1 + ability.dex_mod))",
+        "roll": {
+          "expression": "((2d20kl1 + ability.dex_mod))",
+          "total": 11,
+          "dice": [
+            {
+              "notation": "2d20kl1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_lowest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": false
+                },
+                {
+                  "value": 9,
+                  "kept": true
+                }
+              ],
+              "subtotal": 9
+            }
+          ]
+        },
+        "total": 11,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "frightened.ability_check"
+        ],
+        "suppressed": [],
+        "tags": [
+          "disadvantage"
+        ]
+      }
+    },
+    {
+      "name": "restrained: disadvantage on dexterity saves",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "restrained"
+        ]
+      },
+      "check": {
+        "name": "check.save.dex"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.save.dex",
+        "expression": "((2d20kl1 + save.dex))",
+        "roll": {
+          "expression": "((2d20kl1 + save.dex))",
+          "total": 11,
+          "dice": [
+            {
+              "notation": "2d20kl1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_lowest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": false
+                },
+                {
+                  "value": 9,
+                  "kept": true
+                }
+              ],
+              "subtotal": 9
+            }
+          ]
+        },
+        "total": 11,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "restrained.save_dex"
+        ],
+        "suppressed": [],
+        "tags": [
+          "disadvantage"
+        ]
+      }
+    },
+    {
+      "name": "restrained leaves strength saves alone",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "restrained"
+        ]
+      },
+      "check": {
+        "name": "check.save.str"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.save.str",
+        "expression": "(1d20 + save.str)",
+        "roll": {
+          "expression": "(1d20 + save.str)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "paralyzed: strength saves fail automatically",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "paralyzed"
+        ]
+      },
+      "check": {
+        "name": "check.save.str",
+        "target_number": 1
+      },
+      "seed": 5,
+      "result": {
+        "name": "check.save.str",
+        "expression": "(1d20 + save.str)",
+        "roll": {
+          "expression": "(1d20 + save.str)",
+          "total": 20,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 20,
+                  "kept": true
+                }
+              ],
+              "subtotal": 20
+            }
+          ]
+        },
+        "total": 20,
+        "target_number": 1,
+        "comparator": "at_least",
+        "success": false,
+        "margin": 19,
+        "applied": [
+          "paralyzed.save_str"
+        ],
+        "suppressed": [],
+        "tags": [
+          "automatic_failure"
+        ]
+      }
+    },
+    {
+      "name": "automatic failure needs a target number",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "stunned"
+        ]
+      },
+      "check": {
+        "name": "check.save.dex"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.save.dex",
+        "expression": "(1d20 + save.dex)",
+        "roll": {
+          "expression": "(1d20 + save.dex)",
+          "total": 17,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 17,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "stunned.save_dex"
+        ],
+        "suppressed": [],
+        "tags": [
+          "automatic_failure"
+        ]
+      }
+    },
+    {
+      "name": "unconscious includes automatic failure",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "unconscious"
+        ]
+      },
+      "check": {
+        "name": "check.save.dex",
+        "target_number": 2
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.save.dex",
+        "expression": "(1d20 + save.dex)",
+        "roll": {
+          "expression": "(1d20 + save.dex)",
+          "total": 17,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 17,
+        "target_number": 2,
+        "comparator": "at_least",
+        "success": false,
+        "margin": 15,
+        "applied": [
+          "unconscious.save_dex"
+        ],
+        "suppressed": [],
+        "tags": [
+          "automatic_failure"
+        ]
+      }
+    },
+    {
+      "name": "automatic failure leaves other saves alone",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "petrified"
+        ]
+      },
+      "check": {
+        "name": "check.save.con",
+        "target_number": 2
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.save.con",
+        "expression": "(1d20 + save.con)",
+        "roll": {
+          "expression": "(1d20 + save.con)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": 2,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 13,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "invisible: advantage on initiative",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "invisible"
+        ]
+      },
+      "check": {
+        "name": "check.initiative"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.initiative",
+        "expression": "((2d20kh1 + initiative))",
+        "roll": {
+          "expression": "((2d20kh1 + initiative))",
+          "total": 17,
+          "dice": [
+            {
+              "notation": "2d20kh1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_highest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                },
+                {
+                  "value": 9,
+                  "kept": false
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 17,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "invisible.initiative"
+        ],
+        "suppressed": [],
+        "tags": [
+          "advantage"
+        ]
+      }
+    },
+    {
+      "name": "incapacitated: disadvantage on initiative",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "incapacitated"
+        ]
+      },
+      "check": {
+        "name": "check.initiative"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.initiative",
+        "expression": "((2d20kl1 + initiative))",
+        "roll": {
+          "expression": "((2d20kl1 + initiative))",
+          "total": 11,
+          "dice": [
+            {
+              "notation": "2d20kl1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_lowest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": false
+                },
+                {
+                  "value": 9,
+                  "kept": true
+                }
+              ],
+              "subtotal": 9
+            }
+          ]
+        },
+        "total": 11,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "incapacitated.initiative"
+        ],
+        "suppressed": [],
+        "tags": [
+          "disadvantage"
+        ]
+      }
+    },
+    {
+      "name": "invisible and stunned cancel on initiative",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        },
+        "conditions": [
+          "invisible",
+          "stunned"
+        ]
+      },
+      "check": {
+        "name": "check.initiative"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.initiative",
+        "expression": "(1d20 + initiative)",
+        "roll": {
+          "expression": "(1d20 + initiative)",
+          "total": 17,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 17,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "incapacitated.initiative",
+          "invisible.initiative"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
     }
   ]
 }

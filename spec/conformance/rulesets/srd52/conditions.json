@@ -1,0 +1,553 @@
+{
+  "description": "Compose srd52 from the default registry. The unit is a ready-made unit ({\"ready_made\": name}, created with its name as id) or unit data. Run the operations as in units/conditions.json. Results give each operation's result. See spec/srd52.md (Conditions).",
+  "cases": [
+    {
+      "name": "blinded: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "blinded"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "blinded"
+          ],
+          [
+            "condition.blinded"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "charmed: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "charmed"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "charmed"
+          ],
+          [
+            "condition.charmed"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "deafened: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "deafened"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "deafened"
+          ],
+          [
+            "condition.deafened"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "frightened: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "frightened"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "frightened"
+          ],
+          [
+            "condition.frightened"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "grappled: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "grappled"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "grappled"
+          ],
+          [
+            "condition.grappled"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "incapacitated: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "incapacitated"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "incapacitated"
+          ],
+          [
+            "condition.incapacitated"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "invisible: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "invisible"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "invisible"
+          ],
+          [
+            "condition.invisible"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "paralyzed: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "paralyzed"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "incapacitated",
+            "paralyzed"
+          ],
+          [
+            "condition.incapacitated",
+            "condition.paralyzed"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "petrified: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "petrified"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "incapacitated",
+            "petrified"
+          ],
+          [
+            "condition.incapacitated",
+            "condition.petrified",
+            "immunity.condition.poisoned",
+            "resistance.all"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "poisoned: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "poisoned"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "poisoned"
+          ],
+          [
+            "condition.poisoned"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "prone: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "prone"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "prone"
+          ],
+          [
+            "condition.prone"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "restrained: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "restrained"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "restrained"
+          ],
+          [
+            "condition.restrained"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "stunned: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "stunned"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "incapacitated",
+            "stunned"
+          ],
+          [
+            "condition.incapacitated",
+            "condition.stunned"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "unconscious: active conditions and effective tags",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "unconscious"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "incapacitated",
+            "prone",
+            "unconscious"
+          ],
+          [
+            "condition.incapacitated",
+            "condition.prone",
+            "condition.unconscious"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "a zombie cannot be poisoned",
+      "unit": {
+        "ready_made": "zombie"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "poisoned"
+        },
+        {
+          "op": "add_condition",
+          "name": "prone"
+        }
+      ],
+      "result": {
+        "results": [
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "name": "petrified blocks poisoned",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "petrified"
+        },
+        {
+          "op": "add_condition",
+          "name": "poisoned"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          false,
+          [
+            "condition.incapacitated",
+            "condition.petrified",
+            "immunity.condition.poisoned",
+            "resistance.all"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "poisoned before petrified stays",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "poisoned"
+        },
+        {
+          "op": "add_condition",
+          "name": "petrified"
+        },
+        {
+          "op": "active_conditions"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          true,
+          [
+            "incapacitated",
+            "petrified",
+            "poisoned"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "removing unconscious leaves nothing behind",
+      "unit": {
+        "id": "hero"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "unconscious"
+        },
+        {
+          "op": "remove_condition",
+          "name": "prone"
+        },
+        {
+          "op": "remove_condition",
+          "name": "unconscious"
+        },
+        {
+          "op": "active_conditions"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          false,
+          true,
+          []
+        ]
+      }
+    },
+    {
+      "name": "exhaustion is not defined in v0",
+      "unit": {
+        "ready_made": "skeleton"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "exhaustion"
+        }
+      ],
+      "error": {
+        "code": "unknown_condition",
+        "subject": "exhaustion"
+      }
+    }
+  ]
+}

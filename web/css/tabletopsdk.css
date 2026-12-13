@@ -322,6 +322,7 @@
   margin: 0;
 }
 
-.tt-action-check {
+.tt-action-check,
+.tt-action-save {
   font-style: italic;
 }

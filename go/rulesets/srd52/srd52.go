@@ -2,7 +2,8 @@
 // SRD 5.2.1), as specified in spec/srd52.md.
 //
 // The ruleset's data is bundled with the rulesets package; Install adds its
-// four hooks, each after its stage's default (HookOrder). The rulesets
+// seven hooks, each after its stage's default, in the order spec/srd52.md
+// lists (HookOrder, AutomaticFailureOrder, AutomaticCriticalOrder). The rulesets
 // package registers Install for srd52 in its default registry, so a ruleset
 // composed from rulesets.DefaultRegistry() already has the hooks.
 package srd52
@@ -13,8 +14,17 @@ import (
 	"github.com/ashahide/tabletopsdk/go/units"
 )
 
-// HookOrder is the order of every srd52 hook: after the stage's default.
-const HookOrder = 100
+// Hook orders. Every srd52 hook runs after its stage's default (order 0);
+// on the check evaluate stage, NaturalResults (HookOrder) runs before
+// AutomaticFailure, then AutomaticCritical.
+const (
+	// HookOrder is the order of every srd52 hook not listed below.
+	HookOrder = 100
+	// AutomaticFailureOrder is the order of AutomaticFailure.
+	AutomaticFailureOrder = 110
+	// AutomaticCriticalOrder is the order of AutomaticCritical.
+	AutomaticCriticalOrder = 120
+)
 
 func has(tags map[string]struct{}, tag string) bool {
 	_, ok := tags[tag]
@@ -125,12 +135,34 @@ func CriticalDamage(r *engine.DamageResolution) error {
 	return nil
 }
 
+// AutomaticFailure is the check evaluate hook for Saving Throws Affected
+// (Paralyzed, Petrified, Stunned, Unconscious): with tag automatic_failure
+// and a target number, the check fails.
+func AutomaticFailure(r *engine.Resolution) error {
+	if has(r.Tags, "automatic_failure") && r.Request.TargetNumber != nil {
+		success := false
+		r.Success = &success
+	}
+	return nil
+}
+
+// AutomaticCritical is the check evaluate hook for Automatic Critical Hits
+// (Paralyzed, Unconscious): a successful check tagged attack_roll with tag
+// critical_on_hit gains tag critical_hit, so CriticalDamage doubles the
+// damage dice.
+func AutomaticCritical(r *engine.Resolution) error {
+	if contains(r.Request.Tags, "attack_roll") && r.Success != nil && *r.Success && has(r.Tags, "critical_on_hit") {
+		r.Tags["critical_hit"] = struct{}{}
+	}
+	return nil
+}
+
 // DamageDefenses is the intake adjust hook for Immunity, then Resistance
-// (halve, rounding down), then Vulnerability (double), from the unit's tags
-// (immunity.fire, resistance.all, ...).
+// (halve, rounding down), then Vulnerability (double), from the unit's
+// effective tags (immunity.fire, resistance.all, ...).
 func DamageDefenses(r *units.IntakeResolution) error {
 	tags := map[string]struct{}{}
-	for _, tag := range r.Unit.Tags() {
+	for _, tag := range r.Unit.EffectiveTags() {
 		tags[tag] = struct{}{}
 	}
 	for i := range r.Instances {
@@ -159,10 +191,65 @@ func floorHalf(n int64) int64 {
 	return n / 2
 }
 
-// Install adds the four srd52 hooks to pipelines, each at HookOrder.
+// UndeadFortitude is the intake apply hook for Undead Fortitude (Zombie).
+// If the unit has effective tag trait.undead_fortitude, its hit_points went
+// from above 0 to 0 in this intake, no radiant instance has an adjusted
+// amount above 0, and the request tags do not include critical_hit, the unit
+// makes its check check.save.con (through its check pipeline, with the
+// intake's Rng) against 5 plus the intake's total, appended to Checks. On a
+// success, hit_points is set to 1 (updating its Changes entry) and tag
+// undead_fortitude is added.
+func UndeadFortitude(r *units.IntakeResolution) error {
+	if !contains(r.Unit.EffectiveTags(), "trait.undead_fortitude") {
+		return nil
+	}
+	index := -1
+	for i, change := range r.Changes {
+		if change.Resource == "hit_points" {
+			index = i
+			break
+		}
+	}
+	if index < 0 || r.Changes[index].Before <= 0 || r.Changes[index].After != 0 {
+		return nil
+	}
+	for _, instance := range r.Instances {
+		if instance.Type == "radiant" && instance.Adjusted > 0 {
+			return nil
+		}
+	}
+	if contains(r.RequestTags, "critical_hit") {
+		return nil
+	}
+	target := 5 + r.Total
+	check, err := r.Unit.Check("check.save.con", units.CheckCallOptions{TargetNumber: &target, Source: r.Rng})
+	if err != nil {
+		return err
+	}
+	r.Checks = append(r.Checks, check)
+	if check.Success == nil || !*check.Success {
+		return nil
+	}
+	if _, err := r.Unit.SetResource("hit_points", 1); err != nil {
+		return err
+	}
+	change := &r.Changes[index]
+	change.After = 1
+	change.Applied = 1 - change.Before
+	r.Tags["undead_fortitude"] = struct{}{}
+	return nil
+}
+
+// Install adds the seven srd52 hooks to pipelines: Advantage, NaturalResults,
+// CriticalDamage, DamageDefenses, and UndeadFortitude at HookOrder,
+// AutomaticFailure at AutomaticFailureOrder, and AutomaticCritical at
+// AutomaticCriticalOrder.
 func Install(pipelines *units.Pipelines) {
 	pipelines.Check.AddHook(engine.Modify, Advantage, HookOrder)
 	pipelines.Check.AddHook(engine.Evaluate, NaturalResults, HookOrder)
 	pipelines.Damage.AddHook(engine.Modify, CriticalDamage, HookOrder)
 	pipelines.Intake.AddHook(units.Adjust, DamageDefenses, HookOrder)
+	pipelines.Check.AddHook(engine.Evaluate, AutomaticFailure, AutomaticFailureOrder)
+	pipelines.Check.AddHook(engine.Evaluate, AutomaticCritical, AutomaticCriticalOrder)
+	pipelines.Intake.AddHook(units.Apply, UndeadFortitude, HookOrder)
 }
