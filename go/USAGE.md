@@ -55,4 +55,38 @@ result, err = expr.Evaluate(rng.NewXoshiro128StarStar(42), map[string]int64{"bon
 | `dice.RollResult`, `DiceRoll`, `DieRoll`, `Selector`, `SelectorMode` | JSON tags give the schema form |
 | `dice.Node` | Sealed interface; `*NumberNode`, `*DiceNode`, `*VariableNode`, `*UnaryNode`, `*BinaryNode`, `*CallNode` |
 
-`internal/conformance` loads `spec/conformance/` vectors for tests.
+| `(*Expression).DiceNodes()`, `Node.Children()` | Dice terms in evaluation order; tree walking |
+| `specerr.Error.Subject`, `specerr.WithSubject(err, s)` | Stat, check, or modifier involved in an engine error (`""` = none) |
+
+### Engine (`github.com/ashahide/tabletopsdk/go/engine`)
+
+```go
+bless, _ := engine.NewModifier("bless", "#attack", engine.Add, "1d4", engine.ModifierOptions{Source: "spell.bless"})
+target := int64(15)
+req, _ := engine.NewCheckRequest("attack", "1d20 + 3", engine.CheckOptions{
+	Tags: []string{"attack"}, TargetNumber: &target, Modifiers: []*engine.Modifier{bless},
+})
+result, err := engine.ResolveCheck(req, rng.NewXoshiro128StarStar(42)) // Total 19, *Success true
+
+p := engine.NewPipeline()                       // defaults registered at order 0
+p.AddHook(engine.Evaluate, myHook, 1)           // func(*engine.Resolution) error
+```
+
+| Symbol | Description |
+|--------|-------------|
+| `Operation` consts | `Set, Add, Multiply, Divide, Minimum, Maximum` (phase order) |
+| `NewModifier(id, target, op, value, ModifierOptions)`, `ModifierFromMap` | Validated; `Group ""` = none; `(*Modifier).Matches(Target)` |
+| `Target{Name, Tags}` | What modifiers match |
+| `ApplyModifiers(target, base, mods, vars)` | Dice-free; `*ModifierOutcome{Value, Applied, Suppressed}` |
+| `NewBaseStat`, `NewFormulaStat`, `NewStatBlock`, `StatBlockFromMap` | `(*StatBlock).Resolve(mods)` returns `map[string]*ModifierOutcome`; `Names()`, `Stat(name)` |
+| `NewResource(min, max, current)`, `ResourceFromMap` | `Change(n)`, `Set(n)` return `ResourceChange`; failed operations change nothing |
+| `NewCheckRequest(name, roll, CheckOptions)`, `CheckRequestFromMap` | Exported mutable fields for hooks |
+| `Comparator` consts | `AtLeast` (default), `GreaterThan`, `AtMost`, `LessThan`, `Equal`; `Compare` |
+| `CheckResult` | JSON tags give the spec form; nullable fields are pointers |
+| `Stage` consts, `Stages`, `Resolution`, `Hook`, `NewPipeline`, `ResolveCheck` | `(*Pipeline).AddHook`, `Hooks(stage)`, `Resolve`; a hook error stops resolution |
+
+`...FromMap` functions take maps from `encoding/json` decoded with
+`UseNumber()`; integers may be `json.Number`, `int`, `int64`, or whole `float64`.
+
+`internal/conformance` loads `spec/conformance/` vectors for tests (`Load`,
+`LoadNumbers`).

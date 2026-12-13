@@ -65,4 +65,33 @@ Entry points: `src/index.js` (everything), `src/rng/index.js`, `src/dice/index.j
 | `roll(text, rng?, variables?)` | Parse and evaluate |
 | `RollResult`, `DiceRoll`, `DieRoll`, `Selector`, `SelectorMode` | Frozen; `JSON.stringify` gives the schema form |
 
+| `expression.diceNodes()`, `node.children()` | Dice terms in evaluation order; tree walking |
+| `SpecError#subject`, `withSubject(s)` | Stat, check, or modifier involved in an engine error (4th constructor argument) |
+
+### Engine (`src/engine/index.js`, also re-exported from `src/index.js` and `./engine`)
+
+```js
+import { CheckRequest, Modifier, Pipeline, Stage, resolveCheck, Xoshiro128StarStar } from "./src/index.js";
+
+const bless = new Modifier({ id: "bless", target: "#attack", operation: "add", value: "1d4" });
+const request = new CheckRequest({ name: "attack", roll: "1d20 + 3", tags: ["attack"], targetNumber: 15, modifiers: [bless] });
+resolveCheck(request, new Xoshiro128StarStar(42)); // CheckResult, total 19, success true
+
+const pipeline = new Pipeline();                    // defaults registered at order 0
+pipeline.addHook(Stage.EVALUATE, (resolution) => {}, 1);
+```
+
+| Symbol | Description |
+|--------|-------------|
+| `Operation` | Frozen object in phase order: `SET, ADD, MULTIPLY, DIVIDE, MINIMUM, MAXIMUM` |
+| `new Modifier({id, target, operation, value, source, priority, group})` | Validated; `Modifier.fromJSON`, `toJSON()`, `matches(target)` |
+| `new Target(name, tags)` | What modifiers match |
+| `applyModifiers(target, base, modifiers, variables)` | Dice-free; returns `ModifierOutcome {value, applied, suppressed}` |
+| `new Stat(name, {base, formula, tags})`, `new StatBlock(stats)`, `StatBlock.fromJSON` | `resolve(modifiers)` returns a `Map` in name order |
+| `new Resource({maximum, current, minimum})`, `Resource.fromJSON` | `change(n)`, `set(n)` return `ResourceChange` |
+| `new CheckRequest({name, roll, tags, targetNumber, comparator, modifiers, variables})` | `CheckRequest.fromJSON` takes the spec's snake_case form; fields mutable for hooks |
+| `Comparator` | `AT_LEAST` (default), `GREATER_THAN`, `AT_MOST`, `LESS_THAN`, `EQUAL` |
+| `CheckResult` | Frozen; `toJSON()` gives the spec form |
+| `Stage`, `STAGES`, `Resolution`, `Pipeline`, `resolveCheck(request, rng?)` | `addHook(stage, hook, order = 0)`, `hooks(stage)`, `resolve(request, rng?)` |
+
 Results never contain `-0`.

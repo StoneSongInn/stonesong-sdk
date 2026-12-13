@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 
 from tabletopsdk.dice.result import DiceRoll, DieRoll, Selector
@@ -55,6 +55,16 @@ class Node(ABC):
     def variables(self) -> set[str]:
         """Return the names of the variables this node refers to."""
         return set()
+
+    def children(self) -> tuple[Node, ...]:
+        """Return this node's operands, in evaluation order."""
+        return ()
+
+    def walk(self) -> Iterator[Node]:
+        """Yield this node and its descendants, depth-first in evaluation order."""
+        yield self
+        for child in self.children():
+            yield from child.walk()
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +142,9 @@ class UnaryNode(Node):
     def variables(self) -> set[str]:
         return self.operand.variables()
 
+    def children(self) -> tuple[Node, ...]:
+        return (self.operand,)
+
 
 @dataclass(frozen=True, slots=True)
 class BinaryNode(Node):
@@ -161,6 +174,9 @@ class BinaryNode(Node):
     def variables(self) -> set[str]:
         return self.left.variables() | self.right.variables()
 
+    def children(self) -> tuple[Node, ...]:
+        return (self.left, self.right)
+
 
 #: Built-in functions: name -> (minimum arguments, maximum or None, implementation).
 #: Implementations receive the evaluated arguments as one list.
@@ -188,3 +204,6 @@ class CallNode(Node):
 
     def variables(self) -> set[str]:
         return set().union(*(argument.variables() for argument in self.arguments))
+
+    def children(self) -> tuple[Node, ...]:
+        return self.arguments

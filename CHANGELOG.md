@@ -27,3 +27,9 @@ All notable changes to this project are documented here. The format follows
   `Xoshiro128StarStar`, `SystemRandom`, `Expression` (parse once, evaluate
   many), `roll`, and immutable `RollResult` values. Errors share one code set
   (`SpecError` / `specerr.Error`).
+- Engine (`spec/engine.md`, ADR-0006) in Python, Go, and JavaScript:
+  modifiers with phased operations, name or tag targets, and non-stacking
+  groups; stat blocks with formulas; clamped resources; checks resolved as one
+  combined roll; and a build/modify/roll/evaluate/finalize pipeline with
+  ordered hooks for rulesets. Spec errors now carry a `subject`. New wiki page:
+  Modifiers and Checks.

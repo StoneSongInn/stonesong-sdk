@@ -1,0 +1,255 @@
+{
+  "description": "Create a resource, then apply each operation ({\"change\": n} or {\"set\": n}) in order. Results give the initial amount and each resource change. See spec/engine.md.",
+  "cases": [
+    {
+      "name": "spend and restore within the range",
+      "resource": {
+        "maximum": 10
+      },
+      "operations": [
+        {
+          "change": -3
+        },
+        {
+          "change": 2
+        }
+      ],
+      "result": {
+        "initial": 10,
+        "changes": [
+          {
+            "before": 10,
+            "after": 7,
+            "requested": -3,
+            "applied": -3
+          },
+          {
+            "before": 7,
+            "after": 9,
+            "requested": 2,
+            "applied": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "clamped at the minimum",
+      "resource": {
+        "maximum": 10,
+        "current": 4
+      },
+      "operations": [
+        {
+          "change": -20
+        }
+      ],
+      "result": {
+        "initial": 4,
+        "changes": [
+          {
+            "before": 4,
+            "after": 0,
+            "requested": -20,
+            "applied": -4
+          }
+        ]
+      }
+    },
+    {
+      "name": "clamped at the maximum",
+      "resource": {
+        "maximum": 10,
+        "current": 8
+      },
+      "operations": [
+        {
+          "change": 5
+        }
+      ],
+      "result": {
+        "initial": 8,
+        "changes": [
+          {
+            "before": 8,
+            "after": 10,
+            "requested": 5,
+            "applied": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "set clamps and reports the requested change",
+      "resource": {
+        "maximum": 10,
+        "current": 5
+      },
+      "operations": [
+        {
+          "set": 100
+        },
+        {
+          "set": -5
+        },
+        {
+          "set": 3
+        }
+      ],
+      "result": {
+        "initial": 5,
+        "changes": [
+          {
+            "before": 5,
+            "after": 10,
+            "requested": 95,
+            "applied": 5
+          },
+          {
+            "before": 10,
+            "after": 0,
+            "requested": -15,
+            "applied": -10
+          },
+          {
+            "before": 0,
+            "after": 3,
+            "requested": 3,
+            "applied": 3
+          }
+        ]
+      }
+    },
+    {
+      "name": "current is clamped on creation",
+      "resource": {
+        "maximum": 10,
+        "current": 50
+      },
+      "operations": [],
+      "result": {
+        "initial": 10,
+        "changes": []
+      }
+    },
+    {
+      "name": "negative minimum",
+      "resource": {
+        "minimum": -10,
+        "maximum": 10,
+        "current": 0
+      },
+      "operations": [
+        {
+          "change": -15
+        }
+      ],
+      "result": {
+        "initial": 0,
+        "changes": [
+          {
+            "before": 0,
+            "after": -10,
+            "requested": -15,
+            "applied": -10
+          }
+        ]
+      }
+    },
+    {
+      "name": "minimum equals maximum",
+      "resource": {
+        "minimum": 3,
+        "maximum": 3
+      },
+      "operations": [
+        {
+          "change": 1
+        }
+      ],
+      "result": {
+        "initial": 3,
+        "changes": [
+          {
+            "before": 3,
+            "after": 3,
+            "requested": 1,
+            "applied": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "minimum above maximum",
+      "resource": {
+        "minimum": 5,
+        "maximum": 4
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition"
+      }
+    },
+    {
+      "name": "missing maximum",
+      "resource": {
+        "current": 4
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition"
+      }
+    },
+    {
+      "name": "unknown field",
+      "resource": {
+        "maximum": 4,
+        "temporary": 2
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition"
+      }
+    },
+    {
+      "name": "range wider than the safe range",
+      "resource": {
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition"
+      }
+    },
+    {
+      "name": "amount outside the safe range",
+      "resource": {
+        "maximum": 4
+      },
+      "operations": [
+        {
+          "change": 9007199254740992
+        }
+      ],
+      "error": {
+        "code": "invalid_amount"
+      }
+    },
+    {
+      "name": "requested change outside the safe range",
+      "resource": {
+        "minimum": -4503599627370496,
+        "maximum": 4503599627370495,
+        "current": -4503599627370496
+      },
+      "operations": [
+        {
+          "set": 9007199254740991
+        }
+      ],
+      "error": {
+        "code": "overflow"
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # ADR-0006: Engine model of modifiers, stats, checks, and a hook pipeline
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 
 ## Context

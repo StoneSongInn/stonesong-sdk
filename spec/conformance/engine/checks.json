@@ -1,0 +1,1028 @@
+{
+  "description": "Resolve a check request with the default pipeline and a fresh Xoshiro128StarStar generator from seed. Results give the full check result. See spec/engine.md.",
+  "cases": [
+    {
+      "name": "plain roll without a target",
+      "request": {
+        "name": "luck",
+        "roll": "1d20"
+      },
+      "seed": 42,
+      "result": {
+        "name": "luck",
+        "expression": "(1d20)",
+        "roll": {
+          "expression": "(1d20)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "attack with modifiers",
+      "request": {
+        "name": "attack.melee",
+        "tags": [
+          "attack"
+        ],
+        "roll": "1d20",
+        "target_number": 15,
+        "modifiers": [
+          {
+            "id": "str",
+            "target": "attack.melee",
+            "operation": "add",
+            "value": "ability.str_mod"
+          },
+          {
+            "id": "bless",
+            "target": "#attack",
+            "operation": "add",
+            "value": "1d4",
+            "source": "spell.bless"
+          },
+          {
+            "id": "unrelated",
+            "target": "#save",
+            "operation": "add",
+            "value": "100"
+          }
+        ],
+        "variables": {
+          "ability.str_mod": 3
+        }
+      },
+      "seed": 42,
+      "result": {
+        "name": "attack.melee",
+        "expression": "(1d20) + (ability.str_mod) + (1d4)",
+        "roll": {
+          "expression": "(1d20) + (ability.str_mod) + (1d4)",
+          "total": 19,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            },
+            {
+              "notation": "1d4",
+              "position": 30,
+              "count": 1,
+              "sides": 4,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 1,
+                  "kept": true
+                }
+              ],
+              "subtotal": 1
+            }
+          ]
+        },
+        "total": 19,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 4,
+        "applied": [
+          "str",
+          "bless"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "attack with another seed",
+      "request": {
+        "name": "attack.melee",
+        "tags": [
+          "attack"
+        ],
+        "roll": "1d20",
+        "target_number": 15,
+        "modifiers": [
+          {
+            "id": "str",
+            "target": "attack.melee",
+            "operation": "add",
+            "value": "ability.str_mod"
+          },
+          {
+            "id": "bless",
+            "target": "#attack",
+            "operation": "add",
+            "value": "1d4",
+            "source": "spell.bless"
+          },
+          {
+            "id": "unrelated",
+            "target": "#save",
+            "operation": "add",
+            "value": "100"
+          }
+        ],
+        "variables": {
+          "ability.str_mod": 3
+        }
+      },
+      "seed": 7,
+      "result": {
+        "name": "attack.melee",
+        "expression": "(1d20) + (ability.str_mod) + (1d4)",
+        "roll": {
+          "expression": "(1d20) + (ability.str_mod) + (1d4)",
+          "total": 14,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 10,
+                  "kept": true
+                }
+              ],
+              "subtotal": 10
+            },
+            {
+              "notation": "1d4",
+              "position": 30,
+              "count": 1,
+              "sides": 4,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 1,
+                  "kept": true
+                }
+              ],
+              "subtotal": 1
+            }
+          ]
+        },
+        "total": 14,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": false,
+        "margin": -1,
+        "applied": [
+          "str",
+          "bless"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "set replaces the roll (advantage)",
+      "request": {
+        "name": "attack.melee",
+        "tags": [
+          "attack"
+        ],
+        "roll": "1d20",
+        "target_number": 15,
+        "modifiers": [
+          {
+            "id": "str",
+            "target": "attack.melee",
+            "operation": "add",
+            "value": "ability.str_mod"
+          },
+          {
+            "id": "bless",
+            "target": "#attack",
+            "operation": "add",
+            "value": "1d4",
+            "source": "spell.bless"
+          },
+          {
+            "id": "unrelated",
+            "target": "#save",
+            "operation": "add",
+            "value": "100"
+          },
+          {
+            "id": "adv",
+            "target": "#attack",
+            "operation": "set",
+            "value": "2d20kh1"
+          }
+        ],
+        "variables": {
+          "ability.str_mod": 3
+        }
+      },
+      "seed": 3,
+      "result": {
+        "name": "attack.melee",
+        "expression": "(2d20kh1) + (ability.str_mod) + (1d4)",
+        "roll": {
+          "expression": "(2d20kh1) + (ability.str_mod) + (1d4)",
+          "total": 22,
+          "dice": [
+            {
+              "notation": "2d20kh1",
+              "position": 1,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_highest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 1,
+                  "kept": false
+                },
+                {
+                  "value": 18,
+                  "kept": true
+                }
+              ],
+              "subtotal": 18
+            },
+            {
+              "notation": "1d4",
+              "position": 33,
+              "count": 1,
+              "sides": 4,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 1,
+                  "kept": true
+                }
+              ],
+              "subtotal": 1
+            }
+          ]
+        },
+        "total": 22,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 7,
+        "applied": [
+          "adv",
+          "str",
+          "bless"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "highest-priority set wins",
+      "request": {
+        "name": "save.dex",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "save.dex",
+            "operation": "set",
+            "value": "2d20kh1"
+          },
+          {
+            "id": "dis",
+            "target": "save.dex",
+            "operation": "set",
+            "value": "2d20kl1",
+            "priority": 1
+          }
+        ]
+      },
+      "seed": 3,
+      "result": {
+        "name": "save.dex",
+        "expression": "(2d20kl1)",
+        "roll": {
+          "expression": "(2d20kl1)",
+          "total": 1,
+          "dice": [
+            {
+              "notation": "2d20kl1",
+              "position": 1,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_lowest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 1,
+                  "kept": true
+                },
+                {
+                  "value": 18,
+                  "kept": false
+                }
+              ],
+              "subtotal": 1
+            }
+          ]
+        },
+        "total": 1,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "dis"
+        ],
+        "suppressed": [
+          "adv"
+        ],
+        "tags": []
+      }
+    },
+    {
+      "name": "phases after the roll apply to the total",
+      "request": {
+        "name": "damage",
+        "roll": "2d6",
+        "modifiers": [
+          {
+            "id": "crit",
+            "target": "damage",
+            "operation": "multiply",
+            "value": "2"
+          },
+          {
+            "id": "resist",
+            "target": "damage",
+            "operation": "divide",
+            "value": "2"
+          },
+          {
+            "id": "floor",
+            "target": "damage",
+            "operation": "minimum",
+            "value": "1"
+          }
+        ]
+      },
+      "seed": 5,
+      "result": {
+        "name": "damage",
+        "expression": "(2d6)",
+        "roll": {
+          "expression": "(2d6)",
+          "total": 12,
+          "dice": [
+            {
+              "notation": "2d6",
+              "position": 1,
+              "count": 2,
+              "sides": 6,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 6,
+                  "kept": true
+                },
+                {
+                  "value": 6,
+                  "kept": true
+                }
+              ],
+              "subtotal": 12
+            }
+          ]
+        },
+        "total": 12,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "crit",
+          "resist",
+          "floor"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "grouped adds do not stack",
+      "request": {
+        "name": "skill.stealth",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "cloak",
+            "target": "skill.stealth",
+            "operation": "add",
+            "value": "2",
+            "group": "magic"
+          },
+          {
+            "id": "boots",
+            "target": "skill.stealth",
+            "operation": "add",
+            "value": "5",
+            "group": "magic"
+          }
+        ]
+      },
+      "seed": 9,
+      "result": {
+        "name": "skill.stealth",
+        "expression": "(1d20) + (2)",
+        "roll": {
+          "expression": "(1d20) + (2)",
+          "total": 11,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 9,
+                  "kept": true
+                }
+              ],
+              "subtotal": 9
+            }
+          ]
+        },
+        "total": 11,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "cloak"
+        ],
+        "suppressed": [
+          "boots"
+        ],
+        "tags": []
+      }
+    },
+    {
+      "name": "variables in the roll",
+      "request": {
+        "name": "skill.athletics",
+        "roll": "1d20 + prof",
+        "target_number": 12,
+        "variables": {
+          "prof": 2
+        }
+      },
+      "seed": 11,
+      "result": {
+        "name": "skill.athletics",
+        "expression": "(1d20 + prof)",
+        "roll": {
+          "expression": "(1d20 + prof)",
+          "total": 13,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 11,
+                  "kept": true
+                }
+              ],
+              "subtotal": 11
+            }
+          ]
+        },
+        "total": 13,
+        "target_number": 12,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 1,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "greater_than",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "target_number": 10,
+        "comparator": "greater_than"
+      },
+      "seed": 42,
+      "result": {
+        "name": "c",
+        "expression": "(1d20)",
+        "roll": {
+          "expression": "(1d20)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": 10,
+        "comparator": "greater_than",
+        "success": true,
+        "margin": 5,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "at_most",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "target_number": 10,
+        "comparator": "at_most"
+      },
+      "seed": 42,
+      "result": {
+        "name": "c",
+        "expression": "(1d20)",
+        "roll": {
+          "expression": "(1d20)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": 10,
+        "comparator": "at_most",
+        "success": false,
+        "margin": 5,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "less_than",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "target_number": 10,
+        "comparator": "less_than"
+      },
+      "seed": 42,
+      "result": {
+        "name": "c",
+        "expression": "(1d20)",
+        "roll": {
+          "expression": "(1d20)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": 10,
+        "comparator": "less_than",
+        "success": false,
+        "margin": 5,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "equal",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "target_number": 15,
+        "comparator": "equal"
+      },
+      "seed": 42,
+      "result": {
+        "name": "c",
+        "expression": "(1d20)",
+        "roll": {
+          "expression": "(1d20)",
+          "total": 15,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 15,
+        "target_number": 15,
+        "comparator": "equal",
+        "success": true,
+        "margin": 0,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "no dice at all",
+      "request": {
+        "name": "c",
+        "roll": "10",
+        "target_number": 25,
+        "modifiers": [
+          {
+            "id": "a",
+            "target": "c",
+            "operation": "add",
+            "value": "5"
+          },
+          {
+            "id": "m",
+            "target": "c",
+            "operation": "multiply",
+            "value": "2"
+          },
+          {
+            "id": "cap",
+            "target": "c",
+            "operation": "maximum",
+            "value": "25"
+          }
+        ]
+      },
+      "seed": 0,
+      "result": {
+        "name": "c",
+        "expression": "(10) + (5)",
+        "roll": {
+          "expression": "(10) + (5)",
+          "total": 15,
+          "dice": []
+        },
+        "total": 25,
+        "target_number": 25,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 0,
+        "applied": [
+          "a",
+          "m",
+          "cap"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "dice in a multiply",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "m",
+            "target": "c",
+            "operation": "multiply",
+            "value": "1d4"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 0,
+        "subject": "m"
+      }
+    },
+    {
+      "name": "dice in a suppressed maximum",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "a",
+            "target": "c",
+            "operation": "maximum",
+            "value": "20",
+            "group": "g",
+            "priority": 1
+          },
+          {
+            "id": "b",
+            "target": "c",
+            "operation": "maximum",
+            "value": "1d20",
+            "group": "g"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 0,
+        "subject": "b"
+      }
+    },
+    {
+      "name": "unknown variable in the roll",
+      "request": {
+        "name": "c",
+        "roll": "1d20 + prof"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "position": 8,
+        "subject": "c"
+      }
+    },
+    {
+      "name": "unknown variable in an add",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "a",
+            "target": "c",
+            "operation": "add",
+            "value": "bonus"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "position": 10,
+        "subject": "c"
+      }
+    },
+    {
+      "name": "unknown variable in a multiply",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "m",
+            "target": "c",
+            "operation": "multiply",
+            "value": "factor"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "position": 0,
+        "subject": "m"
+      }
+    },
+    {
+      "name": "non-positive divisor",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "d",
+            "target": "c",
+            "operation": "divide",
+            "value": "0"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "d"
+      }
+    },
+    {
+      "name": "combined expression too long",
+      "request": {
+        "name": "c",
+        "roll": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1",
+        "modifiers": [
+          {
+            "id": "a",
+            "target": "c",
+            "operation": "add",
+            "value": "1"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "expression_too_long",
+        "position": 1000,
+        "subject": "c"
+      }
+    },
+    {
+      "name": "margin outside the safe range",
+      "request": {
+        "name": "c",
+        "roll": "9007199254740991",
+        "target_number": -9007199254740991
+      },
+      "seed": 0,
+      "error": {
+        "code": "overflow",
+        "subject": "c"
+      }
+    },
+    {
+      "name": "roll does not parse",
+      "request": {
+        "name": "c",
+        "roll": "1d20 +"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unexpected_end",
+        "position": 6,
+        "subject": "c"
+      }
+    },
+    {
+      "name": "invalid comparator",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "target_number": 10,
+        "comparator": "beats"
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "c"
+      }
+    },
+    {
+      "name": "invalid name",
+      "request": {
+        "name": "Check",
+        "roll": "1d20"
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition"
+      }
+    },
+    {
+      "name": "missing roll",
+      "request": {
+        "name": "c"
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "c"
+      }
+    },
+    {
+      "name": "unknown field",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "dc": 10
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "c"
+      }
+    },
+    {
+      "name": "invalid variable",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "variables": {
+          "x": 1.5
+        }
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_variable",
+        "subject": "c"
+      }
+    },
+    {
+      "name": "invalid modifier",
+      "request": {
+        "name": "c",
+        "roll": "1d20",
+        "modifiers": [
+          {
+            "id": "m",
+            "target": "c",
+            "operation": "add",
+            "value": "2",
+            "priority": 1.5
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "m"
+      }
+    }
+  ]
+}

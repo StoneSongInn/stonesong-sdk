@@ -16,3 +16,22 @@ export const VERSION = "0.1.0";
 export { ErrorCode, SpecError } from "./errors.js";
 export { MAX_SAFE_INTEGER, RandomSource, SystemRandom, Xoshiro128StarStar } from "./rng/index.js";
 export { DiceRoll, DieRoll, Expression, RollResult, Selector, SelectorMode, roll } from "./dice/index.js";
+export {
+  CheckRequest,
+  CheckResult,
+  Comparator,
+  Modifier,
+  ModifierOutcome,
+  Operation,
+  Pipeline,
+  Resolution,
+  Resource,
+  ResourceChange,
+  STAGES,
+  Stage,
+  Stat,
+  StatBlock,
+  Target,
+  applyModifiers,
+  resolveCheck,
+} from "./engine/index.js";

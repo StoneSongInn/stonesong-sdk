@@ -5,6 +5,7 @@
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { RandomSource, SystemRandom } from "../rng/source.js";
+import { DiceNode } from "./nodes.js";
 import { parse } from "./parser.js";
 import { RollResult } from "./result.js";
 
@@ -68,6 +69,26 @@ export class Expression {
     const names = new Set();
     this.#root.collectVariables(names);
     return [...names].sort();
+  }
+
+  /**
+   * The expression's dice terms, depth-first in evaluation order.
+   * @returns {DiceNode[]}
+   */
+  diceNodes() {
+    /** @type {DiceNode[]} */
+    const found = [];
+    /** @param {import("./nodes.js").Node} node */
+    const walk = (node) => {
+      if (node instanceof DiceNode) {
+        found.push(node);
+      }
+      for (const child of node.children()) {
+        walk(child);
+      }
+    };
+    walk(this.#root);
+    return found;
   }
 
   /**

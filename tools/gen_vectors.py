@@ -23,6 +23,7 @@ import sys
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import engine_reference as eng  # noqa: E402
 import spec_reference as ref  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -359,6 +360,302 @@ def check_hand_verified(cases: list[dict[str, Any]]) -> None:
                 assert kept == term["count"] - selector["count"]
 
 
+
+# ---------------------------------------------------------------------------
+# engine/* (spec/engine.md)
+# ---------------------------------------------------------------------------
+
+
+def M(id: str, operation: str, value: str, target: str = "x", **extra: Any) -> dict[str, Any]:
+    """Shorthand for a modifier definition."""
+    return {"id": id, "target": target, "operation": operation, "value": value, **extra}
+
+
+def expect_error(fn, expected: tuple[str, int | None, str | None], label: str) -> dict[str, Any]:
+    """Run fn, assert it raises the expected (code, position, subject), and return the error JSON."""
+    try:
+        fn()
+    except ref.SpecError as error:
+        got = (error.code, error.position, error.subject)
+        assert got == expected, f"{label}: reference gives {got}, expected {expected}"
+        return error.to_json()
+    raise AssertionError(f"{label}: expected {expected}")
+
+
+X = {"name": "x"}
+XT = {"name": "x", "tags": ["t"]}
+
+MODIFIER_CASES: list[tuple[str, dict, int, list, dict | None, Any]] = [
+    # name, target, base, modifiers, variables, expected (value, applied, suppressed) or error tuple
+    ("no modifiers", X, 10, [], None, (10, [], [])),
+    ("adds stack", X, 10, [M("a", "add", "2"), M("b", "add", "3")], None, (15, ["a", "b"], [])),
+    ("negative add", X, 10, [M("a", "add", "-2")], None, (8, ["a"], [])),
+    ("set replaces the base before adds", X, 10, [M("a", "add", "2"), M("s", "set", "18")], None, (20, ["s", "a"], [])),
+    ("highest-priority set wins", X, 10, [M("s1", "set", "12"), M("s2", "set", "15", priority=1)], None, (15, ["s2"], ["s1"])),
+    ("first set wins a priority tie", X, 10, [M("s1", "set", "12"), M("s2", "set", "15")], None, (12, ["s1"], ["s2"])),
+    ("group keeps the first on a tie", X, 10, [M("g1", "add", "2", group="armor"), M("g2", "add", "3", group="armor")], None, (12, ["g1"], ["g2"])),
+    ("group keeps the highest priority", X, 10, [M("g1", "add", "2", group="armor"), M("g2", "add", "3", group="armor", priority=5)], None, (13, ["g2"], ["g1"])),
+    ("groups span operations", X, 10, [M("a", "add", "5", group="g"), M("s", "set", "1", group="g", priority=1)], None, (1, ["s"], ["a"])),
+    ("group and set selection combine", X, 10, [M("s1", "set", "20", group="g"), M("s2", "set", "30", group="g", priority=2), M("s3", "set", "40", priority=1)], None, (30, ["s2"], ["s1", "s3"])),
+    ("multiply then divide regardless of listing", X, 7, [M("d", "divide", "2"), M("m", "multiply", "3")], None, (10, ["m", "d"], [])),
+    ("divide rounds down", X, -7, [M("d", "divide", "2")], None, (-4, ["d"], [])),
+    ("minimum raises", X, 3, [M("lo", "minimum", "10")], None, (10, ["lo"], [])),
+    ("maximum lowers", X, 30, [M("hi", "maximum", "20")], None, (20, ["hi"], [])),
+    ("maximum wins a conflict with minimum", X, 7, [M("hi", "maximum", "5"), M("lo", "minimum", "10")], None, (5, ["lo", "hi"], [])),
+    ("all phases in order", X, 4, [M("mx", "maximum", "100"), M("mn", "minimum", "0"), M("dv", "divide", "4"), M("ml", "multiply", "6"), M("ad", "add", "4"), M("st", "set", "6")], None, (15, ["st", "ad", "ml", "dv", "mn", "mx"], [])),
+    ("tags and names select modifiers", XT, 10, [M("t1", "add", "1", target="#t"), M("y", "add", "100", target="y"), M("u", "add", "1000", target="#u")], None, (11, ["t1"], [])),
+    ("non-matching modifiers do not suppress", X, 10, [M("m1", "add", "2", group="g"), M("m2", "add", "5", group="g", priority=9, target="y")], None, (12, ["m1"], [])),
+    ("values use variables", X, 10, [M("a", "add", "bonus * 2")], {"bonus": 3}, (16, ["a"], [])),
+    ("set uses variables", X, 0, [M("s", "set", "level + 1")], {"level": 4}, (5, ["s"], [])),
+    ("source does not affect the result", X, 1, [M("a", "add", "1", source="item.ring")], None, (2, ["a"], [])),
+    ("dice are not allowed", X, 10, [M("a", "add", "2 + 1d4")], None, ("dice_not_allowed", 4, "a")),
+    ("divide by zero value", X, 10, [M("d", "divide", "0")], None, ("invalid_modifier", None, "d")),
+    ("divide by a negative value", X, 10, [M("d", "divide", "-2")], None, ("invalid_modifier", None, "d")),
+    ("overflow", X, MAX_SAFE, [M("m", "multiply", "2")], None, ("overflow", None, "m")),
+    ("unknown variable in a value", X, 10, [M("a", "add", "1 + foo")], None, ("unknown_variable", 4, "a")),
+    ("division by zero in a value", X, 10, [M("a", "add", "1 / 0")], None, ("division_by_zero", 2, "a")),
+    ("unknown operation", X, 10, [M("m", "power", "2")], None, ("invalid_modifier", None, "m")),
+    ("invalid id", X, 10, [M("Bad", "add", "2")], None, ("invalid_modifier", None, "Bad")),
+    ("invalid target", X, 10, [M("m", "add", "2", target="#")], None, ("invalid_modifier", None, "m")),
+    ("invalid group", X, 10, [M("m", "add", "2", group="Group")], None, ("invalid_modifier", None, "m")),
+    ("unknown field", X, 10, [M("m", "add", "2", extra=1)], None, ("invalid_modifier", None, "m")),
+    ("missing value", X, 10, [{"id": "m", "target": "x", "operation": "add"}], None, ("invalid_modifier", None, "m")),
+    ("value does not parse", X, 10, [M("m", "add", "1 +")], None, ("unexpected_end", 3, "m")),
+]
+
+
+def modifier_vectors() -> dict[str, Any]:
+    cases = []
+    for name, target, base, modifiers, variables, expected in MODIFIER_CASES:
+        case: dict[str, Any] = {"name": name, "target": target, "base": base, "modifiers": modifiers}
+        if variables is not None:
+            case["variables"] = variables
+        run = lambda: eng.modifiers_case(target, base, modifiers, variables or {})  # noqa: E731
+        if isinstance(expected[0], str):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            value, applied, suppressed = expected
+            want = {"value": value, "applied": applied, "suppressed": suppressed}
+            got = run()
+            assert got == want, f"{name}: reference gives {got}, expected {want}"
+            case["result"] = want
+        cases.append(case)
+    return {
+        "description": (
+            "Apply modifiers to a base value for a target with a name and tags. Non-matching modifiers are "
+            "ignored. Variables (none if absent) are available to modifier values. Results give the value and "
+            "the applied (application order) and suppressed (listed order) modifier ids. See spec/engine.md."
+        ),
+        "cases": cases,
+    }
+
+
+ABILITIES = {
+    "ability.str": {"base": 15, "tags": ["ability"]},
+    "ability.dex": {"base": 12, "tags": ["ability"]},
+    "ability.str_mod": {"formula": "(ability.str - 10) / 2", "tags": ["ability_mod"]},
+    "ability.dex_mod": {"formula": "(ability.dex - 10) / 2", "tags": ["ability_mod"]},
+    "armor_class": {"formula": "10 + ability.dex_mod"},
+}
+
+
+def R(value: int, applied: list[str] | None = None, suppressed: list[str] | None = None) -> dict[str, Any]:
+    return {"value": value, "applied": applied or [], "suppressed": suppressed or []}
+
+
+STAT_CASES: list[tuple[str, dict, list, Any]] = [
+    # name, stat block, modifiers, expected {stat: R(...)} or error tuple
+    ("bases only", {"stats": {"speed": {"base": 30}, "level": {"base": 3}}}, [], {"level": R(3), "speed": R(30)}),
+    ("formulas use other stats", {"stats": ABILITIES}, [],
+     {"ability.dex": R(12), "ability.dex_mod": R(1), "ability.str": R(15), "ability.str_mod": R(2), "armor_class": R(11)}),
+    ("a modifier flows into formulas", {"stats": ABILITIES}, [M("belt", "set", "21", target="ability.str")],
+     {"ability.dex": R(12), "ability.dex_mod": R(1), "ability.str": R(21, ["belt"]), "ability.str_mod": R(5), "armor_class": R(11)}),
+    ("a tag modifier reaches every tagged stat", {"stats": ABILITIES}, [M("tome", "add", "2", target="#ability")],
+     {"ability.dex": R(14, ["tome"]), "ability.dex_mod": R(2), "ability.str": R(17, ["tome"]), "ability.str_mod": R(3), "armor_class": R(12)}),
+    ("modifier values may use stats", {"stats": ABILITIES}, [M("shield", "add", "2 + ability.str_mod", target="armor_class")],
+     {"ability.dex": R(12), "ability.dex_mod": R(1), "ability.str": R(15), "ability.str_mod": R(2), "armor_class": R(15, ["shield"])}),
+    ("formulas round down", {"stats": {"low": {"base": 8}, "lowest": {"base": 1}, "low_mod": {"formula": "(low - 10) / 2"}, "lowest_mod": {"formula": "(lowest - 10) / 2"}}}, [],
+     {"low": R(8), "low_mod": R(-1), "lowest": R(1), "lowest_mod": R(-5)}),
+    ("groups and suppression per stat", {"stats": {"armor_class": {"base": 10}}},
+     [M("ring", "add", "1", target="armor_class", group="protection"), M("cloak", "add", "2", target="armor_class", group="protection", priority=1)],
+     {"armor_class": R(12, ["cloak"], ["ring"])}),
+    ("a cycle", {"stats": {"a": {"formula": "b"}, "b": {"formula": "a"}}}, [], ("circular_dependency", None, "a")),
+    ("a self-reference", {"stats": {"a": {"formula": "a + 1"}}}, [], ("circular_dependency", None, "a")),
+    ("a cycle through a modifier", {"stats": {"a": {"base": 1}}}, [M("m", "add", "a", target="a")], ("circular_dependency", None, "a")),
+    ("the first stat on a cycle is named", {"stats": {"a": {"base": 1}, "c": {"formula": "b"}, "b": {"formula": "c"}}}, [], ("circular_dependency", None, "b")),
+    ("unknown variable in a formula", {"stats": {"a": {"formula": "1 + missing"}}}, [], ("unknown_variable", 4, "a")),
+    ("unknown variable in a modifier", {"stats": {"a": {"base": 1}}}, [M("m", "add", "missing", target="a")], ("unknown_variable", 0, "m")),
+    ("dice in a formula", {"stats": {"hp": {"formula": "8 + 1d8"}}}, [], ("dice_not_allowed", 4, "hp")),
+    ("dice in a modifier", {"stats": {"hp": {"base": 8}}}, [M("roll", "add", "1d8", target="hp")], ("dice_not_allowed", 0, "roll")),
+    ("dice are checked before cycles", {"stats": {"a": {"formula": "a"}, "b": {"base": 1}}}, [M("d", "add", "1d4", target="b")], ("dice_not_allowed", 0, "d")),
+    ("cycles are checked before evaluation", {"stats": {"a": {"formula": "missing"}, "b": {"formula": "b"}}}, [], ("circular_dependency", None, "b")),
+    ("evaluation errors follow name order", {"stats": {"b": {"formula": "2 / 0"}, "a": {"formula": "1 / 0"}}}, [], ("division_by_zero", 2, "a")),
+    ("dependencies are resolved first", {"stats": {"a": {"formula": "b + 1"}, "b": {"formula": "10 / 0"}}}, [], ("division_by_zero", 3, "b")),
+    ("non-positive divisor", {"stats": {"a": {"base": 1}}}, [M("d", "divide", "0", target="a")], ("invalid_modifier", None, "d")),
+    ("formula does not parse", {"stats": {"a": {"formula": "(1 +"}}}, [], ("unexpected_end", 4, "a")),
+    ("both base and formula", {"stats": {"a": {"base": 1, "formula": "2"}}}, [], ("invalid_definition", None, "a")),
+    ("neither base nor formula", {"stats": {"a": {"tags": []}}}, [], ("invalid_definition", None, "a")),
+    ("invalid stat name", {"stats": {"Str": {"base": 1}}}, [], ("invalid_definition", None, "Str")),
+    ("invalid tag", {"stats": {"a": {"base": 1, "tags": ["Bad"]}}}, [], ("invalid_definition", None, "a")),
+    ("unknown stat field", {"stats": {"a": {"base": 1, "max": 2}}}, [], ("invalid_definition", None, "a")),
+    ("base outside the safe range", {"stats": {"a": {"base": MAX_SAFE + 1}}}, [], ("invalid_definition", None, "a")),
+    ("definitions are validated in name order", {"stats": {"b": {"tags": []}, "a": {"base": 1, "formula": "1"}}}, [], ("invalid_definition", None, "a")),
+    ("malformed stat block", {"stats": 5}, [], ("invalid_definition", None, None)),
+]
+
+
+def stat_vectors() -> dict[str, Any]:
+    cases = []
+    for name, block, modifiers, expected in STAT_CASES:
+        case: dict[str, Any] = {"name": name, "stat_block": block, "modifiers": modifiers}
+        run = lambda: eng.resolve_stats(block, modifiers)  # noqa: E731
+        if isinstance(expected, tuple):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            want = {"stats": expected}
+            got = run()
+            assert got == want, f"{name}: reference gives {got}, expected {want}"
+            case["result"] = want
+        cases.append(case)
+    return {
+        "description": (
+            "Resolve a stat block with a list of modifiers. Results give every stat's value and applied and "
+            "suppressed modifier ids. See spec/engine.md."
+        ),
+        "cases": cases,
+    }
+
+
+def C(before: int, after: int, requested: int) -> dict[str, int]:
+    return {"before": before, "after": after, "requested": requested, "applied": after - before}
+
+
+RESOURCE_CASES: list[tuple[str, dict, list, Any]] = [
+    # name, resource, operations, expected (initial, changes) or error tuple
+    ("spend and restore within the range", {"maximum": 10}, [{"change": -3}, {"change": 2}], (10, [C(10, 7, -3), C(7, 9, 2)])),
+    ("clamped at the minimum", {"maximum": 10, "current": 4}, [{"change": -20}], (4, [C(4, 0, -20)])),
+    ("clamped at the maximum", {"maximum": 10, "current": 8}, [{"change": 5}], (8, [C(8, 10, 5)])),
+    ("set clamps and reports the requested change", {"maximum": 10, "current": 5}, [{"set": 100}, {"set": -5}, {"set": 3}], (5, [C(5, 10, 95), C(10, 0, -15), C(0, 3, 3)])),
+    ("current is clamped on creation", {"maximum": 10, "current": 50}, [], (10, [])),
+    ("negative minimum", {"minimum": -10, "maximum": 10, "current": 0}, [{"change": -15}], (0, [C(0, -10, -15)])),
+    ("minimum equals maximum", {"minimum": 3, "maximum": 3}, [{"change": 1}], (3, [C(3, 3, 1)])),
+    ("minimum above maximum", {"minimum": 5, "maximum": 4}, [], ("invalid_definition", None, None)),
+    ("missing maximum", {"current": 4}, [], ("invalid_definition", None, None)),
+    ("unknown field", {"maximum": 4, "temporary": 2}, [], ("invalid_definition", None, None)),
+    ("range wider than the safe range", {"minimum": -MAX_SAFE, "maximum": MAX_SAFE}, [], ("invalid_definition", None, None)),
+    ("amount outside the safe range", {"maximum": 4}, [{"change": MAX_SAFE + 1}], ("invalid_amount", None, None)),
+    ("requested change outside the safe range", {"minimum": -(2**52), "maximum": 2**52 - 1, "current": -(2**52)}, [{"set": MAX_SAFE}], ("overflow", None, None)),
+]
+
+
+def resource_vectors() -> dict[str, Any]:
+    cases = []
+    for name, resource, operations, expected in RESOURCE_CASES:
+        case: dict[str, Any] = {"name": name, "resource": resource, "operations": operations}
+        run = lambda: eng.resource_case(resource, operations)  # noqa: E731
+        if isinstance(expected[0], str):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            initial, changes = expected
+            want = {"initial": initial, "changes": changes}
+            got = run()
+            assert got == want, f"{name}: reference gives {got}, expected {want}"
+            case["result"] = want
+        cases.append(case)
+    return {
+        "description": (
+            "Create a resource, then apply each operation ({\"change\": n} or {\"set\": n}) in order. Results "
+            "give the initial amount and each resource change. See spec/engine.md."
+        ),
+        "cases": cases,
+    }
+
+
+ATTACK = {
+    "name": "attack.melee",
+    "tags": ["attack"],
+    "roll": "1d20",
+    "target_number": 15,
+    "modifiers": [
+        M("str", "add", "ability.str_mod", target="attack.melee"),
+        M("bless", "add", "1d4", target="#attack", source="spell.bless"),
+        M("unrelated", "add", "100", target="#save"),
+    ],
+    "variables": {"ability.str_mod": 3},
+}
+
+CHECK_CASES: list[tuple[str, dict, int, Any]] = [
+    # name, request, seed, expected error tuple or None (result from the reference)
+    ("plain roll without a target", {"name": "luck", "roll": "1d20"}, 42, None),
+    ("attack with modifiers", ATTACK, 42, None),
+    ("attack with another seed", ATTACK, 7, None),
+    ("set replaces the roll (advantage)", {**ATTACK, "modifiers": ATTACK["modifiers"] + [M("adv", "set", "2d20kh1", target="#attack")]}, 3, None),
+    ("highest-priority set wins", {"name": "save.dex", "roll": "1d20", "modifiers": [M("adv", "set", "2d20kh1", target="save.dex"), M("dis", "set", "2d20kl1", target="save.dex", priority=1)]}, 3, None),
+    ("phases after the roll apply to the total", {"name": "damage", "roll": "2d6", "modifiers": [M("crit", "multiply", "2", target="damage"), M("resist", "divide", "2", target="damage"), M("floor", "minimum", "1", target="damage")]}, 5, None),
+    ("grouped adds do not stack", {"name": "skill.stealth", "roll": "1d20", "modifiers": [M("cloak", "add", "2", target="skill.stealth", group="magic"), M("boots", "add", "5", target="skill.stealth", group="magic")]}, 9, None),
+    ("variables in the roll", {"name": "skill.athletics", "roll": "1d20 + prof", "target_number": 12, "variables": {"prof": 2}}, 11, None),
+    ("greater_than", {"name": "c", "roll": "1d20", "target_number": 10, "comparator": "greater_than"}, 42, None),
+    ("at_most", {"name": "c", "roll": "1d20", "target_number": 10, "comparator": "at_most"}, 42, None),
+    ("less_than", {"name": "c", "roll": "1d20", "target_number": 10, "comparator": "less_than"}, 42, None),
+    ("equal", {"name": "c", "roll": "1d20", "target_number": 15, "comparator": "equal"}, 42, None),
+    ("no dice at all", {"name": "c", "roll": "10", "target_number": 25, "modifiers": [M("a", "add", "5", target="c"), M("m", "multiply", "2", target="c"), M("cap", "maximum", "25", target="c")]}, 0, None),
+    ("dice in a multiply", {"name": "c", "roll": "1d20", "modifiers": [M("m", "multiply", "1d4", target="c")]}, 0, ("dice_not_allowed", 0, "m")),
+    ("dice in a suppressed maximum", {"name": "c", "roll": "1d20", "modifiers": [M("a", "maximum", "20", target="c", group="g", priority=1), M("b", "maximum", "1d20", target="c", group="g")]}, 0, ("dice_not_allowed", 0, "b")),
+    ("unknown variable in the roll", {"name": "c", "roll": "1d20 + prof"}, 0, ("unknown_variable", 8, "c")),
+    ("unknown variable in an add", {"name": "c", "roll": "1d20", "modifiers": [M("a", "add", "bonus", target="c")]}, 0, ("unknown_variable", 10, "c")),
+    ("unknown variable in a multiply", {"name": "c", "roll": "1d20", "modifiers": [M("m", "multiply", "factor", target="c")]}, 0, ("unknown_variable", 0, "m")),
+    ("non-positive divisor", {"name": "c", "roll": "1d20", "modifiers": [M("d", "divide", "0", target="c")]}, 0, ("invalid_modifier", None, "d")),
+    ("combined expression too long", {"name": "c", "roll": "1+" * 496 + "1", "modifiers": [M("a", "add", "1", target="c")]}, 0, ("expression_too_long", 1000, "c")),
+    ("margin outside the safe range", {"name": "c", "roll": "9007199254740991", "target_number": -MAX_SAFE}, 0, ("overflow", None, "c")),
+    ("roll does not parse", {"name": "c", "roll": "1d20 +"}, 0, ("unexpected_end", 6, "c")),
+    ("invalid comparator", {"name": "c", "roll": "1d20", "target_number": 10, "comparator": "beats"}, 0, ("invalid_definition", None, "c")),
+    ("invalid name", {"name": "Check", "roll": "1d20"}, 0, ("invalid_definition", None, None)),
+    ("missing roll", {"name": "c"}, 0, ("invalid_definition", None, "c")),
+    ("unknown field", {"name": "c", "roll": "1d20", "dc": 10}, 0, ("invalid_definition", None, "c")),
+    ("invalid variable", {"name": "c", "roll": "1d20", "variables": {"x": 1.5}}, 0, ("invalid_variable", None, "c")),
+    ("invalid modifier", {"name": "c", "roll": "1d20", "modifiers": [M("m", "add", "2", target="c", priority=1.5)]}, 0, ("invalid_modifier", None, "m")),
+]
+
+
+def check_vectors() -> dict[str, Any]:
+    cases = []
+    for name, request, seed, expected in CHECK_CASES:
+        case: dict[str, Any] = {"name": name, "request": request, "seed": seed}
+        run = lambda: eng.resolve_check(request, seed)  # noqa: E731
+        if expected is not None:
+            case["error"] = expect_error(run, expected, name)
+        else:
+            result = run()
+            check_check_result(request, result)
+            case["result"] = result
+        cases.append(case)
+    by_name = {c["name"]: c for c in cases}
+    no_dice = by_name["no dice at all"]["result"]
+    assert (no_dice["total"], no_dice["success"], no_dice["margin"]) == (25, True, 0)
+    assert by_name["equal"]["result"]["success"] is True  # 1d20 with seed 42 rolls 15
+    return {
+        "description": (
+            "Resolve a check request with the default pipeline and a fresh Xoshiro128StarStar generator from "
+            "seed. Results give the full check result. See spec/engine.md."
+        ),
+        "cases": cases,
+    }
+
+
+def check_check_result(request: dict[str, Any], result: dict[str, Any]) -> None:
+    """Internal consistency of a check result, independent of the generator."""
+    assert result["roll"]["expression"] == result["expression"]
+    target = request.get("target_number")
+    if target is None:
+        assert result["success"] is None and result["margin"] is None
+    else:
+        assert result["margin"] == result["total"] - target
+        op = {"at_least": int.__ge__, "greater_than": int.__gt__, "at_most": int.__le__, "less_than": int.__lt__, "equal": int.__eq__}
+        assert result["success"] == op[request.get("comparator", "at_least")](result["total"], target)
+    if not any(m["operation"] in ("multiply", "divide", "minimum", "maximum") for m in request.get("modifiers", [])):
+        assert result["total"] == result["roll"]["total"]
+    assert result["tags"] == []
+
 # ---------------------------------------------------------------------------
 
 
@@ -367,6 +664,10 @@ FILES = {
     "rng/int-between.json": int_between_vectors,
     "dice/parse.json": parse_vectors,
     "dice/evaluate.json": evaluate_vectors,
+    "engine/modifiers.json": modifier_vectors,
+    "engine/stats.json": stat_vectors,
+    "engine/resources.json": resource_vectors,
+    "engine/checks.json": check_vectors,
 }
 
 

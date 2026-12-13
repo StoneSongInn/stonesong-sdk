@@ -1,7 +1,6 @@
 # Engine: modifiers, stats, resources, checks, and resolution
 
-Status: v0 (draft, design review). Conformance vectors: `conformance/engine/`
-(to be added with the implementation).
+Status: v0 (draft). Conformance vectors: [`conformance/engine/`](conformance/engine/).
 
 The engine is layer 2: the general machinery of tabletop games, built on
 [expressions](expressions.md) and [random numbers](rng.md). Like the layers
@@ -40,6 +39,12 @@ A modifier changes a value and records why.
 | `priority`  | integer         | Breaks ties (see below); optional, default `0`                 |
 | `group`     | name or `null`  | Modifiers sharing a group do not stack; optional, default `null` |
 
+A modifier is validated when it is created. Each of these is an
+`invalid_modifier` error whose subject is the modifier's `id`: an `id`, `group`,
+or target name that is not a valid name; an unknown `operation`; a `priority`
+outside the safe integer range; a missing field. A `value` that does not parse
+keeps its parse error's code and position, with the modifier's `id` as subject.
+
 ### Matching
 
 A modifier applies to a stat or check when its `target` equals the stat's or
@@ -68,12 +73,21 @@ Given a base value and the modifiers that apply to it:
 Because `minimum` is applied before `maximum`, a conflicting pair resolves to
 the maximum.
 
+A result outside the safe integer range at any phase is an `overflow` error with
+the modifier's `id` as subject and no position. A `divide` value that is not
+positive is an `invalid_modifier` error.
+
+The outcome of applying modifiers records which modifiers were **applied**, in
+application order (phase, then listed order), and which were **suppressed**, in
+listed order. Modifiers that did not match appear in neither list.
+
 ### Dice in modifier values
 
 For **checks**, `set` and `add` values may contain dice; they become part of the
 check's single roll (see [Checks](#checks)). Every other modifier value must be
 free of dice, and so must all modifier values for **stats**. A dice term where
-none is allowed is a `dice_not_allowed` error.
+none is allowed is a `dice_not_allowed` error, positioned at the first dice term
+of the offending expression.
 
 ## Stats
 
@@ -98,18 +112,40 @@ Each stat has exactly one of:
 and optional `tags` (names). The **value** of a stat is its base (or the value
 of its formula), with the matching modifiers applied.
 
+A stat block is validated when it is created: a stat with an invalid name,
+both or neither of `base` and `formula`, a `base` outside the safe range, invalid
+tags, or unknown fields is an `invalid_definition` error with the stat's name as
+subject. A formula that does not parse keeps its parse error (subject: the
+stat); a formula containing dice is `dice_not_allowed` (subject: the stat).
+Stats are validated in name order (ascending, by character code).
+
 ### Resolution
+
+Resolving a stat block with a list of modifiers produces, for every stat, its
+value and the applied and suppressed modifier ids.
 
 - A formula's variables take the resolved values of the stats they name,
   including those stats' modifiers. So a modifier to `ability.str` also changes
   `ability.str_mod`.
 - Modifier values may also refer to stats.
-- Stats are resolved in dependency order. A cycle is a `circular_dependency`
-  error naming one stat on the cycle (the first, in name order).
-- A formula or modifier value naming a stat that does not exist is an
-  `unknown_variable` error.
+- Resolution is deterministic and does not use random numbers.
 
-Resolution is deterministic and does not use random numbers.
+Resolution proceeds in this order, reporting the first error found:
+
+1. **Dice in modifiers.** For each stat in name order, each matching modifier
+   (suppressed or not) in listed order: a value containing dice is
+   `dice_not_allowed` (subject: the modifier).
+2. **Cycles.** A stat *depends on* the stats named by the variables of its
+   formula and of the values of its matching modifiers. If any stats lie on a
+   dependency cycle (including a stat depending on itself), the error is
+   `circular_dependency` with, as subject, the first such stat in name order.
+3. **Evaluation.** Stats are resolved in name order. Resolving a stat first
+   resolves the stats it depends on, in name order, then evaluates its base or
+   formula, then applies its modifiers. A variable that is not a stat is
+   `unknown_variable` (subject: the stat whose formula, or the modifier whose
+   value, names it; position: within that expression). Arithmetic errors
+   (`division_by_zero`, `overflow`) and non-positive divisors
+   (`invalid_modifier`) are reported likewise.
 
 ## Resources
 
@@ -118,11 +154,13 @@ uses of an ability.
 
 | Field     | Meaning                                    |
 |-----------|--------------------------------------------|
-| `current` | Present amount                             |
+| `current` | Present amount; default `maximum`          |
 | `minimum` | Lowest allowed amount; default `0`         |
 | `maximum` | Highest allowed amount                     |
 
-`minimum <= maximum` is required; `current` is clamped into the range when the
+All three are safe integers, `minimum <= maximum`, and
+`maximum - minimum <= 2^53 - 1`; otherwise the definition is
+`invalid_definition` (no subject). `current` is clamped into the range when the
 resource is created.
 
 | Operation        | Result                                                         |
@@ -130,9 +168,12 @@ resource is created.
 | `change(amount)` | Adds `amount` (negative to spend), clamped to the range        |
 | `set(amount)`    | Sets the amount, clamped to the range                          |
 
-Both return a **resource change**: `{ "before", "after", "requested", "applied" }`,
-where `applied = after - before` may be smaller in magnitude than `requested`
-when clamping occurs. Rulesets build richer behavior (temporary amounts,
+Both return a **resource change**: `{ "before", "after", "requested", "applied" }`.
+`requested` is the change asked for (`amount` for `change`, `amount - before`
+for `set`), and `applied = after - before`, which is smaller in magnitude than
+`requested` when clamping occurs. An `amount` that is not a safe integer is
+`invalid_amount`; a `requested` outside the safe range is `overflow`. Neither
+changes the resource. Rulesets build richer behavior (temporary amounts,
 overflow damage) on top. In v0 `maximum` is a fixed integer; deriving it from a
 stat arrives with units (layer 3).
 
@@ -163,6 +204,13 @@ total to a target number.
 | `modifiers`     | Candidate modifiers; those matching the check apply               |
 | `variables`     | Values for variables in `roll` and modifier values                 |
 
+A check request is validated when it is created. An invalid name, invalid
+tags, a `target_number` outside the safe range, an unknown `comparator`, or a
+missing `roll` is `invalid_definition` (subject: the check's name, or no subject
+if the name itself is invalid). A `roll` that does not parse keeps its parse
+error (subject: the check). Variables are validated as in expressions
+(`invalid_variable`, subject: the check).
+
 ### Computing the total
 
 1. Select the matching modifiers and apply groups, as for stats.
@@ -172,12 +220,19 @@ total to a target number.
    `(1d20) + (ability.str_mod) + (1d4)`.
 4. The combined expression is evaluated once, with `variables`, producing one
    roll result. Dice are therefore rolled in a fixed order: base first, then
-   each added value.
+   each added value. Errors here (including `expression_too_long` for a long
+   combined expression) have the check as subject and positions within the
+   combined expression.
 5. `multiply`, `divide`, `minimum`, and `maximum` modifiers are applied to the
    roll's total, giving the check's **total**.
 6. If `target_number` is present, **success** is the comparison of total with
-   target number, and **margin** is `total - target_number`. Otherwise both are
+   target number, and **margin** is `total - target_number` (an `overflow`
+   error, subject the check, if outside the safe range). Otherwise both are
    `null`.
+
+Dice in the value of a matching `multiply`, `divide`, `minimum`, or `maximum`
+modifier (suppressed or not) are reported in the `modify` stage, in listed
+order, before anything is rolled.
 
 ### Check result
 
@@ -209,7 +264,7 @@ change what happens, without changing the engine.
 
 | Stage      | Default behavior (the engine's own hook)                     | Typical ruleset use                        |
 |------------|--------------------------------------------------------------|--------------------------------------------|
-| `build`    | Validates the request                                        | Add modifiers from conditions or equipment |
+| `build`    | None (the request was validated when created)                | Add modifiers from conditions or equipment |
 | `modify`   | Selects matching modifiers, applies groups and `set`         | Turn advantage into a `set` of `2d20kh1`   |
 | `roll`     | Builds and evaluates the combined expression                 | Reroll certain dice                        |
 | `evaluate` | Applies the remaining phases; computes success and margin   | Natural results, critical hits             |
@@ -235,23 +290,25 @@ tests. Conformance vectors cover the default pipeline.
 ## Errors
 
 These extend the error codes of [expressions](expressions.md). Engine errors
-carry a **subject**: the name of the stat or the id of the modifier involved,
-or `null`. Errors raised while evaluating an expression keep that expression's
-code and position and gain the subject.
+carry a **subject**: the name of the stat or check, or the id of the modifier,
+involved; or `null`. Errors raised while parsing or evaluating an expression
+keep that expression's code and position and gain the subject. In conformance
+vectors, `position` and `subject` are omitted when `null`.
 
 | Code                  | Subject             | When                                               |
 |-----------------------|---------------------|----------------------------------------------------|
 | `invalid_definition`  | stat or check name  | Malformed stat block, resource, or check request (missing or conflicting fields, bad names, `minimum > maximum`) |
 | `invalid_modifier`    | modifier id         | Malformed modifier, or a `divide` value that is not positive |
+| `invalid_amount`      | none                | A resource operation's amount is not a safe integer |
 | `dice_not_allowed`    | stat name or modifier id | A dice term where only dice-free expressions are allowed |
 | `circular_dependency` | stat name           | Stats depend on each other in a cycle              |
 | `unknown_variable`    | stat name or modifier id | A formula or modifier value names a missing variable |
 
-## Planned conformance vectors
+## Conformance vectors
 
 | File                          | Cases                                                    |
 |-------------------------------|----------------------------------------------------------|
-| `engine/modifiers.json`       | base value + modifiers → value, applied and suppressed ids |
-| `engine/stats.json`           | stat block + modifiers → all resolved values; or error   |
-| `engine/resources.json`       | resource + operations → resource changes                 |
-| `engine/checks.json`          | check request + seed → check result; or error            |
+| `engine/modifiers.json`       | target (name, tags), base value, modifiers, variables → value, applied, and suppressed; or error |
+| `engine/stats.json`           | stat block + modifiers → every stat's value, applied, and suppressed; or error |
+| `engine/resources.json`       | resource + operations → initial amount and resource changes; or error |
+| `engine/checks.json`          | check request + seed → check result (default pipeline); or error |

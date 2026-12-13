@@ -1,0 +1,800 @@
+{
+  "description": "Resolve a stat block with a list of modifiers. Results give every stat's value and applied and suppressed modifier ids. See spec/engine.md.",
+  "cases": [
+    {
+      "name": "bases only",
+      "stat_block": {
+        "stats": {
+          "speed": {
+            "base": 30
+          },
+          "level": {
+            "base": 3
+          }
+        }
+      },
+      "modifiers": [],
+      "result": {
+        "stats": {
+          "level": {
+            "value": 3,
+            "applied": [],
+            "suppressed": []
+          },
+          "speed": {
+            "value": 30,
+            "applied": [],
+            "suppressed": []
+          }
+        }
+      }
+    },
+    {
+      "name": "formulas use other stats",
+      "stat_block": {
+        "stats": {
+          "ability.str": {
+            "base": 15,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex": {
+            "base": 12,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.str_mod": {
+            "formula": "(ability.str - 10) / 2",
+            "tags": [
+              "ability_mod"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2",
+            "tags": [
+              "ability_mod"
+            ]
+          },
+          "armor_class": {
+            "formula": "10 + ability.dex_mod"
+          }
+        }
+      },
+      "modifiers": [],
+      "result": {
+        "stats": {
+          "ability.dex": {
+            "value": 12,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.dex_mod": {
+            "value": 1,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.str": {
+            "value": 15,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.str_mod": {
+            "value": 2,
+            "applied": [],
+            "suppressed": []
+          },
+          "armor_class": {
+            "value": 11,
+            "applied": [],
+            "suppressed": []
+          }
+        }
+      }
+    },
+    {
+      "name": "a modifier flows into formulas",
+      "stat_block": {
+        "stats": {
+          "ability.str": {
+            "base": 15,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex": {
+            "base": 12,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.str_mod": {
+            "formula": "(ability.str - 10) / 2",
+            "tags": [
+              "ability_mod"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2",
+            "tags": [
+              "ability_mod"
+            ]
+          },
+          "armor_class": {
+            "formula": "10 + ability.dex_mod"
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "belt",
+          "target": "ability.str",
+          "operation": "set",
+          "value": "21"
+        }
+      ],
+      "result": {
+        "stats": {
+          "ability.dex": {
+            "value": 12,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.dex_mod": {
+            "value": 1,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.str": {
+            "value": 21,
+            "applied": [
+              "belt"
+            ],
+            "suppressed": []
+          },
+          "ability.str_mod": {
+            "value": 5,
+            "applied": [],
+            "suppressed": []
+          },
+          "armor_class": {
+            "value": 11,
+            "applied": [],
+            "suppressed": []
+          }
+        }
+      }
+    },
+    {
+      "name": "a tag modifier reaches every tagged stat",
+      "stat_block": {
+        "stats": {
+          "ability.str": {
+            "base": 15,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex": {
+            "base": 12,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.str_mod": {
+            "formula": "(ability.str - 10) / 2",
+            "tags": [
+              "ability_mod"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2",
+            "tags": [
+              "ability_mod"
+            ]
+          },
+          "armor_class": {
+            "formula": "10 + ability.dex_mod"
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "tome",
+          "target": "#ability",
+          "operation": "add",
+          "value": "2"
+        }
+      ],
+      "result": {
+        "stats": {
+          "ability.dex": {
+            "value": 14,
+            "applied": [
+              "tome"
+            ],
+            "suppressed": []
+          },
+          "ability.dex_mod": {
+            "value": 2,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.str": {
+            "value": 17,
+            "applied": [
+              "tome"
+            ],
+            "suppressed": []
+          },
+          "ability.str_mod": {
+            "value": 3,
+            "applied": [],
+            "suppressed": []
+          },
+          "armor_class": {
+            "value": 12,
+            "applied": [],
+            "suppressed": []
+          }
+        }
+      }
+    },
+    {
+      "name": "modifier values may use stats",
+      "stat_block": {
+        "stats": {
+          "ability.str": {
+            "base": 15,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.dex": {
+            "base": 12,
+            "tags": [
+              "ability"
+            ]
+          },
+          "ability.str_mod": {
+            "formula": "(ability.str - 10) / 2",
+            "tags": [
+              "ability_mod"
+            ]
+          },
+          "ability.dex_mod": {
+            "formula": "(ability.dex - 10) / 2",
+            "tags": [
+              "ability_mod"
+            ]
+          },
+          "armor_class": {
+            "formula": "10 + ability.dex_mod"
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "shield",
+          "target": "armor_class",
+          "operation": "add",
+          "value": "2 + ability.str_mod"
+        }
+      ],
+      "result": {
+        "stats": {
+          "ability.dex": {
+            "value": 12,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.dex_mod": {
+            "value": 1,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.str": {
+            "value": 15,
+            "applied": [],
+            "suppressed": []
+          },
+          "ability.str_mod": {
+            "value": 2,
+            "applied": [],
+            "suppressed": []
+          },
+          "armor_class": {
+            "value": 15,
+            "applied": [
+              "shield"
+            ],
+            "suppressed": []
+          }
+        }
+      }
+    },
+    {
+      "name": "formulas round down",
+      "stat_block": {
+        "stats": {
+          "low": {
+            "base": 8
+          },
+          "lowest": {
+            "base": 1
+          },
+          "low_mod": {
+            "formula": "(low - 10) / 2"
+          },
+          "lowest_mod": {
+            "formula": "(lowest - 10) / 2"
+          }
+        }
+      },
+      "modifiers": [],
+      "result": {
+        "stats": {
+          "low": {
+            "value": 8,
+            "applied": [],
+            "suppressed": []
+          },
+          "low_mod": {
+            "value": -1,
+            "applied": [],
+            "suppressed": []
+          },
+          "lowest": {
+            "value": 1,
+            "applied": [],
+            "suppressed": []
+          },
+          "lowest_mod": {
+            "value": -5,
+            "applied": [],
+            "suppressed": []
+          }
+        }
+      }
+    },
+    {
+      "name": "groups and suppression per stat",
+      "stat_block": {
+        "stats": {
+          "armor_class": {
+            "base": 10
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "ring",
+          "target": "armor_class",
+          "operation": "add",
+          "value": "1",
+          "group": "protection"
+        },
+        {
+          "id": "cloak",
+          "target": "armor_class",
+          "operation": "add",
+          "value": "2",
+          "group": "protection",
+          "priority": 1
+        }
+      ],
+      "result": {
+        "stats": {
+          "armor_class": {
+            "value": 12,
+            "applied": [
+              "cloak"
+            ],
+            "suppressed": [
+              "ring"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "a cycle",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "formula": "b"
+          },
+          "b": {
+            "formula": "a"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "a self-reference",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "formula": "a + 1"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "a cycle through a modifier",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "base": 1
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "a",
+          "operation": "add",
+          "value": "a"
+        }
+      ],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "the first stat on a cycle is named",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "base": 1
+          },
+          "c": {
+            "formula": "b"
+          },
+          "b": {
+            "formula": "c"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "b"
+      }
+    },
+    {
+      "name": "unknown variable in a formula",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "formula": "1 + missing"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "unknown_variable",
+        "position": 4,
+        "subject": "a"
+      }
+    },
+    {
+      "name": "unknown variable in a modifier",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "base": 1
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "a",
+          "operation": "add",
+          "value": "missing"
+        }
+      ],
+      "error": {
+        "code": "unknown_variable",
+        "position": 0,
+        "subject": "m"
+      }
+    },
+    {
+      "name": "dice in a formula",
+      "stat_block": {
+        "stats": {
+          "hp": {
+            "formula": "8 + 1d8"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 4,
+        "subject": "hp"
+      }
+    },
+    {
+      "name": "dice in a modifier",
+      "stat_block": {
+        "stats": {
+          "hp": {
+            "base": 8
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "roll",
+          "target": "hp",
+          "operation": "add",
+          "value": "1d8"
+        }
+      ],
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 0,
+        "subject": "roll"
+      }
+    },
+    {
+      "name": "dice are checked before cycles",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "formula": "a"
+          },
+          "b": {
+            "base": 1
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "d",
+          "target": "b",
+          "operation": "add",
+          "value": "1d4"
+        }
+      ],
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 0,
+        "subject": "d"
+      }
+    },
+    {
+      "name": "cycles are checked before evaluation",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "formula": "missing"
+          },
+          "b": {
+            "formula": "b"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "b"
+      }
+    },
+    {
+      "name": "evaluation errors follow name order",
+      "stat_block": {
+        "stats": {
+          "b": {
+            "formula": "2 / 0"
+          },
+          "a": {
+            "formula": "1 / 0"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "division_by_zero",
+        "position": 2,
+        "subject": "a"
+      }
+    },
+    {
+      "name": "dependencies are resolved first",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "formula": "b + 1"
+          },
+          "b": {
+            "formula": "10 / 0"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "division_by_zero",
+        "position": 3,
+        "subject": "b"
+      }
+    },
+    {
+      "name": "non-positive divisor",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "base": 1
+          }
+        }
+      },
+      "modifiers": [
+        {
+          "id": "d",
+          "target": "a",
+          "operation": "divide",
+          "value": "0"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "d"
+      }
+    },
+    {
+      "name": "formula does not parse",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "formula": "(1 +"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "unexpected_end",
+        "position": 4,
+        "subject": "a"
+      }
+    },
+    {
+      "name": "both base and formula",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "base": 1,
+            "formula": "2"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "neither base nor formula",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "tags": []
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "invalid stat name",
+      "stat_block": {
+        "stats": {
+          "Str": {
+            "base": 1
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "Str"
+      }
+    },
+    {
+      "name": "invalid tag",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "base": 1,
+            "tags": [
+              "Bad"
+            ]
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "unknown stat field",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "base": 1,
+            "max": 2
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "base outside the safe range",
+      "stat_block": {
+        "stats": {
+          "a": {
+            "base": 9007199254740992
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "definitions are validated in name order",
+      "stat_block": {
+        "stats": {
+          "b": {
+            "tags": []
+          },
+          "a": {
+            "base": 1,
+            "formula": "1"
+          }
+        }
+      },
+      "modifiers": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "malformed stat block",
+      "stat_block": {
+        "stats": 5
+      },
+      "modifiers": [],
+      "error": {
+        "code": "invalid_definition"
+      }
+    }
+  ]
+}
