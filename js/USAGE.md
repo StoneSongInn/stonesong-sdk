@@ -18,7 +18,8 @@ Human-oriented documentation lives in the wiki (`wiki/`).
 src/
   index.js           public entry point, re-exports the API, VERSION
   <layer>/           rng, dice, engine, units, rulesets: core, built-ins only
-  html/              HTML rendering: the only place host APIs are allowed
+  html/              HTML rendering (subpath ./html, not re-exported from the root):
+                     the only place host APIs are allowed
 test/
   <layer>.test.js    unit tests and conformance-vector runners
 ```
@@ -48,8 +49,9 @@ const attack = Expression.parse("1d20 + bonus");         // parse once
 attack.evaluate(new Xoshiro128StarStar(42), { bonus: 5 }); // RollResult, total 20
 ```
 
-Entry points: `src/index.js` (everything), `src/rng/index.js`, `src/dice/index.js`
-(also `package.json` `exports`: `.`, `./rng`, `./dice`).
+Entry points: `src/index.js` (everything except HTML), one `index.js` per layer,
+and `src/html/index.js` (`package.json` `exports`: `.`, `./rng`, `./dice`,
+`./engine`, `./units`, `./rulesets`, `./html`).
 
 | Symbol | Description |
 |--------|-------------|
@@ -151,3 +153,27 @@ const goblin = defaultRegistry().compose("srd52").unit("goblin_warrior", "goblin
 | `srd52` | Namespace (`src/rulesets/srd52.js`): `HOOK_ORDER` (100), hooks `advantage`, `naturalResults` (check `modify`, `evaluate`), `criticalDamage` (damage `modify`), `damageDefenses` (intake `adjust`), `install(pipelines)`; `INSTALLERS.srd52`. See spec/srd52.md |
 
 Results never contain `-0`.
+
+### HTML (`src/html/index.js`, subpath `./html` only; see ADR-0009)
+
+```js
+import { renderAction, renderStatBlock, LAYOUTS, toHTML, toDOM, h } from "./src/html/index.js";
+
+toHTML(renderStatBlock(goblin, LAYOUTS.srd52));              // escaped string, any host
+container.replaceChildren(toDOM(renderAction(result, { variables: goblin.variables() }))); // browsers
+toHTML(h("p", { class: "note" }, userText));                 // text is always escaped
+```
+
+| Symbol | Description |
+|--------|-------------|
+| `h(tag, attributes, ...children)`, `Element` | Frozen element tree. Children: elements, strings, numbers, nested arrays; `null`/`undefined`/`false` skipped. Attribute `true` = bare, `false`/`null` omitted. `TypeError` for forbidden tags (`script`, `style`, `iframe`, `frame`, `object`, `embed`, `base`, `link`, `meta`, `template`), non-lowercase names, `on*`/`style`/`srcdoc` attributes, `javascript:`/`vbscript:`/`data:` in URL attributes, children of void elements |
+| `toHTML(node)`, `escapeHTML(text)` | Serialize with every text and attribute value escaped (`& < > " '`) |
+| `toDOM(node, doc = document)` | `DocumentFragment` via `createElement`/`setAttribute`/`createTextNode` |
+| `signed(n)`, `humanize(name)` | `+3`/`-1`; `goblin_warrior` → `Goblin warrior` |
+| `summarizeRoll(expression, variables)` | `{text, constant, average}`: top-level `+`/`-` terms split into dice (kept) and dice-free (evaluated, summed): `1d20 + ability.dex_mod + proficiency_bonus` → `1d20 + 4`; `average` floors, `null` if a dice term has a selector or is nested |
+| `renderRoll(result, {label, variables})`, `renderCheck`, `renderDamage(result, {variables})`, `renderIntake`, `renderAction`, `renderTags` | Result renderers; `variables` shows summarized expressions (full one in `title`) |
+| `renderStatBlock(unit, layout = defaultLayout(unit))`, `defaultLayout(unit)` | Layout is data: `{subtitle: {exclude, first, labels}, sections}`; section kinds `properties`, `table`, `list`, `tags`, `actions`. See JSDoc in `src/html/statblock.js`. `TypeError` names unknown stats, resources, and kinds |
+| `LAYOUTS` | Frozen layouts by ruleset id: `srd52` |
+
+Class names are the styling contract: `web/README.md`.
+

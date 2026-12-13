@@ -58,6 +58,13 @@ All notable changes to this project are documented here. The format follows
   hooks for advantage and disadvantage, natural 20 and 1 on attack rolls,
   critical hits, and resistance, vulnerability, and immunity; and five
   ready-made monsters. New wiki page: Fifth Edition.
+- HTML rendering in JavaScript (`tabletopsdk/html`, ADR-0009): escaped
+  element trees with string (`toHTML`) and DOM (`toDOM`) output, renderers for
+  rolls, checks, damage, damage taken, actions, and stat blocks (layouts as
+  data, with an `srd52` layout); the shared stylesheet
+  `web/css/tabletopsdk.css`; and dice roller and stat block demo pages under a
+  strict Content-Security-Policy, now enforced by `make check`. New wiki page:
+  Web Pages.
 
 ### Changed
 

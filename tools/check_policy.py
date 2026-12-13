@@ -8,7 +8,8 @@ Checks, each of which must pass in CI:
 * ``python``        Python code imports only the standard library and itself
 * ``go``            Go code imports only the standard library and this module
 * ``js``            JS imports are relative or ``node:``; core modules are portable
-* ``web``           HTML and CSS load nothing from remote origins
+* ``web``           HTML and CSS load nothing from remote origins; pages declare
+                    a strict CSP and use no inline script, handlers, or styles
 * ``workflows``     GitHub Actions are SHA-pinned and least-privilege
 * ``rulesets``      every ruleset folder carries an ATTRIBUTION.md (LEGAL.md)
 * ``trademarks``    publisher trademarks appear only where LEGAL.md permits
@@ -208,6 +209,9 @@ def check_js() -> Problems:
 REMOTE = r"""(?:https?:)?//"""
 HTML_REMOTE = re.compile(rf"""<(script|link|img|iframe|source)\b[^>]*\b(?:src|href)\s*=\s*["']{REMOTE}""", re.IGNORECASE)
 CSS_REMOTE = re.compile(rf"""(?:@import\s+|url\(\s*)["']?{REMOTE}""", re.IGNORECASE)
+CSP_META = re.compile(r"""<meta\s+http-equiv=["']Content-Security-Policy["']\s+content=(["'])(.*?)\1""", re.IGNORECASE | re.DOTALL)
+INLINE_SCRIPT = re.compile(r"<script\b(?![^>]*\bsrc\s*=)[^>]*>", re.IGNORECASE)
+INLINE_ATTRIBUTE = re.compile(r"""<[a-z][^>]*\s(on[a-z]+|style)\s*=""", re.IGNORECASE)
 
 
 def check_web() -> Problems:
@@ -218,8 +222,17 @@ def check_web() -> Problems:
         for match in pattern.finditer(text):
             line = text.count("\n", 0, match.start()) + 1
             problems.append(f"{rel(path)}:{line}: remote resources are not allowed")
-        if path.suffix == ".html" and "Content-Security-Policy" not in text:
+        if path.suffix != ".html":
+            continue
+        csp = CSP_META.search(text)
+        if not csp:
             problems.append(f"{rel(path)}: missing Content-Security-Policy meta tag")
+        elif "unsafe-" in csp.group(2) or not csp.group(2).startswith("default-src 'none'"):
+            problems.append(f"{rel(path)}: the Content-Security-Policy must start from default-src 'none' and allow nothing unsafe")
+        for pattern, what in ((INLINE_SCRIPT, "inline scripts"), (INLINE_ATTRIBUTE, "inline event handlers and style attributes")):
+            for match in pattern.finditer(text):
+                line = text.count("\n", 0, match.start()) + 1
+                problems.append(f"{rel(path)}:{line}: {what} are not allowed (see web/README.md)")
     return problems
 
 

@@ -33,7 +33,7 @@ lint-go:
 	if [ -n "$$unformatted" ]; then echo "gofmt needed:"; echo "$$unformatted"; exit 1; fi
 
 lint-js:
-	@find js -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 $(NODE) --check
+	@find js web -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -n1 $(NODE) --check
 
 fmt:
 	cd go && gofmt -w .
