@@ -7,7 +7,7 @@
 
 [project]
 name = "tabletopsdk"
-version = "0.1.0"
+version = "0.2.0"
 description = "Computational tools for tabletop role-playing games."
 license = "MIT"
 requires-python = ">=3.11"
