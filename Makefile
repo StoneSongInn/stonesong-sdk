@@ -20,7 +20,7 @@ test-go:
 	cd go && $(GO) test ./...
 
 test-js:
-	cd js && $(NODE) --test
+	cd js && $(NODE) --test "test/**/*.test.js"
 
 lint: lint-py lint-go lint-js
 

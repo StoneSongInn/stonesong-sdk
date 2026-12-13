@@ -22,3 +22,8 @@ All notable changes to this project are documented here. The format follows
   RollResult schema), and conformance vectors with their generator and
   reference implementation. ADR-0004 and ADR-0005 record the generator and
   integer-arithmetic decisions. New wiki page: Dice Notation.
+- Random number generation (`rng`) and dice notation and formulas (`dice`) in
+  Python, Go, and JavaScript, passing every conformance vector: seedable
+  `Xoshiro128StarStar`, `SystemRandom`, `Expression` (parse once, evaluate
+  many), `roll`, and immutable `RollResult` values. Errors share one code set
+  (`SpecError` / `specerr.Error`).

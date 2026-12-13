@@ -5,8 +5,8 @@ games: dice rollers, character sheets, encounter tools, stat block generators,
 and more. The same toolkit is available in **Python**, **Go**, and
 **JavaScript**, and they all behave identically.
 
-> **Status:** early development. The foundations are being laid; most features
-> described here are planned. See the [[Roadmap]].
+> **Status:** early development. Dice rolling and formulas work in all three
+> languages; the rest is planned. See the [[Roadmap]].
 
 ## Why this exists
 

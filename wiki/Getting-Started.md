@@ -8,21 +8,28 @@ your language.
 git clone https://github.com/ashahide/tabletopsdk.git
 ```
 
-> The toolkit is in early development, so the only thing available today is the
-> version number. The examples below show how to load it; they will grow as
-> features land.
+Every example below rolls `4d6kh3` (roll four six-sided dice and keep the
+highest three) with the seed 7, so you can check that all three languages give
+the same answer: **14**. Leave out the seed to get a truly random roll. See
+[[Dice Notation]] for everything you can write.
 
 ## Python (3.11 or newer)
 
-Add `python/src` to Python's import path, then import the package:
+Add `python/src` to Python's import path:
 
 ```sh
 PYTHONPATH=path/to/tabletopsdk/python/src python3
 ```
 
 ```python
-import tabletopsdk
-print(tabletopsdk.__version__)
+from tabletopsdk.dice import roll
+from tabletopsdk.rng import Xoshiro128StarStar
+
+result = roll("4d6kh3", Xoshiro128StarStar(7))
+print(result.total)       # 14
+print(result.to_dict())   # every die, and which were kept
+
+print(roll("1d20 + 5").total)   # a random roll
 ```
 
 ## Go (1.22 or newer)
@@ -32,15 +39,26 @@ go get github.com/ashahide/tabletopsdk/go
 ```
 
 ```go
-import "github.com/ashahide/tabletopsdk/go"
+import (
+	"fmt"
 
-fmt.Println(tabletopsdk.Version)
+	"github.com/ashahide/tabletopsdk/go/dice"
+	"github.com/ashahide/tabletopsdk/go/rng"
+)
+
+result, err := dice.Roll("4d6kh3", rng.NewXoshiro128StarStar(7), nil)
+if err != nil {
+	// err explains what is wrong with the expression and where
+}
+fmt.Println(result.Total) // 14
 ```
+
+Pass `nil` instead of a generator for a random roll.
 
 ## JavaScript in a web page
 
 JavaScript runs in two places: in a **web browser** and in **Node** (JavaScript
-on your computer, like Python). tabletopsdk's core works in both.
+on your computer, like Python). tabletopsdk works in both.
 
 Browsers can load JavaScript files directly using *ES modules*: a
 `<script type="module">` tag can `import` from other files. No build tools
@@ -49,8 +67,8 @@ are needed.
 ```html
 <p id="out"></p>
 <script type="module">
-  import { VERSION } from "./tabletopsdk/js/src/index.js";
-  document.querySelector("#out").textContent = "tabletopsdk " + VERSION;
+  import { roll } from "./tabletopsdk/js/src/index.js";
+  document.querySelector("#out").textContent = "You rolled " + roll("4d6kh3").total;
 </script>
 ```
 
@@ -66,9 +84,30 @@ python3 -m http.server
 ## JavaScript in Node (22 or newer)
 
 ```js
-import { VERSION } from "./tabletopsdk/js/src/index.js";
-console.log(VERSION);
+import { roll, Xoshiro128StarStar } from "./tabletopsdk/js/src/index.js";
+
+console.log(roll("4d6kh3", new Xoshiro128StarStar(7)).total); // 14
 ```
+
+## Formulas with values
+
+Expressions can use named values, which is how rulesets describe rules such as
+an ability modifier. Parse the expression once, then evaluate it as often as
+you like:
+
+```python
+from tabletopsdk.dice import Expression
+
+modifier = Expression.parse("(score - 10) / 2")
+print(modifier.evaluate(variables={"score": 15}).total)   # 2
+print(modifier.evaluate(variables={"score": 8}).total)    # -1
+```
+
+## When something is wrong
+
+A mistake in an expression produces an error with a code and a position, for
+example `unexpected end at position 3` for `1 +`. The codes are the same in
+every language.
 
 ## Generating HTML
 

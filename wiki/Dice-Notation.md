@@ -5,7 +5,7 @@ language for formulas inside rulesets. This page explains what you can write.
 The precise rules are in the
 [expressions specification](https://github.com/ashahide/tabletopsdk/blob/main/spec/expressions.md).
 
-> The notation is specified, and the implementations are on the [[Roadmap]].
+> Available in Python, Go, and JavaScript. See [[Getting Started]] for examples.
 
 ## Rolling dice
 

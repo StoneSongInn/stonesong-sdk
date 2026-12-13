@@ -34,6 +34,28 @@ tests/
 
 ## Public API
 
-| Symbol                    | Description                       |
-|---------------------------|-----------------------------------|
+```python
+from tabletopsdk.dice import Expression, roll
+from tabletopsdk.rng import Xoshiro128StarStar
+
+roll("2d6 + 3").total                                   # SystemRandom by default
+attack = Expression.parse("1d20 + bonus")               # parse once
+attack.evaluate(Xoshiro128StarStar(42), {"bonus": 5})   # RollResult(total=20, ...)
+```
+
+| Symbol | Description |
+|--------|-------------|
 | `tabletopsdk.__version__` | Shared version string (`VERSION`) |
+| `errors.SpecError` | `ValueError` subclass; `.code` (`ErrorCode`), `.position` (`int` or `None`) |
+| `errors.ErrorCode` | `StrEnum` of every spec error code |
+| `rng.RandomSource` | ABC: abstract `next_uint32()`, concrete `int_between(lo, hi)` |
+| `rng.Xoshiro128StarStar(seed)` | Deterministic source; `seed` in `[0, 2^64)`; `.state` tuple |
+| `rng.SystemRandom()` | `secrets`-backed source |
+| `dice.Expression.parse(text)` | Parse; raises `SpecError` |
+| `Expression.evaluate(rng=None, variables=None)` | Returns `RollResult`; default rng is `SystemRandom` |
+| `Expression.canonical()`, `.variables()`, `.text`, `.root` | Canonical form, sorted variable names, input, tree |
+| `dice.roll(text, rng=None, variables=None)` | Parse and evaluate |
+| `dice.RollResult`, `DiceRoll`, `DieRoll`, `Selector`, `SelectorMode` | Frozen dataclasses; `.to_dict()` gives the schema form |
+| `dice.nodes.*Node` | Expression tree: `NumberNode`, `DiceNode`, `VariableNode`, `UnaryNode`, `BinaryNode`, `CallNode` |
+
+Modules prefixed `_` (`dice._lexer`, `dice._parser`) are private.

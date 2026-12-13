@@ -40,6 +40,29 @@ browsers and Node. Tests may use `node:` modules.
 
 ## Public API
 
-| Symbol    | Description                       |
-|-----------|-----------------------------------|
+```js
+import { Expression, roll, Xoshiro128StarStar } from "./src/index.js";
+
+roll("2d6 + 3").total;                                   // SystemRandom by default
+const attack = Expression.parse("1d20 + bonus");         // parse once
+attack.evaluate(new Xoshiro128StarStar(42), { bonus: 5 }); // RollResult, total 20
+```
+
+Entry points: `src/index.js` (everything), `src/rng/index.js`, `src/dice/index.js`
+(also `package.json` `exports`: `.`, `./rng`, `./dice`).
+
+| Symbol | Description |
+|--------|-------------|
 | `VERSION` | Shared version string (`VERSION`) |
+| `SpecError` | `Error` subclass; `.code`, `.position` (number or `null`) |
+| `ErrorCode` | Frozen object of every spec error code |
+| `RandomSource` | Base class: override `nextUint32()`; `intBetween(lo, hi)` is provided |
+| `Xoshiro128StarStar(seed)` | Deterministic source; seed is a safe integer or a `bigint` below 2^64; `.state` |
+| `SystemRandom()` | `crypto.getRandomValues`-backed source |
+| `Expression.parse(text)` | Parse; throws `SpecError` |
+| `expression.evaluate(rng?, variables?)` | Returns `RollResult`; variables as an object or `Map` |
+| `expression.canonical()`, `.variables()`, `.text`, `.root` | Canonical form, sorted variable names, input, tree |
+| `roll(text, rng?, variables?)` | Parse and evaluate |
+| `RollResult`, `DiceRoll`, `DieRoll`, `Selector`, `SelectorMode` | Frozen; `JSON.stringify` gives the schema form |
+
+Results never contain `-0`.
