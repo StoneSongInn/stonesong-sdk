@@ -35,6 +35,7 @@ carefully, so new tools can be assembled from them.
 |------------------------------------------|-------------------------------|
 | Use the toolkit in a project             | [[Getting Started]]           |
 | Understand how it is put together        | [[Architecture]]              |
+| Write dice rolls and formulas            | [[Dice Notation]]             |
 | Learn why there are no dependencies      | [[Security and Dependencies]] |
 | Help build it                            | [[Contributing]]              |
 | See what is planned                      | [[Roadmap]]                   |

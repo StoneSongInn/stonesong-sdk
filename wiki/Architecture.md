@@ -36,7 +36,8 @@ without touching anything else.
 
 As much of each ruleset as possible is written as data files rather than
 program code: the list of abilities and skills, damage types, conditions, and
-even formulas such as an ability modifier (`floor((score - 10) / 2)`). Because
+even formulas such as an ability modifier (`(score - 10) / 2`, where division
+rounds down; see [[Dice Notation]]). Because
 the data is shared, all three languages follow exactly the same rules, and
 adding a new game is mostly a matter of writing data.
 

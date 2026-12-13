@@ -1,0 +1,456 @@
+{
+  "description": "Parsing only. Successful cases give the canonical form; error cases give the error code and zero-based position. See spec/expressions.md.",
+  "cases": [
+    {
+      "expression": "1",
+      "canonical": "1"
+    },
+    {
+      "expression": "007",
+      "canonical": "7"
+    },
+    {
+      "expression": "9007199254740991",
+      "canonical": "9007199254740991"
+    },
+    {
+      "expression": "d20",
+      "canonical": "1d20"
+    },
+    {
+      "expression": "2d6",
+      "canonical": "2d6"
+    },
+    {
+      "expression": "D6",
+      "canonical": "1d6"
+    },
+    {
+      "expression": "d%",
+      "canonical": "1d100"
+    },
+    {
+      "expression": "3d%",
+      "canonical": "3d100"
+    },
+    {
+      "expression": "4d6kh3",
+      "canonical": "4d6kh3"
+    },
+    {
+      "expression": "4d6k3",
+      "canonical": "4d6kh3"
+    },
+    {
+      "expression": "2d20kh",
+      "canonical": "2d20kh1"
+    },
+    {
+      "expression": "2d20k",
+      "canonical": "2d20kh1"
+    },
+    {
+      "expression": "2D20KL1",
+      "canonical": "2d20kl1"
+    },
+    {
+      "expression": "4d6dl1",
+      "canonical": "4d6dl1"
+    },
+    {
+      "expression": "4d6dh",
+      "canonical": "4d6dh1"
+    },
+    {
+      "expression": "4d6kh4",
+      "canonical": "4d6kh4"
+    },
+    {
+      "expression": "4d6dl3",
+      "canonical": "4d6dl3"
+    },
+    {
+      "expression": "1000d1000000",
+      "canonical": "1000d1000000"
+    },
+    {
+      "expression": "1+2",
+      "canonical": "(1 + 2)"
+    },
+    {
+      "expression": "1+2*3",
+      "canonical": "(1 + (2 * 3))"
+    },
+    {
+      "expression": "(1+2)*3",
+      "canonical": "((1 + 2) * 3)"
+    },
+    {
+      "expression": "1-2-3",
+      "canonical": "((1 - 2) - 3)"
+    },
+    {
+      "expression": "8/4/2",
+      "canonical": "((8 / 4) / 2)"
+    },
+    {
+      "expression": "((1))",
+      "canonical": "1"
+    },
+    {
+      "expression": "-3",
+      "canonical": "(-3)"
+    },
+    {
+      "expression": "+3",
+      "canonical": "(+3)"
+    },
+    {
+      "expression": "--3",
+      "canonical": "(-(-3))"
+    },
+    {
+      "expression": "2*-3",
+      "canonical": "(2 * (-3))"
+    },
+    {
+      "expression": "-2d6 + 3*4",
+      "canonical": "((-2d6) + (3 * 4))"
+    },
+    {
+      "expression": "1d20 + 5",
+      "canonical": "(1d20 + 5)"
+    },
+    {
+      "expression": "  2d6\t+\n1 ",
+      "canonical": "(2d6 + 1)"
+    },
+    {
+      "expression": "score",
+      "canonical": "score"
+    },
+    {
+      "expression": "(score - 10) / 2",
+      "canonical": "((score - 10) / 2)"
+    },
+    {
+      "expression": "ability.str",
+      "canonical": "ability.str"
+    },
+    {
+      "expression": "d6_bonus",
+      "canonical": "d6_bonus"
+    },
+    {
+      "expression": "dex + d6",
+      "canonical": "(dex + 1d6)"
+    },
+    {
+      "expression": "max(1, level / 2)",
+      "canonical": "max(1, (level / 2))"
+    },
+    {
+      "expression": "min(3)",
+      "canonical": "min(3)"
+    },
+    {
+      "expression": "max(1d6, 1d8, 2)",
+      "canonical": "max(1d6, 1d8, 2)"
+    },
+    {
+      "expression": "clamp(x, 0, 10)",
+      "canonical": "clamp(x, 0, 10)"
+    },
+    {
+      "expression": "abs(-5)",
+      "canonical": "abs((-5))"
+    },
+    {
+      "expression": "",
+      "error": {
+        "code": "empty_expression",
+        "position": 0
+      }
+    },
+    {
+      "expression": "   ",
+      "error": {
+        "code": "empty_expression",
+        "position": 0
+      }
+    },
+    {
+      "expression": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "error": {
+        "code": "expression_too_long",
+        "position": 1000
+      }
+    },
+    {
+      "expression": "1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+",
+      "error": {
+        "code": "unexpected_end",
+        "position": 1000
+      }
+    },
+    {
+      "expression": "2d6 # note",
+      "error": {
+        "code": "unexpected_character",
+        "position": 4
+      }
+    },
+    {
+      "expression": "2d6 + \u2694",
+      "error": {
+        "code": "unexpected_character",
+        "position": 6
+      }
+    },
+    {
+      "expression": "1 + * #",
+      "error": {
+        "code": "unexpected_character",
+        "position": 6
+      }
+    },
+    {
+      "expression": "1 + # \u2694",
+      "error": {
+        "code": "unexpected_character",
+        "position": 6
+      }
+    },
+    {
+      "expression": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\ud83c\udfb2",
+      "error": {
+        "code": "unexpected_character",
+        "position": 999
+      }
+    },
+    {
+      "expression": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\u2694",
+      "error": {
+        "code": "unexpected_character",
+        "position": 1001
+      }
+    },
+    {
+      "expression": "1.5",
+      "error": {
+        "code": "invalid_token",
+        "position": 0
+      }
+    },
+    {
+      "expression": "2d6x",
+      "error": {
+        "code": "invalid_token",
+        "position": 0
+      }
+    },
+    {
+      "expression": "Dex",
+      "error": {
+        "code": "invalid_token",
+        "position": 0
+      }
+    },
+    {
+      "expression": "50%",
+      "error": {
+        "code": "invalid_token",
+        "position": 0
+      }
+    },
+    {
+      "expression": "a..b",
+      "error": {
+        "code": "invalid_token",
+        "position": 0
+      }
+    },
+    {
+      "expression": "9007199254740992",
+      "error": {
+        "code": "number_out_of_range",
+        "position": 0
+      }
+    },
+    {
+      "expression": "0d6",
+      "error": {
+        "code": "dice_count_out_of_range",
+        "position": 0
+      }
+    },
+    {
+      "expression": "1001d6",
+      "error": {
+        "code": "dice_count_out_of_range",
+        "position": 0
+      }
+    },
+    {
+      "expression": "d0",
+      "error": {
+        "code": "dice_sides_out_of_range",
+        "position": 0
+      }
+    },
+    {
+      "expression": "1 + d1000001",
+      "error": {
+        "code": "dice_sides_out_of_range",
+        "position": 4
+      }
+    },
+    {
+      "expression": "4d6kh0",
+      "error": {
+        "code": "selector_count_out_of_range",
+        "position": 0
+      }
+    },
+    {
+      "expression": "4d6kh5",
+      "error": {
+        "code": "selector_count_out_of_range",
+        "position": 0
+      }
+    },
+    {
+      "expression": "4d6dl4",
+      "error": {
+        "code": "selector_count_out_of_range",
+        "position": 0
+      }
+    },
+    {
+      "expression": "1d6dl",
+      "error": {
+        "code": "selector_count_out_of_range",
+        "position": 0
+      }
+    },
+    {
+      "expression": "foo(1)",
+      "error": {
+        "code": "unknown_function",
+        "position": 0
+      }
+    },
+    {
+      "expression": "abs(1, 2)",
+      "error": {
+        "code": "wrong_argument_count",
+        "position": 0
+      }
+    },
+    {
+      "expression": "clamp(1, 2)",
+      "error": {
+        "code": "wrong_argument_count",
+        "position": 0
+      }
+    },
+    {
+      "expression": "abs(1, foo(2))",
+      "error": {
+        "code": "unknown_function",
+        "position": 7
+      }
+    },
+    {
+      "expression": "max + 1",
+      "error": {
+        "code": "reserved_name",
+        "position": 0
+      }
+    },
+    {
+      "expression": "max()",
+      "error": {
+        "code": "unexpected_token",
+        "position": 4
+      }
+    },
+    {
+      "expression": "max(1,)",
+      "error": {
+        "code": "unexpected_token",
+        "position": 6
+      }
+    },
+    {
+      "expression": "max(1 2)",
+      "error": {
+        "code": "unexpected_token",
+        "position": 6
+      }
+    },
+    {
+      "expression": "max(1",
+      "error": {
+        "code": "unexpected_end",
+        "position": 5
+      }
+    },
+    {
+      "expression": "1 +",
+      "error": {
+        "code": "unexpected_end",
+        "position": 3
+      }
+    },
+    {
+      "expression": "(1 + 2",
+      "error": {
+        "code": "unexpected_end",
+        "position": 6
+      }
+    },
+    {
+      "expression": "1 + 2)",
+      "error": {
+        "code": "unexpected_token",
+        "position": 5
+      }
+    },
+    {
+      "expression": "2d6 3",
+      "error": {
+        "code": "unexpected_token",
+        "position": 4
+      }
+    },
+    {
+      "expression": "1 + 2 d6",
+      "error": {
+        "code": "unexpected_token",
+        "position": 6
+      }
+    },
+    {
+      "expression": "*3",
+      "error": {
+        "code": "unexpected_token",
+        "position": 0
+      }
+    },
+    {
+      "expression": "2d6(1)",
+      "error": {
+        "code": "unexpected_token",
+        "position": 3
+      }
+    },
+    {
+      "expression": "()",
+      "error": {
+        "code": "unexpected_token",
+        "position": 1
+      }
+    }
+  ]
+}

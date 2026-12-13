@@ -1,0 +1,45 @@
+(* tabletopsdk expression grammar, v0 (draft).
+   Covers dice notation ("4d6kh3 + 2") and rule formulas ("(score - 10) / 2").
+   Semantics, limits, and error codes are in spec/expressions.md.
+
+   Notation: ISO 14977 EBNF. Terminals are quoted. The parser works on the
+   tokens produced by the lexical rules at the end of this file. *)
+
+expression   = sum ;
+
+sum          = product , { ( "+" | "-" ) , product } ;      (* left-associative *)
+product      = unary , { ( "*" | "/" ) , unary } ;          (* left-associative *)
+unary        = ( "+" | "-" ) , unary
+             | primary ;
+primary      = INTEGER
+             | DICE
+             | call
+             | IDENTIFIER
+             | "(" , sum , ")" ;
+call         = IDENTIFIER , "(" , sum , { "," , sum } , ")" ;
+
+(* ---- Lexical rules ----
+
+   Input is ASCII only. Whitespace (space, tab, CR, LF) separates tokens and is
+   otherwise ignored. Single-character tokens: + - * / ( ) ,
+
+   A WORD is a maximal run of characters from [A-Za-z0-9_.%]. Each word is
+   classified, in this order, as exactly one of the following; a word matching
+   none of them is an "invalid_token" error. *)
+
+INTEGER      = digit , { digit } ;
+
+(* Case-insensitive: "2D6KH1" is valid. *)
+DICE         = [ count ] , "d" , sides , [ selector ] ;
+count        = digit , { digit } ;
+sides        = digit , { digit } | "%" ;
+selector     = ( "kh" | "kl" | "dh" | "dl" | "k" ) , [ digit , { digit } ] ;
+
+(* Case-sensitive, lowercase. Dotted segments allow namespaces ("ability.str"). *)
+IDENTIFIER   = segment , { "." , segment } ;
+segment      = ( lower | "_" ) , { lower | digit | "_" } ;
+
+digit        = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+lower        = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i" | "j" | "k"
+             | "l" | "m" | "n" | "o" | "p" | "q" | "r" | "s" | "t" | "u" | "v"
+             | "w" | "x" | "y" | "z" ;

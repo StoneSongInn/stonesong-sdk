@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ashahide/tabletopsdk/spec/schemas/roll-result.schema.json",
+  "title": "RollResult",
+  "description": "The result of evaluating an expression. See spec/expressions.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["expression", "total", "dice"],
+  "properties": {
+    "expression": {
+      "description": "The input expression exactly as given.",
+      "type": "string",
+      "maxLength": 1000
+    },
+    "total": {
+      "description": "The value of the expression.",
+      "$ref": "#/$defs/safeInteger"
+    },
+    "dice": {
+      "description": "Every dice term, in evaluation order.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/diceTerm" }
+    }
+  },
+  "$defs": {
+    "safeInteger": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "diceTerm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["notation", "position", "count", "sides", "selector", "rolls", "subtotal"],
+      "properties": {
+        "notation": {
+          "description": "Canonical form of the term, for example 4d6kh3.",
+          "type": "string",
+          "pattern": "^[0-9]+d[0-9]+((kh|kl|dh|dl)[0-9]+)?$"
+        },
+        "position": {
+          "description": "Zero-based offset of the term in the expression.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "count": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "sides": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+        "selector": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["mode", "count"],
+              "properties": {
+                "mode": { "enum": ["keep_highest", "keep_lowest", "drop_highest", "drop_lowest"] },
+                "count": { "type": "integer", "minimum": 1 }
+              }
+            }
+          ]
+        },
+        "rolls": {
+          "description": "Every die rolled, in roll order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "kept"],
+            "properties": {
+              "value": { "type": "integer", "minimum": 1 },
+              "kept": { "type": "boolean" }
+            }
+          }
+        },
+        "subtotal": {
+          "description": "Sum of the kept dice.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

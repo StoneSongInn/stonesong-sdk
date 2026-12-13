@@ -2,15 +2,16 @@
 
 The language-neutral contracts that every implementation must satisfy. This
 directory is the source of truth: when the spec and an implementation disagree,
-the implementation is wrong.
+the implementation is wrong. The spec is versioned with the repository
+(`VERSION`); documents marked "v0 (draft)" may still change.
 
-Planned contents:
+| Path | Contents |
+|------|----------|
+| [`rng.md`](rng.md) | `RandomSource`, the deterministic generator (xoshiro128\*\*), seeding, and range reduction |
+| [`expressions.md`](expressions.md) | Dice notation and formulas: syntax, semantics, limits, errors, canonical form, roll results |
+| [`grammar/expression.ebnf`](grammar/expression.ebnf) | Formal grammar for expressions |
+| [`schemas/`](schemas/) | JSON Schemas for serialized types |
+| [`conformance/`](conformance/) | Shared test vectors run by every implementation |
 
-| Path           | Contents                                                       |
-|----------------|----------------------------------------------------------------|
-| `grammar/`     | Grammar for dice notation and rule formulas (EBNF)             |
-| `schemas/`     | JSON Schemas for serialized types (roll results, units, ...)   |
-| `conformance/` | Shared test vectors (input and expected output) run by the test suite of every language |
-
-The RNG algorithm is also specified here so that a seeded roll produces the
-same result in Python, Go, and JavaScript.
+Workflow for changing a contract: the `implement-contract` skill in
+`.claude/skills/`.

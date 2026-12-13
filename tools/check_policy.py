@@ -140,7 +140,8 @@ def check_manifests() -> Problems:
 
 
 def check_python() -> Problems:
-    allowed = set(sys.stdlib_module_names) | {"tabletopsdk", "tests", "__future__"}
+    local_tools = {path.stem for path in (ROOT / "tools").glob("*.py")}
+    allowed = set(sys.stdlib_module_names) | {"tabletopsdk", "tests", "__future__"} | local_tools
     problems: Problems = []
     for path in walk(".py"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
