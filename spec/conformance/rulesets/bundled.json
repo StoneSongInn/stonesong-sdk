@@ -1,0 +1,38 @@
+{
+  "description": "Load a composition from the default registry (the bundled rulesets), create a unit from its template, and resolve it. Pins each bundled ruleset. See spec/rulesets.md.",
+  "cases": [
+    {
+      "name": "core is empty",
+      "base": "core",
+      "overlays": [],
+      "unit": {
+        "id": "u",
+        "stats": {
+          "a": {
+            "base": 3
+          }
+        }
+      },
+      "result": {
+        "components": [
+          "core"
+        ],
+        "template": {
+          "stats": {},
+          "resources": {},
+          "checks": {}
+        },
+        "resolution": {
+          "stats": {
+            "a": {
+              "value": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          },
+          "resources": {}
+        }
+      }
+    }
+  ]
+}

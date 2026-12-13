@@ -5,9 +5,14 @@ Behavior that can be expressed as data (attributes, skills, damage types,
 conditions, and formulas such as ability modifiers) lives here rather than in
 code.
 
-Planned rulesets:
+Each ruleset is a folder `rulesets/<id>/` holding `ruleset.json` (the document
+format is in [`spec/rulesets.md`](../spec/rulesets.md)) and `ATTRIBUTION.md`
+(required; see `LEGAL.md`). `make bundle` copies both into every language's
+package; `make check` fails if the copies are stale. Hooks, for rules that data
+cannot express, are code in each language under the ruleset's id, pinned by
+vectors in `spec/conformance/rulesets/`.
 
-| Ruleset | Description                                                        |
-|---------|--------------------------------------------------------------------|
-| `core`  | A minimal ruleset with no game-specific rules, used as a base and for tests |
-| `srd52` | Fifth edition rules from the System Reference Document 5.2.1 (CC-BY-4.0); see `LEGAL.md` |
+| Ruleset | Status  | Description                                                        |
+|---------|---------|--------------------------------------------------------------------|
+| `core`  | Bundled | Empty: no stats, resources, checks, or hooks. The default, and a root other rulesets may extend |
+| `srd52` | Planned (M5) | Fifth edition rules from the System Reference Document 5.2.1 (CC-BY-4.0); see `LEGAL.md` |

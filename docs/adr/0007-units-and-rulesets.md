@@ -1,6 +1,6 @@
 # ADR-0007: Units built from templates; rulesets as composable, bundled data
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
 
 ## Context

@@ -5,12 +5,13 @@
  * Every failure the specification describes is thrown as a {@link SpecError}
  * carrying a stable code from {@link ErrorCode} and, where the specification
  * defines one, a zero-based character `position` in the input expression.
- * Engine errors also carry a `subject`: the stat, check, or modifier involved.
+ * Engine, unit, and ruleset errors also carry a `subject`: the stat, check,
+ * modifier, resource, or ruleset involved.
  *
  * @module tabletopsdk/errors
  */
 
-/** Error codes from spec/rng.md, spec/expressions.md, and spec/engine.md. */
+/** Error codes from spec/rng.md, spec/expressions.md, spec/engine.md, spec/units.md, and spec/rulesets.md. */
 export const ErrorCode = Object.freeze({
   // Random number generation
   INVALID_SEED: "invalid_seed",
@@ -43,6 +44,13 @@ export const ErrorCode = Object.freeze({
   INVALID_AMOUNT: "invalid_amount",
   DICE_NOT_ALLOWED: "dice_not_allowed",
   CIRCULAR_DEPENDENCY: "circular_dependency",
+
+  // Units
+  UNKNOWN_RESOURCE: "unknown_resource",
+  UNKNOWN_CHECK: "unknown_check",
+
+  // Rulesets
+  UNKNOWN_RULESET: "unknown_ruleset",
 });
 
 /** @typedef {typeof ErrorCode[keyof typeof ErrorCode]} ErrorCodeName One of the {@link ErrorCode} values. */

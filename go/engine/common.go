@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"math"
 	"regexp"
+	"sort"
 	"strconv"
 
 	"github.com/ashahide/tabletopsdk/go/dice"
@@ -35,6 +36,11 @@ var namePattern = regexp.MustCompile(`^[a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)*$`
 
 // isName reports whether s is a valid name (the expression IDENTIFIER rule).
 func isName(s string) bool { return namePattern.MatchString(s) }
+
+// IsName reports whether s is a valid name: the expression IDENTIFIER rule,
+// such as "ability.dex" or "hit_points". Stats, checks, resources, tags, and
+// modifier ids are names.
+func IsName(s string) bool { return isName(s) }
 
 // isNameValue reports whether v is a string that is a valid name.
 func isNameValue(v any) bool {
@@ -72,6 +78,12 @@ func safeInt(v any) (int64, bool) {
 	return n, inSafeRange(n)
 }
 
+// SafeInt converts a value decoded by encoding/json to a safe integer, in
+// [-(2^53 - 1), 2^53 - 1]. It accepts json.Number (as produced by
+// Decoder.UseNumber), int, int64, and integral float64 values, and rejects
+// everything else, including booleans and nil.
+func SafeInt(v any) (int64, bool) { return safeInt(v) }
+
 // nameList converts a decoded JSON value to a list of names.
 func nameList(v any) ([]string, bool) {
 	switch x := v.(type) {
@@ -94,6 +106,20 @@ func nameList(v any) ([]string, bool) {
 		return names, true
 	}
 	return nil, false
+}
+
+// sortedSet returns the distinct values of names in ascending order, never
+// nil.
+func sortedSet(names []string) []string {
+	out := []string{}
+	for _, name := range names {
+		if i := sort.SearchStrings(out, name); i == len(out) || out[i] != name {
+			out = append(out, "")
+			copy(out[i+1:], out[i:])
+			out[i] = name
+		}
+	}
+	return out
 }
 
 // hasOnly reports whether every key of m is in allowed.
@@ -143,6 +169,13 @@ func (noDice) NextUint32() uint32 { return 0 }
 
 func (noDice) IntBetween(int64, int64) (int64, error) {
 	return 0, specerr.New(specerr.DiceNotAllowed, specerr.NoPosition)
+}
+
+// EvaluateDiceFree evaluates expr, which must contain no dice, with the given
+// variables. Dice are specerr.DiceNotAllowed; evaluation errors keep their
+// code and position. Errors without a subject get subject.
+func EvaluateDiceFree(expr *dice.Expression, variables map[string]int64, subject string) (int64, error) {
+	return evaluateDiceFree(expr, variables, subject)
 }
 
 // evaluateDiceFree evaluates a dice-free expression, attaching subject to

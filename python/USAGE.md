@@ -97,4 +97,49 @@ runtime, for data loaded from JSON.
 `expression`, `roll`, `total`, `success`, `margin`, `tags`, `result`. Hooks must
 roll only with `resolution.rng`.
 
-Modules prefixed `_` (`dice._lexer`, `dice._parser`, `engine._common`) are private.
+### Units (`tabletopsdk.units`)
+
+```python
+from tabletopsdk.units import Unit, UnitTemplate
+
+template = UnitTemplate.from_dict({"stats": {...}, "resources": {...}, "checks": {...}})
+scout = Unit.from_dict({"id": "scout", "stats": {"ability.dex": {"base": 16}}}, template)
+scout.resolve()                                  # UnitResolution(stats, resources)
+scout.change_resource("hit_points", -5)          # engine ResourceChange
+scout.check("initiative", target_number=10, rng=Xoshiro128StarStar(42))
+```
+
+| Symbol | Description |
+|--------|-------------|
+| `UnitTemplate(stats, resources, checks)`, `.from_dict()`, `.to_dict()` | Immutable; `.stats`, `.resources`, `.checks` are name-ordered mappings |
+| `ResourceDefinition(name, maximum, minimum="0")` | Bounds are dice-free formulas over stats |
+| `CheckDefinition(name, roll, *, tags, comparator)` | A named check |
+| `Unit(id, *, template, name, tags, stats, resources, modifiers, pipeline)`, `Unit.from_dict(data, template=None, pipeline=None)` | Mutable; every operation resolves first |
+| `ResourceEntry(name, *, current, maximum, minimum)` | A unit's own resource data |
+| `Unit.resolve()`, `.variables()` | `UnitResolution(stats, resources)` with `ResourceState(current, minimum, maximum)`; stat values by name |
+| `Unit.change_resource(name, n)`, `.set_resource(name, n)` | Return engine `ResourceChange` |
+| `Unit.check(name, *, target_number, modifiers, variables, rng)` | Template check through `unit.pipeline`; call variables replace stats |
+| `Unit.add_modifier(m)`, `.remove_modifier(id)`, `.to_dict()` | `to_dict` does not resolve |
+
+### Rulesets (`tabletopsdk.rulesets`)
+
+```python
+from tabletopsdk.rulesets import load
+
+ruleset = load()                        # TABLETOPSDK_RULESET, ./tabletopsdk.json, or core
+ruleset = load({"ruleset": "core", "overlays": []})
+unit = ruleset.create_unit({"id": "box"})
+```
+
+| Symbol | Description |
+|--------|-------------|
+| `RulesetDefinition(document, install=None)` | Validated document plus optional hook installer `install(pipeline)` |
+| `Registry()`, `.register(document, install=None)`, `.get(id)`, `.ids()`, `.compose(base, overlays)`, `.load(config)` | Mutable registry |
+| `Ruleset` | `.components`, `.template`, `.pipeline()` (new each call), `.create_unit(data)` |
+| `Config(ruleset, overlays=())`, `.from_dict()`, `.to_dict()` | Frozen |
+| `resolve_config(explicit=None, environment=None, file=None)` | Pure precedence function |
+| `load_config(explicit=None, *, environ=None, directory=None)` | Reads `TABLETOPSDK_RULESET` and `tabletopsdk.json` when needed |
+| `default_registry()`, `load(config=None)` | Bundled rulesets (copied by `make bundle` into `rulesets/data/`) |
+
+Modules prefixed `_` (`dice._lexer`, `dice._parser`, `engine._common`,
+`rulesets._bundled`) are private.

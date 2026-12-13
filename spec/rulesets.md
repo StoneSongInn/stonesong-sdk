@@ -1,6 +1,6 @@
 # Rulesets: documents, composition, registry, and configuration
 
-Status: v0 (draft). Conformance vectors: `conformance/rulesets/` (to be added).
+Status: v0 (draft). Conformance vectors: [`conformance/rulesets/`](conformance/rulesets/).
 
 Rulesets are layer 4: the rules of a particular game, as data wherever
 possible. A ruleset provides a [unit template](units.md) and, optionally, code
@@ -56,7 +56,8 @@ ruleset that reaches itself through `extends` is `circular_dependency`
 **Merging.** Starting from an empty template, each component's `stats`,
 `resources`, and `checks` entries are added in component order; an entry
 replaces any earlier entry with the same name, whole. The merged template is
-then validated as a unit template.
+then validated as a unit template; it is reported in normalized form (see
+[units](units.md)).
 
 **Hooks.** A composition's pipeline is a new engine pipeline to which each
 component's hook installer (if it has one) is applied in component order. Hooks
@@ -102,7 +103,7 @@ present:
 
 1. a configuration passed explicitly;
 2. the environment variable `TABLETOPSDK_RULESET`: a ruleset id, with no
-   overlays;
+   overlays (an empty value counts as unset);
 3. a `tabletopsdk.json` file in the current directory, containing a
    configuration;
 4. the default, `{ "ruleset": "core", "overlays": [] }`.
@@ -112,7 +113,8 @@ Resolving the configuration is a pure function of the three possible inputs
 implementation exposes. Python and Go also provide a helper that reads the
 environment and the file; the JavaScript core does not read the host
 environment (callers pass those inputs in). Malformed JSON in the file is
-`invalid_definition` (subject: `config`).
+`invalid_definition` (subject: `config`). Sources after the first one present are
+not read, so a malformed file is ignored when the environment variable is set.
 
 ## Errors
 
@@ -125,10 +127,10 @@ These extend the engine's and units' errors.
 `invalid_definition` covers malformed documents, duplicate registration, and
 bad configuration; `circular_dependency` covers `extends` cycles.
 
-## Conformance vectors (planned)
+## Conformance vectors
 
 | File                       | Cases                                                      |
 |----------------------------|------------------------------------------------------------|
-| `rulesets/compose.json`    | registered documents + base + overlays → component ids and merged template; or error |
-| `rulesets/config.json`     | explicit config, environment value, file contents → effective configuration; or error |
-| `rulesets/bundled.json`    | bundled id + unit + operations → results, pinning each bundled ruleset |
+| `rulesets/compose.json`    | documents registered in order + base + overlays → component ids and merged template; or error |
+| `rulesets/config.json`     | explicit config, environment value, file text → effective configuration; or error |
+| `rulesets/bundled.json`    | composition from the default registry + unit → component ids, template, and resolution |

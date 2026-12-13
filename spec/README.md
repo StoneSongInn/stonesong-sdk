@@ -10,8 +10,8 @@ the implementation is wrong. The spec is versioned with the repository
 | [`rng.md`](rng.md) | `RandomSource`, the deterministic generator (xoshiro128\*\*), seeding, and range reduction |
 | [`expressions.md`](expressions.md) | Dice notation and formulas: syntax, semantics, limits, errors, canonical form, roll results |
 | [`engine.md`](engine.md) | Modifiers, stats, resources, checks, and the resolution pipeline |
-| [`units.md`](units.md) | Unit templates, units, resolution, resources, and checks (v0 draft) |
-| [`rulesets.md`](rulesets.md) | Ruleset documents, composition and overlays, registry, bundling, configuration (v0 draft) |
+| [`units.md`](units.md) | Unit templates, units, resolution, resources, and checks |
+| [`rulesets.md`](rulesets.md) | Ruleset documents, composition and overlays, registry, bundling, configuration |
 | [`grammar/expression.ebnf`](grammar/expression.ebnf) | Formal grammar for expressions |
 | [`schemas/`](schemas/) | JSON Schemas for serialized types |
 | [`conformance/`](conformance/) | Shared test vectors run by every implementation |

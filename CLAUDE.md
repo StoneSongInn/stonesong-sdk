@@ -6,7 +6,7 @@ implementations. Public repository: keep history and docs clean.
 ## Commands
 
 `make all` (policy checks, lint, tests) must pass before any commit. Narrower targets:
-`make check`, `make lint`, `make test-py|test-go|test-js`, `make fmt`, `make vectors`, `make wiki-diff`.
+`make check`, `make lint`, `make test-py|test-go|test-js`, `make fmt`, `make vectors`, `make bundle`, `make wiki-diff`.
 
 ## Rules
 

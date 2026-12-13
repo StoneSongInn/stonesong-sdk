@@ -94,6 +94,12 @@ def make_modifier(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def modifier_json(data: dict[str, Any]) -> dict[str, Any]:
+    """The serialized form of a valid modifier, with every field present."""
+    m = make_modifier(data)
+    return {k: m[k] for k in ("id", "source", "target", "operation", "value", "priority", "group")}
+
+
 def matches(modifier: dict[str, Any], name: str, tags: list[str]) -> bool:
     target = modifier["target"]
     return target == name if not target.startswith("#") else target[1:] in tags

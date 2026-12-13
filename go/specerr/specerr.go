@@ -13,8 +13,8 @@ import (
 	"strings"
 )
 
-// Code is an error code from spec/rng.md, spec/expressions.md, or
-// spec/engine.md.
+// Code is an error code from spec/rng.md, spec/expressions.md,
+// spec/engine.md, spec/units.md, or spec/rulesets.md.
 type Code string
 
 // Error codes. The string values are part of the cross-language contract.
@@ -50,6 +50,13 @@ const (
 	InvalidAmount      Code = "invalid_amount"
 	DiceNotAllowed     Code = "dice_not_allowed"
 	CircularDependency Code = "circular_dependency"
+
+	// Units.
+	UnknownResource Code = "unknown_resource"
+	UnknownCheck    Code = "unknown_check"
+
+	// Rulesets.
+	UnknownRuleset Code = "unknown_ruleset"
 )
 
 // NoPosition is the Position of an error that has no location.
@@ -62,8 +69,9 @@ type Error struct {
 	// Position is the zero-based character offset in the expression, or
 	// NoPosition.
 	Position int
-	// Subject is the name of the stat or check, or the id of the modifier,
-	// involved in an engine error, or "" for none.
+	// Subject is the name of the stat, check, or resource, the id of the
+	// modifier, unit, or ruleset, or "config", involved in an error, or ""
+	// for none.
 	Subject string
 }
 

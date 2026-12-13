@@ -37,3 +37,10 @@ All notable changes to this project are documented here. The format follows
   `Named`/`Tagged`/`ParseTarget`) replaces `"#tag"` strings in code. The
   serialized form is unchanged. Enum parameters are typed as the enum in
   Python and as unions of their values in JavaScript JSDoc.
+- Units (`spec/units.md`) and rulesets (`spec/rulesets.md`, ADR-0007) in
+  Python, Go, and JavaScript: unit templates with resource bounds computed from
+  stats and named checks; units that resolve before every operation; ruleset
+  documents that compose through `extends` and overlays, with hook installers;
+  a registry; configuration from code, `TABLETOPSDK_RULESET`, or
+  `tabletopsdk.json`; and the empty `core` ruleset, bundled into each package by
+  `make bundle`. New wiki page: Units and Rulesets.

@@ -1,6 +1,6 @@
 # Units: templates, units, and their resolution
 
-Status: v0 (draft). Conformance vectors: `conformance/units/` (to be added).
+Status: v0 (draft). Conformance vectors: [`conformance/units/`](conformance/units/).
 
 Units are layer 3: the game entities (creatures, characters, monsters,
 vehicles) that own stats, resources, and modifiers and make checks. Like the
@@ -50,8 +50,19 @@ entry's name as subject. Expression text that does not parse keeps its parse
 error (subject: the entry); dice in a resource bound are `dice_not_allowed`
 (subject: the resource). Checks may contain dice.
 
-Validation is structural: whether a formula's variables exist is known only
-when a unit is resolved.
+Within one entry, the structural checks (`invalid_definition`) come before
+parsing; `maximum` is parsed and checked for dice before `minimum`. Validation is
+structural: whether a formula's variables exist is known only when a unit is
+resolved.
+
+Tags everywhere in this document are sets: duplicates are ignored, and tags are
+serialized in ascending order.
+
+**Normalized form.** A template serializes with all three maps present and in
+name order; a stat as `{"base": n}` or `{"formula": text}`, plus `tags` only
+when non-empty; a resource definition with both `maximum` and `minimum`; a
+check definition with `roll`, `tags`, and `comparator`. Expression text is kept
+as given.
 
 ## Units
 
@@ -129,6 +140,10 @@ with both maps in name order.
 
 ### Operations
 
+Each operation validates what it can without resolving (an unknown resource or
+check name), then resolves the unit, then performs the operation. Clamping done
+by resolution is kept even if the operation then fails.
+
 | Operation                                  | Result                                                      |
 |--------------------------------------------|-------------------------------------------------------------|
 | `resolve()`                                | The resolution result                                       |
@@ -141,7 +156,7 @@ with both maps in name order.
 
 A resource name that is not one of the unit's resources is `unknown_resource`
 (subject: the name). Resource amounts follow the engine (`invalid_amount`,
-`overflow`).
+`overflow`), checked after resolution.
 
 ### Checks
 
@@ -160,9 +175,11 @@ engine's default pipeline):
 A name with no check definition is `unknown_check` (subject: the name). Errors
 from resolving the unit or the check are reported as they are.
 
-`to_dict()` returns the unit's data in the form above: `name`, `tags`, `stats`,
-`resources`, and `modifiers` always present, maps in name order, a resource's
-`current` present once it has been set or resolved.
+`to_dict()` returns the unit's data: `id`, `name`, `tags`, `stats` (the unit's
+own, normalized as in templates), `resources`, and `modifiers` (each with all
+seven fields), with maps in name order. A resource appears if the unit has an
+entry for it (its given `maximum` and `minimum`) or once its `current` is known;
+`current` is present once it has been set or resolved.
 
 ## Errors
 
@@ -173,11 +190,10 @@ These extend the engine's errors.
 | `unknown_resource` | resource name  | A resource operation names no resource of the unit |
 | `unknown_check`    | check name     | `check` names no check definition             |
 
-## Conformance vectors (planned)
+## Conformance vectors
 
-| File                    | Cases                                                         |
-|-------------------------|---------------------------------------------------------------|
-| `units/templates.json`  | template → valid, or error                                    |
-| `units/resolve.json`    | template + unit → resolution result; or error                 |
-| `units/resources.json`  | template + unit + operations (including modifier changes) → resource changes and final resolution; or error |
-| `units/checks.json`     | template + unit + check call + seed → check result; or error  |
+| File                     | Cases                                                         |
+|--------------------------|---------------------------------------------------------------|
+| `units/resolve.json`     | template + unit → resolution result; or error (template, unit, or resolution) |
+| `units/operations.json`  | unit + operations (resolve, variables, resource changes, modifier changes) → each result and the serialized unit; or error |
+| `units/checks.json`      | unit + check call + seed → check result (default pipeline); or error |

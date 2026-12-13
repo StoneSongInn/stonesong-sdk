@@ -266,6 +266,25 @@ func ModifierFromMap(m map[string]any) (*Modifier, error) {
 	return in.build()
 }
 
+// ToMap returns the modifier's serialized form, with all seven fields:
+// "id", "source", "target" (text form), "operation", "value" (expression
+// text), "priority", and "group" (nil for none).
+func (m *Modifier) ToMap() map[string]any {
+	var group any
+	if m.Group != "" {
+		group = m.Group
+	}
+	return map[string]any{
+		"id":        m.ID,
+		"source":    m.Source,
+		"target":    m.Target.String(),
+		"operation": string(m.Operation),
+		"value":     m.Value.Text(),
+		"priority":  m.Priority,
+		"group":     group,
+	}
+}
+
 // Matches reports whether the modifier applies to t.
 func (m *Modifier) Matches(t Target) bool {
 	return m.Target.Matches(t)

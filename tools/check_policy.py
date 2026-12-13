@@ -245,11 +245,21 @@ def check_rulesets() -> Problems:
     rulesets = ROOT / "rulesets"
     if not rulesets.is_dir():
         return []
-    return [
-        f"{rel(folder)}: missing ATTRIBUTION.md (see LEGAL.md)"
-        for folder in sorted(rulesets.iterdir())
-        if folder.is_dir() and not (folder / "ATTRIBUTION.md").is_file()
-    ]
+    problems: Problems = []
+    for folder in sorted(p for p in rulesets.iterdir() if p.is_dir()):
+        if not (folder / "ATTRIBUTION.md").is_file():
+            problems.append(f"{rel(folder)}: missing ATTRIBUTION.md (see LEGAL.md)")
+        document = folder / "ruleset.json"
+        try:
+            data = json.loads(document.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            problems.append(f"{rel(document)}: missing or not valid JSON (see spec/rulesets.md)")
+            continue
+        if not isinstance(data, dict) or data.get("id") != folder.name:
+            problems.append(f"{rel(document)}: id must equal the folder name")
+        elif not isinstance(data.get("license"), str) or not data["license"]:
+            problems.append(f"{rel(document)}: missing license (an SPDX identifier)")
+    return problems
 
 
 # Publisher names and trademarks may appear only in LEGAL.md and ATTRIBUTION.md

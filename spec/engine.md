@@ -174,8 +174,8 @@ for `set`), and `applied = after - before`, which is smaller in magnitude than
 `requested` when clamping occurs. An `amount` that is not a safe integer is
 `invalid_amount`; a `requested` outside the safe range is `overflow`. Neither
 changes the resource. Rulesets build richer behavior (temporary amounts,
-overflow damage) on top. In v0 `maximum` is a fixed integer; deriving it from a
-stat arrives with units (layer 3).
+overflow damage) on top. Here `maximum` is a fixed integer; units derive bounds
+from stats (see [units](units.md)).
 
 ## Checks
 
