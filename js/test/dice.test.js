@@ -21,6 +21,28 @@ describe("parse vectors", () => {
   }
 });
 
+describe("transform vectors", () => {
+  for (const c of load("dice/transforms.json")) {
+    test(c.name, () => {
+      const action = () => {
+        const expression = Expression.parse(c.expression);
+        return "scale" in c.transform
+          ? expression.scaleDice(c.transform.scale).text
+          : expression.replaceDice(c.transform.replace[0], c.transform.replace[1]).text;
+      };
+      if (c.error) {
+        assert.throws(action, (/** @type {any} */ error) => {
+          assert.equal(error.name, "SpecError");
+          assert.deepEqual([error.code, error.position], [c.error.code, c.error.position ?? null]);
+          return true;
+        });
+      } else {
+        assert.equal(action(), c.result);
+      }
+    });
+  }
+});
+
 describe("evaluate vectors", () => {
   for (const c of load("dice/evaluate.json")) {
     test(`${c.expression} ${JSON.stringify(c.variables ?? {})}`, () => {

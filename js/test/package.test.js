@@ -20,3 +20,13 @@ test("every subpath export resolves to a module", async () => {
     assert.ok(Object.keys(module).length > 0, target);
   }
 });
+
+test("the root entry re-exports every subpath's API", async () => {
+  const root = await import("../src/index.js");
+  for (const name of ["rng", "dice", "engine", "units", "rulesets"]) {
+    const module = await import(`../src/${name}/index.js`);
+    for (const [key, value] of Object.entries(module)) {
+      assert.equal(/** @type {Record<string, unknown>} */ (root)[key], value, `${name}: ${key}`);
+    }
+  }
+});

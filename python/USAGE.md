@@ -59,6 +59,7 @@ attack.evaluate(Xoshiro128StarStar(42), {"bonus": 5})   # RollResult(total=20, .
 | `dice.nodes.*Node` | Expression tree: `NumberNode`, `DiceNode`, `VariableNode`, `UnaryNode`, `BinaryNode`, `CallNode` |
 
 | `Expression.dice_nodes()` | Dice terms in evaluation order |
+| `Expression.scale_dice(factor)`, `.replace_dice(index, term)` | Dice transforms; return a new `Expression` in canonical form |
 | `errors.SpecError.subject`, `.with_subject(s)` | Stat, check, or modifier involved in an engine error |
 
 ### Engine (`tabletopsdk.engine`)
@@ -72,12 +73,15 @@ resolve_check(request, Xoshiro128StarStar(42))          # CheckResult(total=19, 
 
 pipeline = Pipeline()                                   # defaults registered at order 0
 pipeline.add_hook(Stage.EVALUATE, my_hook, order=1)     # hook(resolution) -> None
+
+from tabletopsdk.engine import DamagePart, DamageRequest, resolve_damage
+resolve_damage(DamageRequest("scimitar", [DamagePart("slashing", "1d6 + 2")]), Xoshiro128StarStar(42))  # total 7
 ```
 
 | Symbol | Description |
 |--------|-------------|
-| `Operation` | `StrEnum` in phase order: `SET, ADD, MULTIPLY, DIVIDE, MINIMUM, MAXIMUM` |
-| `Modifier(id, target, operation, value, *, source, priority, group)` | Frozen, validated; `.from_dict()`, `.to_dict()`, `.matches(target)`; `value` is an `Expression`; `target` is a `ModifierTarget` |
+| `Operation` | `StrEnum` in phase order: `SET, ADD, MULTIPLY, DIVIDE, MINIMUM, MAXIMUM`, then `TAG` (phase -1; `.numeric` is false) |
+| `Modifier(id, target, operation, value, *, source, priority, group)` | Frozen, validated; `.from_dict()`, `.to_dict()`, `.matches(target)`; `.text` is the value as given; `.value` is its `Expression`, or `None` for `TAG`; `target` is a `ModifierTarget` |
 | `ModifierTarget.named(n)`, `.tagged(t)`, `.parse(text)` | Frozen `(kind: TargetKind, value)`; `str()` gives `"name"` or `"#tag"` |
 | `Target(name, tags)` | What modifiers match |
 | `apply_modifiers(target, base, modifiers, variables)` | Dice-free application; returns `ModifierOutcome(value, applied, suppressed)` |
@@ -87,7 +91,10 @@ pipeline.add_hook(Stage.EVALUATE, my_hook, order=1)     # hook(resolution) -> No
 | `CheckRequest(name, roll, *, tags, target_number, comparator, modifiers, variables)` | Mutable for hooks; `.from_dict()` takes the spec form |
 | `Comparator` | `AT_LEAST` (default), `GREATER_THAN`, `AT_MOST`, `LESS_THAN`, `EQUAL` |
 | `CheckResult` | Frozen; `.to_dict()` gives the spec form |
-| `Stage`, `Resolution`, `Hook`, `Pipeline`, `resolve_check(request, rng=None)` | Resolution pipeline |
+| `Stage`, `Resolution`, `Hook`, `Pipeline`, `resolve_check(request, rng=None)` | Check resolution pipeline |
+| `StagedPipeline` | Generic base: `.add_hook(stage, hook, order=0)`, `.hooks(stage)` |
+| `DamagePart(type, roll, tags)`, `DamageRequest(name, parts, *, tags, modifiers, variables)` | `.from_dict()` takes the spec form; parts may be mappings |
+| `DamagePipeline`, `DamageResolution`, `PartResolution`, `DamageHook`, `resolve_damage(request, rng=None)` | Damage pipeline (same `Stage`s); `DamageResult(name, parts, total, tags)` with `DamagePartResult` |
 
 Typed parameters are annotated with the enum (`Operation`, `Comparator`,
 `Stage`, `ModifierTarget`); their serialized strings are also accepted at
@@ -96,6 +103,11 @@ runtime, for data loaded from JSON.
 `Resolution` fields: `request`, `rng`, `effective`, `suppressed`, `base_expression`,
 `expression`, `roll`, `total`, `success`, `margin`, `tags`, `result`. Hooks must
 roll only with `resolution.rng`.
+
+`DamageResolution` fields: `request`, `rng`, `parts` (`PartResolution`: `part`,
+`effective`, `suppressed`, `base_expression`, `expression`, `roll`, `amount`),
+`tags` (starts as the request's), `total`, `result`. `modify` builds each
+`expression`; a hook after it may replace it (for example with `scale_dice(2)`).
 
 ### Units (`tabletopsdk.units`)
 
@@ -111,14 +123,20 @@ scout.check("initiative", target_number=10, rng=Xoshiro128StarStar(42))
 
 | Symbol | Description |
 |--------|-------------|
-| `UnitTemplate(stats, resources, checks)`, `.from_dict()`, `.to_dict()` | Immutable; `.stats`, `.resources`, `.checks` are name-ordered mappings |
-| `ResourceDefinition(name, maximum, minimum="0")` | Bounds are dice-free formulas over stats |
-| `CheckDefinition(name, roll, *, tags, comparator)` | A named check |
-| `Unit(id, *, template, name, tags, stats, resources, modifiers, pipeline)`, `Unit.from_dict(data, template=None, pipeline=None)` | Mutable; every operation resolves first |
+| `UnitTemplate(stats, resources, checks, actions, damage, *, partial=False)`, `.from_dict(data, *, partial=False)`, `.to_dict()` | Immutable; `.stats`, `.resources`, `.checks`, `.actions` are name-ordered mappings; `.damage` is a `DamageEntry` or `None`; `partial` skips the damage entry's resource check (ruleset documents) |
+| `ResourceDefinition(name, maximum, minimum="0", initial=None)` | Bounds and starting amount are dice-free formulas over stats |
+| `CheckDefinition(name, roll, *, tags, comparator)`, `.from_dict(name, data)` | A named check |
+| `ActionDefinition(name, check, against=None, damage=())`, `.from_dict(name, data)` | `ActionPart(type, roll, tags, when)` |
+| `DamageEntry(resource, buffers=())` | Where damage goes |
+| `Unit(id, *, template, name, tags, stats, resources, actions, modifiers, pipelines)`, `Unit.from_dict(data, template=None, pipelines=None)` | Mutable; every operation resolves first; `.actions` merges the template's and the unit's |
+| `Pipelines(check, damage, intake)` | A unit's pipelines; each defaults to a new pipeline |
 | `ResourceEntry(name, *, current, maximum, minimum)` | A unit's own resource data |
 | `Unit.resolve()`, `.variables()` | `UnitResolution(stats, resources)` with `ResourceState(current, minimum, maximum)`; stat values by name |
 | `Unit.change_resource(name, n)`, `.set_resource(name, n)` | Return engine `ResourceChange` |
-| `Unit.check(name, *, target_number, modifiers, variables, rng)` | Template check through `unit.pipeline`; call variables replace stats |
+| `Unit.check(name, *, target_number, modifiers, variables, rng)` | Template check through `unit.pipelines.check`; call variables replace stats |
+| `Unit.act(name, target, *, modifiers, variables, rng)` | `ActionResult(check, damage, intake)`; damage and intake are `None` when none was dealt |
+| `Unit.take_damage(instances)` | `IntakeResult(instances, total, changes, tags)`; instances are `DamageInstance(type, amount)` or dicts with exactly `type` and `amount` |
+| `IntakePipeline`, `IntakeStage` (`ADJUST`, `APPLY`), `IntakeResolution`, `IntakeHook` | Intake pipeline; resolution fields `unit`, `resolution`, `instances` (`InstanceResult`: `type`, `amount`, `adjusted`), `total`, `changes` (`ResourceSpend`), `tags`, `result` |
 | `Unit.add_modifier(m)`, `.remove_modifier(id)`, `.to_dict()` | `to_dict` does not resolve |
 
 ### Rulesets (`tabletopsdk.rulesets`)
@@ -133,9 +151,9 @@ unit = ruleset.create_unit({"id": "box"})
 
 | Symbol | Description |
 |--------|-------------|
-| `RulesetDefinition(document, install=None)` | Validated document plus optional hook installer `install(pipeline)` |
+| `RulesetDefinition(document, install=None)` | Validated document plus optional hook installer `install(pipelines)`; `.units` |
 | `Registry()`, `.register(document, install=None)`, `.get(id)`, `.ids()`, `.compose(base, overlays)`, `.load(config)` | Mutable registry |
-| `Ruleset` | `.components`, `.template`, `.pipeline()` (new each call), `.create_unit(data)` |
+| `Ruleset` | `.components`, `.template`, `.units`, `.pipelines()` (new each call), `.create_unit(data)`, `.unit(name, id)` |
 | `Config(ruleset, overlays=())`, `.from_dict()`, `.to_dict()` | Frozen |
 | `resolve_config(explicit=None, environment=None, file=None)` | Pure precedence function |
 | `load_config(explicit=None, *, environ=None, directory=None)` | Reads `TABLETOPSDK_RULESET` and `tabletopsdk.json` when needed |

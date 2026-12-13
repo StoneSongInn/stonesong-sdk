@@ -188,19 +188,9 @@ func CheckRequestFromMap(m map[string]any) (*CheckRequest, error) {
 			return nil, invalid
 		}
 	}
-	var rawModifiers []map[string]any
-	if raw, present := m["modifiers"]; present {
-		switch list := raw.(type) {
-		case []map[string]any:
-			rawModifiers = list
-		case []any:
-			for _, item := range list {
-				spec, _ := item.(map[string]any)
-				rawModifiers = append(rawModifiers, spec)
-			}
-		default:
-			return nil, invalid
-		}
+	rawModifiers, ok := mapList(m, "modifiers")
+	if !ok {
+		return nil, invalid
 	}
 	modifiers := make([]*Modifier, 0, len(rawModifiers))
 	for _, spec := range rawModifiers {
@@ -253,6 +243,6 @@ type CheckResult struct {
 	Applied []string `json:"applied"`
 	// Suppressed lists the ids of the modifiers suppressed, in listed order.
 	Suppressed []string `json:"suppressed"`
-	// Tags are the names added by pipeline hooks, sorted.
+	// Tags are the resolution's tags (from Tag modifiers and hooks), sorted.
 	Tags []string `json:"tags"`
 }

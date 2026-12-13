@@ -1,10 +1,10 @@
 // Package engine implements the engine (layer 2) of tabletopsdk: modifiers,
-// stats, resources, checks, and the check resolution pipeline, as specified
-// in spec/engine.md.
+// stats, resources, checks, damage, and their resolution pipelines, as
+// specified in spec/engine.md.
 //
 // Like the layers below it, the engine knows nothing about any particular
 // game. Rulesets supply names, formulas, and rules, and plug behavior into
-// the resolution Pipeline with hooks.
+// the check Pipeline and the DamagePipeline with hooks.
 //
 //	bless, _ := engine.NewModifier("bless", engine.Tagged("attack"), engine.Add, "1d4", engine.ModifierOptions{})
 //	target := int64(15)

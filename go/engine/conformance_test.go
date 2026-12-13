@@ -187,3 +187,25 @@ func TestCheckVectors(t *testing.T) {
 		})
 	}
 }
+
+func TestDamageVectors(t *testing.T) {
+	var cases []struct {
+		Name    string                 `json:"name"`
+		Request map[string]any         `json:"request"`
+		Seed    uint64                 `json:"seed"`
+		Result  any                    `json:"result"`
+		Error   *conformance.ErrorCase `json:"error"`
+	}
+	conformance.LoadNumbers(t, "engine/damage.json", &cases)
+	for _, tc := range cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			runCase(t, tc.Result, tc.Error, func() (any, error) {
+				request, err := DamageRequestFromMap(tc.Request)
+				if err != nil {
+					return nil, err
+				}
+				return ResolveDamage(request, rng.NewXoshiro128StarStar(tc.Seed))
+			})
+		})
+	}
+}

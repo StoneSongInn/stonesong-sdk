@@ -44,3 +44,15 @@ All notable changes to this project are documented here. The format follows
   a registry; configuration from code, `TABLETOPSDK_RULESET`, or
   `tabletopsdk.json`; and the empty `core` ruleset, bundled into each package by
   `make bundle`. New wiki page: Units and Rulesets.
+- Actions and damage (ADR-0008) in Python, Go, and JavaScript: `tag`
+  modifiers that mark rolls for ruleset hooks; dice transforms (`scale_dice`,
+  `replace_dice`); typed damage rolls with a damage pipeline; resource starting
+  amounts (`initial`); unit actions against a target, with `vs.<tag>` check
+  tags and damage parts conditional on a result tag; taking damage through an
+  intake pipeline that spends buffer resources first; and ready-made units in
+  ruleset documents.
+
+### Changed
+
+- A unit's `pipeline` is now `pipelines` (check, damage, and intake), and a
+  ruleset hook installer receives all three pipelines.

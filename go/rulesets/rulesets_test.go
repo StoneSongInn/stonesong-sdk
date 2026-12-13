@@ -23,8 +23,8 @@ func doc(id string, fields map[string]any) map[string]any {
 }
 
 func tagger(tag string, log *[]string) Installer {
-	return func(p *engine.Pipeline) {
-		p.AddHook(engine.Evaluate, func(r *engine.Resolution) error {
+	return func(p *units.Pipelines) {
+		p.Check.AddHook(engine.Evaluate, func(r *engine.Resolution) error {
 			*log = append(*log, tag)
 			r.Tags[tag] = struct{}{}
 			return nil
@@ -72,8 +72,8 @@ func TestEachPipelineIsNew(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ruleset.Pipeline().AddHook(engine.Build, func(*engine.Resolution) error { return nil }, 0)
-	if n := len(ruleset.Pipeline().Hooks(engine.Build)); n != 1 {
+	ruleset.Pipelines().Check.AddHook(engine.Build, func(*engine.Resolution) error { return nil }, 0)
+	if n := len(ruleset.Pipelines().Check.Hooks(engine.Build)); n != 1 {
 		t.Errorf("build hooks = %d, want 1", n)
 	}
 }
@@ -105,6 +105,7 @@ func TestDefinitionRoundTrips(t *testing.T) {
 	want := doc("x", map[string]any{
 		"extends": "core", "stats": map[string]any{"a": map[string]any{"base": 1}},
 		"resources": map[string]any{}, "checks": map[string]any{},
+		"actions": map[string]any{}, "damage": nil, "units": map[string]any{},
 	})
 	if g, w := conformance.Normalize(t, definition.ToMap()), conformance.Normalize(t, want); !reflect.DeepEqual(g, w) {
 		t.Errorf("ToMap() = %v, want %v", g, w)
@@ -226,5 +227,72 @@ func TestConfigToMap(t *testing.T) {
 	want := map[string]any{"ruleset": "core", "overlays": []string{"a", "b"}}
 	if got := config.ToMap(); !reflect.DeepEqual(got, want) {
 		t.Errorf("ToMap() = %v, want %v", got, want)
+	}
+}
+
+func TestInstallersReceiveEveryPipeline(t *testing.T) {
+	install := func(p *units.Pipelines) {
+		p.Damage.AddHook(engine.Finalize, func(*engine.DamageResolution) error { return nil }, 0)
+		p.Intake.AddHook(units.Apply, func(*units.IntakeResolution) error { return nil }, 0)
+	}
+	registry := NewRegistry()
+	if _, err := registry.Register(doc("x", nil), install); err != nil {
+		t.Fatal(err)
+	}
+	ruleset, err := registry.Compose("x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pipelines := ruleset.Pipelines()
+	if n := len(pipelines.Damage.Hooks(engine.Finalize)); n != 2 {
+		t.Errorf("damage finalize hooks = %d, want 2", n)
+	}
+	if n := len(pipelines.Intake.Hooks(units.Apply)); n != 2 {
+		t.Errorf("intake apply hooks = %d, want 2", n)
+	}
+}
+
+func TestReadyMadeUnits(t *testing.T) {
+	registry := NewRegistry()
+	_, err := registry.Register(doc("x", map[string]any{
+		"stats": map[string]any{"level": map[string]any{"base": 1}},
+		"units": map[string]any{"rat": map[string]any{
+			"name": "Rat", "stats": map[string]any{"level": map[string]any{"base": 2}},
+		}},
+	}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ruleset, err := registry.Compose("x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rat, err := ruleset.Unit("rat", "rat_1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	variables, err := rat.Variables()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rat.ID() != "rat_1" || rat.Name() != "Rat" || !reflect.DeepEqual(variables, map[string]int64{"level": 2}) {
+		t.Errorf("unit = %s %q %v", rat.ID(), rat.Name(), variables)
+	}
+	if _, ok := ruleset.Units()["rat"]["id"]; ok {
+		t.Error("Unit changed the ready-made data")
+	}
+	_, err = ruleset.Unit("wolf", "wolf_1")
+	wantError(t, err, specerr.UnknownUnit, "wolf")
+}
+
+func TestReadyMadeUnitsAreValidatedStructurally(t *testing.T) {
+	for _, units := range []any{
+		[]any{},
+		map[string]any{"Rat": map[string]any{}},
+		map[string]any{"rat": "x"},
+		map[string]any{"rat": map[string]any{"id": "r"}},
+	} {
+		_, err := NewRulesetDefinition(doc("x", map[string]any{"units": units}), nil)
+		wantError(t, err, specerr.InvalidDefinition, "x")
 	}
 }

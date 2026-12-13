@@ -53,6 +53,8 @@ class ErrorCode(StrEnum):
 
     # Rulesets
     UNKNOWN_RULESET = "unknown_ruleset"
+    UNKNOWN_ACTION = "unknown_action"
+    UNKNOWN_UNIT = "unknown_unit"
 
 
 class SpecError(ValueError):

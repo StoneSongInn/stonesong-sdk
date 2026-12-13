@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from tabletopsdk.dice._parser import parse
-from tabletopsdk.dice.nodes import DiceNode, EvaluationContext, Node
+from tabletopsdk.dice.nodes import BinaryNode, CallNode, DiceNode, EvaluationContext, Node, UnaryNode
 from tabletopsdk.dice.result import RollResult
 from tabletopsdk.errors import ErrorCode, SpecError
 from tabletopsdk.rng import RandomSource, SystemRandom
@@ -65,6 +65,45 @@ class Expression:
         """Return the expression's dice terms, in evaluation order."""
         return tuple(node for node in self._root.walk() if isinstance(node, DiceNode))
 
+    def scale_dice(self, factor: int) -> Expression:
+        """Multiply every dice term's count by factor; see "Dice transforms".
+
+            >>> Expression.parse("1d6 + 2").scale_dice(2).text
+            '(2d6 + 2)'
+
+        Raises:
+            SpecError: ``invalid_range`` for a factor below 1, or a parse error
+                (such as ``dice_count_out_of_range``) in the result.
+        """
+        if not isinstance(factor, int) or isinstance(factor, bool) or factor < 1:
+            raise SpecError(ErrorCode.INVALID_RANGE)
+        return self._transform(lambda node: _dice_text(node, node.count * factor))
+
+    def replace_dice(self, index: int, term: str) -> Expression:
+        """Replace the dice term at index (evaluation order) with term.
+
+            >>> Expression.parse("1d20 + 5").replace_dice(0, "2d20kh1").text
+            '(2d20kh1 + 5)'
+
+        Raises:
+            SpecError: ``invalid_range`` if there is no dice term at index or
+                term is not exactly one dice term.
+        """
+        dice = self.dice_nodes()
+        if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(dice):
+            raise SpecError(ErrorCode.INVALID_RANGE)
+        try:
+            replacement = parse(term) if isinstance(term, str) else None
+        except SpecError:
+            replacement = None
+        if not isinstance(replacement, DiceNode):
+            raise SpecError(ErrorCode.INVALID_RANGE)
+        target = dice[index]
+        return self._transform(lambda node: replacement.canonical() if node is target else node.canonical())
+
+    def _transform(self, dice_text: Callable[[DiceNode], str]) -> Expression:
+        return Expression.parse(_render(self._root, dice_text))
+
     def evaluate(self, rng: RandomSource | None = None, variables: Mapping[str, int] | None = None) -> RollResult:
         """Roll the dice and compute the total.
 
@@ -90,6 +129,24 @@ class Expression:
 
     def __repr__(self) -> str:
         return f"Expression({self._text!r})"
+
+
+def _dice_text(node: DiceNode, count: int) -> str:
+    suffix = f"{node.selector.mode.short}{node.selector.count}" if node.selector else ""
+    return f"{count}d{node.sides}{suffix}"
+
+
+def _render(node: Node, dice_text: Callable[[DiceNode], str]) -> str:
+    """The canonical form, with each dice term's text given by dice_text."""
+    if isinstance(node, DiceNode):
+        return dice_text(node)
+    if isinstance(node, UnaryNode):
+        return f"({node.operator}{_render(node.operand, dice_text)})"
+    if isinstance(node, BinaryNode):
+        return f"({_render(node.left, dice_text)} {node.operator} {_render(node.right, dice_text)})"
+    if isinstance(node, CallNode):
+        return f"{node.name}({', '.join(_render(argument, dice_text) for argument in node.arguments)})"
+    return node.canonical()
 
 
 def roll(text: str, rng: RandomSource | None = None, variables: Mapping[str, int] | None = None) -> RollResult:

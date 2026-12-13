@@ -15,13 +15,44 @@ Example:
     18
 """
 
-from tabletopsdk.units.templates import CheckDefinition, ResourceDefinition, UnitTemplate
-from tabletopsdk.units.unit import ResourceEntry, ResourceState, Unit, UnitResolution
+from tabletopsdk.units.intake import (
+    DamageInstance,
+    InstanceResult,
+    IntakeHook,
+    IntakePipeline,
+    IntakeResolution,
+    IntakeResult,
+    IntakeStage,
+    Pipelines,
+    ResourceSpend,
+)
+from tabletopsdk.units.templates import (
+    ActionDefinition,
+    ActionPart,
+    CheckDefinition,
+    DamageEntry,
+    ResourceDefinition,
+    UnitTemplate,
+)
+from tabletopsdk.units.unit import ActionResult, ResourceEntry, ResourceState, Unit, UnitResolution
 
 __all__ = [
+    "ActionDefinition",
+    "ActionPart",
+    "ActionResult",
     "CheckDefinition",
+    "DamageEntry",
+    "DamageInstance",
+    "InstanceResult",
+    "IntakeHook",
+    "IntakePipeline",
+    "IntakeResolution",
+    "IntakeResult",
+    "IntakeStage",
+    "Pipelines",
     "ResourceDefinition",
     "ResourceEntry",
+    "ResourceSpend",
     "ResourceState",
     "Unit",
     "UnitResolution",

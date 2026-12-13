@@ -153,10 +153,10 @@ func TestHookErrorsPropagate(t *testing.T) {
 func TestPipelinesAreIndependent(t *testing.T) {
 	first := NewPipeline()
 	first.AddHook(Finalize, func(*Resolution) error { return nil }, 0)
-	if got := len(first.hooks[Finalize]); got != 2 {
+	if got := len(first.Hooks(Finalize)); got != 2 {
 		t.Errorf("first pipeline has %d finalize hooks, want 2", got)
 	}
-	if got := len(NewPipeline().hooks[Finalize]); got != 1 {
+	if got := len(NewPipeline().Hooks(Finalize)); got != 1 {
 		t.Errorf("new pipeline has %d finalize hooks, want 1", got)
 	}
 }
@@ -449,5 +449,75 @@ func TestExportedHelpers(t *testing.T) {
 	rolled, _ := dice.Parse("1d6")
 	if err := specError(t, func() error { _, err := EvaluateDiceFree(rolled, nil, "x"); return err }()); err.Code != specerr.DiceNotAllowed || err.Subject != "x" {
 		t.Errorf("EvaluateDiceFree(1d6) = %v", err)
+	}
+}
+
+func TestTagModifiersKeepTheirText(t *testing.T) {
+	m, err := NewModifier("adv", Tagged("attack"), Tag, "advantage", ModifierOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Value != nil || m.Text != "advantage" || m.ToMap()["value"] != "advantage" {
+		t.Errorf("modifier = %+v", m)
+	}
+	again, err := ModifierFromMap(m.ToMap())
+	if err != nil || !reflect.DeepEqual(again, m) {
+		t.Errorf("round trip = %+v, %v", again, err)
+	}
+	if _, err := NewModifier("adv", Tagged("attack"), Tag, "d6dl", ModifierOptions{}); err != nil {
+		t.Errorf("a name that is not an expression: %v", err)
+	}
+}
+
+func TestDamagePipelineHooks(t *testing.T) {
+	request, err := NewDamageRequest("scimitar", []DamagePart{{Type: "slashing", Roll: "1d6 + 2"}}, DamageOptions{Tags: []string{"critical_hit"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := NewDamagePipeline()
+	p.AddHook(Modify, func(r *DamageResolution) error {
+		if _, critical := r.Tags["critical_hit"]; critical {
+			for _, part := range r.Parts {
+				expr, err := dice.Parse(part.Expression)
+				if err != nil {
+					return err
+				}
+				scaled, err := expr.ScaleDice(2)
+				if err != nil {
+					return err
+				}
+				part.Expression = scaled.Text()
+			}
+		}
+		return nil
+	}, 1)
+	if n := len(p.Hooks(Modify)); n != 2 {
+		t.Errorf("modify hooks = %d, want 2", n)
+	}
+	result, err := p.Resolve(request, rng.NewXoshiro128StarStar(42))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Parts[0].Expression != "(2d6 + 2)" || !reflect.DeepEqual(result.Tags, []string{"critical_hit"}) {
+		t.Errorf("result = %+v", result)
+	}
+	stop := errors.New("stop")
+	p.AddHook(Roll, func(*DamageResolution) error { return stop }, -1)
+	if _, err := p.Resolve(request, nil); !errors.Is(err, stop) {
+		t.Errorf("error = %v, want the hook's error", err)
+	}
+	if n := len(NewDamagePipeline().Hooks(Modify)); n != 1 {
+		t.Errorf("new pipeline has %d modify hooks, want 1", n)
+	}
+}
+
+func TestResolveDamageDefaultsToSystemRandom(t *testing.T) {
+	request, err := NewDamageRequest("d", []DamagePart{{Type: "fire", Roll: "1d4"}}, DamageOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := ResolveDamage(request, nil)
+	if err != nil || result.Total < 1 || result.Total > 4 {
+		t.Errorf("result = %+v, %v", result, err)
 	}
 }

@@ -422,6 +422,8 @@ MODIFIER_CASES: list[tuple[str, dict, int, list, dict | None, Any]] = [
     ("unknown field", X, 10, [M("m", "add", "2", extra=1)], None, ("invalid_modifier", None, "m")),
     ("missing value", X, 10, [{"id": "m", "target": "x", "operation": "add"}], None, ("invalid_modifier", None, "m")),
     ("value does not parse", X, 10, [M("m", "add", "1 +")], None, ("unexpected_end", 3, "m")),
+    ("tag modifiers are ignored, even in a group", X, 10, [M("t", "tag", "advantage", group="g", priority=9), M("a", "add", "2", group="g")], None, (12, ["a"], [])),
+    ("tag value must be a name", X, 10, [M("t", "tag", "1d4")], None, ("invalid_modifier", None, "t")),
 ]
 
 
@@ -615,6 +617,10 @@ CHECK_CASES: list[tuple[str, dict, int, Any]] = [
     ("unknown field", {"name": "c", "roll": "1d20", "dc": 10}, 0, ("invalid_definition", None, "c")),
     ("invalid variable", {"name": "c", "roll": "1d20", "variables": {"x": 1.5}}, 0, ("invalid_variable", None, "c")),
     ("invalid modifier", {"name": "c", "roll": "1d20", "modifiers": [M("m", "add", "2", target="c", priority=1.5)]}, 0, ("invalid_modifier", None, "m")),
+    ("tag modifiers add tags and come first", {"name": "c", "roll": "1d20", "modifiers": [M("a", "add", "1", target="c"), M("adv", "tag", "advantage", target="c"), M("x", "tag", "zeal", target="#none")]}, 42, None),
+    ("tags are a set", {"name": "c", "roll": "1d20", "tags": ["attack"], "modifiers": [M("b", "tag", "blessed", target="#attack"), M("a", "tag", "blessed", target="c")]}, 42, None),
+    ("a suppressed tag modifier adds no tag", {"name": "c", "roll": "1d20", "modifiers": [M("t", "tag", "advantage", target="c", group="g"), M("a", "add", "2", target="c", group="g", priority=1)]}, 42, None),
+    ("invalid tag value", {"name": "c", "roll": "1d20", "modifiers": [M("t", "tag", "Advantage", target="c")]}, 0, ("invalid_modifier", None, "t")),
 ]
 
 
@@ -634,6 +640,11 @@ def check_vectors() -> dict[str, Any]:
     no_dice = by_name["no dice at all"]["result"]
     assert (no_dice["total"], no_dice["success"], no_dice["margin"]) == (25, True, 0)
     assert by_name["equal"]["result"]["success"] is True  # 1d20 with seed 42 rolls 15
+    tagged = by_name["tag modifiers add tags and come first"]["result"]
+    assert (tagged["tags"], tagged["applied"], tagged["total"]) == (["advantage"], ["adv", "a"], 16)
+    assert by_name["tags are a set"]["result"]["tags"] == ["blessed"]
+    suppressed = by_name["a suppressed tag modifier adds no tag"]["result"]
+    assert (suppressed["tags"], suppressed["suppressed"], suppressed["total"]) == ([], ["t"], 17)
     return {
         "description": (
             "Resolve a check request with the default pipeline and a fresh Xoshiro128StarStar generator from "
@@ -655,7 +666,8 @@ def check_check_result(request: dict[str, Any], result: dict[str, Any]) -> None:
         assert result["success"] == op[request.get("comparator", "at_least")](result["total"], target)
     if not any(m["operation"] in ("multiply", "divide", "minimum", "maximum") for m in request.get("modifiers", [])):
         assert result["total"] == result["roll"]["total"]
-    assert result["tags"] == []
+    expected_tags = {m["value"] for m in request.get("modifiers", []) if m["operation"] == "tag"}
+    assert set(result["tags"]) <= expected_tags
 
 # ---------------------------------------------------------------------------
 # units/* (spec/units.md)
@@ -742,6 +754,30 @@ RESOLVE_CASES: list[tuple[str, dict, dict, Any]] = [
     ("resources are resolved in name order", TEMPLATE, {"id": "u", "resources": {"zz": {"maximum": "z"}, "aa": {"maximum": "1 + a"}}}, ("unknown_variable", 4, "aa")),
     ("division by zero in a bound", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": "level / 0"}}}, ("division_by_zero", 6, "ki")),
     ("minimum above maximum", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": "1", "minimum": "level"}}}, ("invalid_definition", None, "ki")),
+    ("initial sets the starting amount", T(resources={"hp": {"maximum": "10", "initial": "level + 1"}}), U,
+     {"stats": stats3(), "resources": {"hp": HP(3, 10)}}),
+    ("initial is clamped", T(resources={"hp": {"maximum": "10", "minimum": "2", "initial": "0"}}), U,
+     {"stats": stats3(), "resources": {"hp": HP(2, 10, 2)}}),
+    ("a given current ignores initial", T(resources={"hp": {"maximum": "10", "initial": "0"}}), {"id": "u", "resources": {"hp": {"current": 7}}},
+     {"stats": stats3(), "resources": {"hp": HP(7, 10)}}),
+    ("dice in initial", T(resources={"hp": {"maximum": "10", "initial": "1d4"}}), U, ("dice_not_allowed", 0, "hp")),
+    ("unknown variable in initial", T(resources={"hp": {"maximum": "10", "initial": "zz"}}), U, ("unknown_variable", 0, "hp")),
+    ("unit resource entries have no initial", TEMPLATE, {"id": "u", "resources": {"hit_points": {"initial": "1"}}}, ("invalid_definition", None, "hit_points")),
+    ("template action without check", T(actions={"hit": {"against": "ac"}}), U, ("invalid_definition", None, "hit")),
+    ("template action unknown field", T(actions={"hit": {"check": {"roll": "1d20"}, "range": 5}}), U, ("invalid_definition", None, "hit")),
+    ("template action invalid against", T(actions={"hit": {"check": {"roll": "1d20"}, "against": "AC"}}), U, ("invalid_definition", None, "hit")),
+    ("template action invalid when", T(actions={"hit": {"check": {"roll": "1d20"}, "damage": [{"type": "fire", "roll": "1", "when": "On Hit"}]}}), U, ("invalid_definition", None, "hit")),
+    ("template action part type with a dot", T(actions={"hit": {"check": {"roll": "1d20"}, "damage": [{"type": "a.b", "roll": "1"}]}}), U, ("invalid_definition", None, "hit")),
+    ("template action part without type", T(actions={"hit": {"check": {"roll": "1d20"}, "damage": [{"roll": "1"}]}}), U, ("invalid_definition", None, "hit")),
+    ("template action check roll does not parse", T(actions={"hit": {"check": {"roll": "1d20 +"}, "damage": [{"type": "fire", "roll": "1 +"}]}}), U, ("unexpected_end", 6, "hit")),
+    ("template action part roll does not parse", T(actions={"hit": {"check": {"roll": "1d20"}, "damage": [{"type": "fire", "roll": "1 +"}]}}), U, ("unexpected_end", 3, "hit")),
+    ("template checks before actions", T(checks={"c": {}}, actions={"a": {}}), U, ("invalid_definition", None, "c")),
+    ("damage entry names an unknown resource", T(damage={"resource": "health"}), U, ("invalid_definition", None, "damage")),
+    ("damage entry names an unknown buffer", T(damage={"resource": "hit_points", "buffers": ["shield"]}), U, ("invalid_definition", None, "damage")),
+    ("damage entry unknown field", T(damage={"resource": "hit_points", "order": []}), U, ("invalid_definition", None, "damage")),
+    ("actions before the damage entry", T(actions={"a": {}}, damage={}), U, ("invalid_definition", None, "a")),
+    ("unit action invalid", TEMPLATE, {"id": "u", "actions": {"kick": {"check": {}}}}, ("invalid_definition", None, "kick")),
+    ("unit actions before modifiers", TEMPLATE, {"id": "u", "actions": {"kick": {}}, "modifiers": [M("Bad", "add", "1")]}, ("invalid_definition", None, "kick")),
     ("range wider than the safe range", TEMPLATE, {"id": "u", "resources": {"ki": {"maximum": str(MAX_SAFE), "minimum": f"-{MAX_SAFE}"}}}, ("invalid_definition", None, "ki")),
 ]
 
@@ -773,7 +809,7 @@ def CH(before: int, after: int, requested: int) -> dict[str, int]:
 
 
 def unit_json(resources: dict[str, Any], modifiers: list[dict] | None = None, **fields: Any) -> dict[str, Any]:
-    base = {"id": "u", "name": "", "tags": [], "stats": {}, "resources": resources, "modifiers": modifiers or []}
+    base = {"id": "u", "name": "", "tags": [], "stats": {}, "resources": resources, "actions": {}, "modifiers": modifiers or []}
     return {**base, **fields}
 
 
@@ -934,18 +970,47 @@ DOC_HEROIC = {
 }
 DOC_GRITTY = {"id": "gritty", "name": "Gritty", "version": "1.0.0", "license": "MIT", "extends": "basic",
               "resources": {"health": {"maximum": "5 + level"}}}
-EMPTY = {"stats": {}, "resources": {}, "checks": {}}
+EMPTY = {"stats": {}, "resources": {}, "checks": {}, "actions": {}, "damage": None}
 BASIC_TEMPLATE = {
     "stats": {"level": {"base": 1}, "might": {"base": 10, "tags": ["ability"]}},
     "resources": {"health": {"maximum": "10 + level", "minimum": "0"}},
     "checks": {"test": {"roll": "1d20 + might / 2", "tags": [], "comparator": "at_least"}},
+    "actions": {},
+    "damage": None,
 }
 HEROIC_TEMPLATE = {
     "stats": {"level": {"base": 1}, "might": {"base": 14}},
     "resources": {"health": {"maximum": "10 + level", "minimum": "0"}, "luck": {"maximum": "3", "minimum": "0"}},
     "checks": {"test": {"roll": "2d20kh1 + might / 2", "tags": ["heroic"], "comparator": "at_least"}},
+    "actions": {},
+    "damage": None,
 }
 ALL_DOCS = [DOC_CORE, DOC_BASIC, DOC_HEROIC, DOC_GRITTY]
+BITE = {"check": {"roll": "1d20 + 4", "tags": ["attack"]}, "against": "defense", "damage": [{"type": "piercing", "roll": "1d4 + 2"}]}
+BITE_NORMAL = {"check": {"roll": "1d20 + 4", "tags": ["attack"], "comparator": "at_least"}, "against": "defense",
+               "damage": [{"type": "piercing", "roll": "1d4 + 2", "tags": []}]}
+BEASTS_UNITS = {"rat": {"name": "Rat"}, "wolf": {"name": "Wolf", "tags": ["beast"]}}
+DOC_BEASTS = {
+    "id": "beasts", "name": "Beasts", "version": "1.0.0", "license": "MIT", "extends": "core",
+    "stats": {"defense": {"base": 10}},
+    "resources": {"health": {"maximum": "10"}, "shield": {"maximum": "5", "initial": "0"}},
+    "actions": {"bite": BITE},
+    "damage": {"resource": "health", "buffers": ["shield"]},
+    "units": BEASTS_UNITS,
+}
+DOC_MORE_BEASTS = {
+    "id": "more_beasts", "name": "More beasts", "version": "1.0.0", "license": "MIT",
+    "actions": {"bite": {**BITE, "damage": [{"type": "piercing", "roll": "1d6", "when": "critical_hit"}]}},
+    "damage": {"resource": "health"},
+    "units": {"rat": {"name": "Big Rat"}},
+}
+BEASTS_TEMPLATE = {
+    "stats": {"defense": {"base": 10}},
+    "resources": {"health": {"maximum": "10", "minimum": "0"}, "shield": {"maximum": "5", "minimum": "0", "initial": "0"}},
+    "checks": {},
+    "actions": {"bite": {**BITE_NORMAL, "damage": [{"type": "piercing", "roll": "1d6", "tags": [], "when": "critical_hit"}]}},
+    "damage": {"resource": "health", "buffers": []},
+}
 
 
 def doc(id: str, **fields: Any) -> dict[str, Any]:
@@ -978,6 +1043,16 @@ COMPOSE_CASES: list[tuple[str, list, str, list, Any]] = [
     ("invalid extends", [doc("x", extends=5)], "x", [], ("invalid_definition", None, "x")),
     ("invalid template entry", [doc("x", stats={"hp": {"formula": "1d6"}})], "x", [], ("dice_not_allowed", 0, "hp")),
     ("documents are validated in listed order", [doc("x", stats={"s": {}}), doc("Y")], "x", [], ("invalid_definition", None, "s")),
+    ("units, actions, and damage merge", [DOC_CORE, DOC_BEASTS, DOC_MORE_BEASTS], "beasts", ["more_beasts"],
+     (["core", "beasts", "more_beasts"], BEASTS_TEMPLATE, {"rat": {"name": "Big Rat"}, "wolf": {"name": "Wolf", "tags": ["beast"]}})),
+    ("a later null damage entry keeps the earlier one", [DOC_CORE, DOC_BEASTS, doc("plain", damage=None)], "beasts", ["plain"],
+     (["core", "beasts", "plain"], {**BEASTS_TEMPLATE, "actions": {"bite": BITE_NORMAL},
+                                   "damage": {"resource": "health", "buffers": ["shield"]}}, BEASTS_UNITS)),
+    ("a composed damage entry must name its resources", [DOC_CORE, DOC_MORE_BEASTS], "core", ["more_beasts"], ("invalid_definition", None, "damage")),
+    ("unit data with an id", [doc("x", units={"rat": {"id": "rat"}})], "x", [], ("invalid_definition", None, "x")),
+    ("unit key not a name", [doc("x", units={"Rat": {}})], "x", [], ("invalid_definition", None, "x")),
+    ("unit data not an object", [doc("x", units={"rat": []})], "x", [], ("invalid_definition", None, "x")),
+    ("unit data is not validated in documents", [doc("x", units={"rat": {"stats": {"a": {}}}})], "x", [], (["x"], EMPTY, {"rat": {"stats": {"a": {}}}})),
 ]
 
 
@@ -989,8 +1064,8 @@ def compose_vectors() -> dict[str, Any]:
         if isinstance(expected[0], str):
             case["error"] = expect_error(run, expected, name)
         else:
-            components, template = expected
-            want = {"components": components, "template": template}
+            components, template, *rest = expected
+            want = {"components": components, "template": template, "units": rest[0] if rest else {}}
             got = run()
             assert got == want, f"{name}: reference gives {got}, expected {want}"
             case["result"] = want
@@ -1061,6 +1136,7 @@ def bundled_vectors() -> dict[str, Any]:
     cases = []
     for name, base, overlays, unit, expected in BUNDLED_CASES:
         composed = units.compose(documents, base, overlays)
+        assert composed["units"] == {}, "update BUNDLED_CASES when bundled rulesets gain units"
         resolution = units.Unit(composed["template"], unit).resolve()
         components, template, want_resolution = expected
         got = {"components": composed["components"], "template": composed["template"], "resolution": resolution}
@@ -1076,6 +1152,322 @@ def bundled_vectors() -> dict[str, Any]:
     }
 
 # ---------------------------------------------------------------------------
+# dice/transforms.json (spec/expressions.md, "Dice transforms")
+# ---------------------------------------------------------------------------
+
+TRANSFORM_CASES: list[tuple[str, str, dict, Any]] = [
+    # name, expression, transform, expected text or error tuple
+    ("scale one term", "1d6 + 2", {"scale": 2}, "(2d6 + 2)"),
+    ("scale keeps selectors", "2d20kh1", {"scale": 2}, "4d20kh1"),
+    ("scale every term", "1d8 + 2d6 + str", {"scale": 3}, "((3d8 + 6d6) + str)"),
+    ("scale inside functions", "max(1d4, 2) * 1d6", {"scale": 2}, "(max(2d4, 2) * 2d6)"),
+    ("scale by one gives the canonical form", "d% + 1", {"scale": 1}, "(1d100 + 1)"),
+    ("scale without dice", "2 + 3", {"scale": 2}, "(2 + 3)"),
+    ("scaled count beyond the limit", "1 + 600d6", {"scale": 2}, ("dice_count_out_of_range", 5, None)),
+    ("scale factor zero", "1d6", {"scale": 0}, ("invalid_range", None, None)),
+    ("scale input does not parse", "1d6 +", {"scale": 2}, ("unexpected_end", 5, None)),
+    ("replace the first term", "1d20 + 5", {"replace": [0, "2d20kh1"]}, "(2d20kh1 + 5)"),
+    ("replace a later term", "1d20 + 1d20", {"replace": [1, "2d20kl1"]}, "(1d20 + 2d20kl1)"),
+    ("replace uses evaluation order", "max(1d4, 1d6) + 1d8", {"replace": [1, "1d12"]}, "(max(1d4, 1d12) + 1d8)"),
+    ("replace index out of range", "1d20 + 1", {"replace": [1, "2d20kh1"]}, ("invalid_range", None, None)),
+    ("replace negative index", "1d20", {"replace": [-1, "2d20kh1"]}, ("invalid_range", None, None)),
+    ("replace with more than a term", "1d20", {"replace": [0, "2d20kh1 + 1"]}, ("invalid_range", None, None)),
+    ("replace with an invalid term", "1d20", {"replace": [0, "2d20kh3"]}, ("invalid_range", None, None)),
+]
+
+
+def transform_vectors() -> dict[str, Any]:
+    cases = []
+    for name, expression, transform, expected in TRANSFORM_CASES:
+        case: dict[str, Any] = {"name": name, "expression": expression, "transform": transform}
+        if "scale" in transform:
+            run = lambda: eng.scale_dice(expression, transform["scale"])  # noqa: E731
+        else:
+            run = lambda: eng.replace_dice(expression, *transform["replace"])  # noqa: E731
+        if isinstance(expected, tuple):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            got = run()
+            assert got == expected, f"{name}: reference gives {got}, expected {expected}"
+            case["result"] = expected
+        cases.append(case)
+    return {
+        "description": (
+            "Apply a dice transform to an expression: {\"scale\": factor} is scale_dice(factor); "
+            "{\"replace\": [index, term]} is replace_dice(index, term). Results give the canonical text. "
+            "See spec/expressions.md."
+        ),
+        "cases": cases,
+    }
+
+
+# ---------------------------------------------------------------------------
+# engine/damage.json (spec/engine.md, "Damage")
+# ---------------------------------------------------------------------------
+
+SLASH = {"type": "slashing", "roll": "1d6 + 2", "tags": ["weapon"]}
+FIRE = {"type": "fire", "roll": "1d4"}
+DAMAGE_CASES: list[tuple[str, dict, int, Any]] = [
+    # name, request, seed, expected error tuple or None (result from the reference, checked below)
+    ("one part", {"name": "scimitar", "parts": [SLASH]}, 42, None),
+    ("parts roll in order from one generator", {"name": "scimitar", "parts": [SLASH, FIRE]}, 42, None),
+    ("modifiers match damage types", {"name": "s", "parts": [SLASH, FIRE], "modifiers": [M("hot", "add", "3", target="damage.fire")]}, 42, None),
+    ("modifiers match part tags", {"name": "s", "parts": [SLASH, FIRE], "modifiers": [M("rage", "add", "2", target="#weapon")]}, 42, None),
+    ("modifiers match request tags", {"name": "s", "tags": ["critical_hit"], "parts": [SLASH, FIRE], "modifiers": [M("c", "add", "1", target="#critical_hit")]}, 42, None),
+    ("added dice join the part's roll", {"name": "s", "parts": [SLASH], "modifiers": [M("smite", "add", "2d8", target="#weapon")]}, 42, None),
+    ("set replaces a part's roll", {"name": "s", "parts": [SLASH], "modifiers": [M("max", "set", "8", target="damage.slashing")]}, 42, None),
+    ("amounts are never negative", {"name": "s", "parts": [FIRE, SLASH], "modifiers": [M("weak", "add", "-10", target="damage.fire")]}, 42, None),
+    ("phases after the roll", {"name": "s", "parts": [{"type": "cold", "roll": "10"}], "modifiers": [M("m", "multiply", "3", target="damage.cold"), M("d", "divide", "4", target="damage.cold")]}, 0, None),
+    ("tag modifiers add tags", {"name": "s", "tags": ["a"], "parts": [FIRE], "modifiers": [M("t", "tag", "brutal", target="damage.fire")]}, 42, None),
+    ("variables", {"name": "s", "parts": [{"type": "fire", "roll": "1d4 + level"}], "variables": {"level": 3}}, 42, None),
+    ("empty parts", {"name": "s", "parts": []}, 0, ("invalid_definition", None, "s")),
+    ("part type not a name", {"name": "s", "parts": [{"type": "Fire", "roll": "1"}]}, 0, ("invalid_definition", None, "s")),
+    ("part unknown field", {"name": "s", "parts": [{"type": "fire", "roll": "1", "when": "x"}]}, 0, ("invalid_definition", None, "s")),
+    ("part type with a dot", {"name": "s", "parts": [{"type": "fire.magic", "roll": "1"}]}, 0, ("invalid_definition", None, "s")),
+    ("part without roll", {"name": "s", "parts": [{"type": "fire"}]}, 0, ("invalid_definition", None, "s")),
+    ("unknown field", {"name": "s", "parts": [FIRE], "critical": True}, 0, ("invalid_definition", None, "s")),
+    ("invalid name", {"name": "S", "parts": [FIRE]}, 0, ("invalid_definition", None, None)),
+    ("part roll does not parse", {"name": "s", "parts": [FIRE, {"type": "cold", "roll": "1d6 +"}]}, 0, ("unexpected_end", 5, "s")),
+    ("invalid variable", {"name": "s", "parts": [FIRE], "variables": {"x": "1"}}, 0, ("invalid_variable", None, "s")),
+    ("unknown variable in a part", {"name": "s", "parts": [{"type": "fire", "roll": "1d4 + str"}]}, 0, ("unknown_variable", 7, "s")),
+    ("dice in a multiply", {"name": "s", "parts": [FIRE], "modifiers": [M("m", "multiply", "1d2", target="damage.fire")]}, 0, ("dice_not_allowed", 0, "m")),
+    ("total outside the safe range", {"name": "s", "parts": [{"type": "fire", "roll": str(MAX_SAFE)}, {"type": "cold", "roll": "1"}]}, 0, ("overflow", None, "s")),
+]
+
+
+def damage_vectors() -> dict[str, Any]:
+    cases = []
+    for name, request, seed, expected in DAMAGE_CASES:
+        case: dict[str, Any] = {"name": name, "request": request, "seed": seed}
+        run = lambda: eng.resolve_damage(request, ref.Xoshiro128StarStar(seed))  # noqa: E731
+        if expected is not None:
+            case["error"] = expect_error(run, expected, name)
+        else:
+            result = run()
+            assert result["total"] == sum(p["amount"] for p in result["parts"])
+            for part in result["parts"]:
+                assert part["roll"]["expression"] == part["expression"] and part["amount"] >= 0
+            case["result"] = result
+        cases.append(case)
+    by = {c["name"]: c["result"] for c in cases if "result" in c}
+    one, two = by["one part"], by["parts roll in order from one generator"]
+    assert two["parts"][0] == one["parts"][0]  # the first part is unaffected by the second
+    base_fire = two["parts"][1]["amount"]
+    assert [p["amount"] for p in by["modifiers match damage types"]["parts"]] == [one["total"], base_fire + 3]
+    assert [p["amount"] for p in by["modifiers match part tags"]["parts"]] == [one["total"] + 2, base_fire]
+    assert [p["amount"] for p in by["modifiers match request tags"]["parts"]] == [one["total"] + 1, base_fire + 1]
+    assert by["added dice join the part's roll"]["parts"][0]["expression"] == "(1d6 + 2) + (2d8)"
+    assert by["set replaces a part's roll"]["total"] == 8
+    weak = by["amounts are never negative"]
+    assert weak["parts"][0]["amount"] == 0 and weak["parts"][0]["roll"]["total"] < 0
+    assert by["phases after the roll"]["total"] == 7  # 10 * 3 / 4
+    assert by["tag modifiers add tags"]["tags"] == ["a", "brutal"]
+    return {
+        "description": (
+            "Resolve a damage request with the default damage pipeline and a fresh Xoshiro128StarStar generator "
+            "from seed. Results give the full damage result. See spec/engine.md."
+        ),
+        "cases": cases,
+    }
+
+
+# ---------------------------------------------------------------------------
+# units/actions.json and units/damage.json (spec/units.md)
+# ---------------------------------------------------------------------------
+
+COMBAT_TEMPLATE = {
+    "stats": {
+        "ability.str": {"base": 14},
+        "ability.str_mod": {"formula": "(ability.str - 10) / 2"},
+        "proficiency": {"base": 2},
+        "armor_class": {"base": 12},
+        "hit_point_maximum": {"base": 20},
+    },
+    "resources": {
+        "hit_points": {"maximum": "hit_point_maximum"},
+        "temporary_hit_points": {"maximum": "1000", "initial": "0"},
+    },
+    "actions": {
+        "strike": {
+            "check": {"roll": "1d20 + ability.str_mod + proficiency", "tags": ["attack", "melee"]},
+            "against": "armor_class",
+            "damage": [
+                {"type": "slashing", "roll": "1d6 + ability.str_mod", "tags": ["weapon"]},
+                {"type": "fire", "roll": "1d4", "when": "flaming"},
+            ],
+        },
+        "shove": {"check": {"roll": "1d20 + ability.str_mod"}, "against": "armor_class"},
+        "bolt": {"check": {"roll": "1d20"}, "damage": [{"type": "force", "roll": "2d4"}]},
+        "gaze": {"check": {"roll": "1d20"}, "against": "willpower", "damage": [{"type": "psychic", "roll": "1"}]},
+    },
+    "damage": {"resource": "hit_points", "buffers": ["temporary_hit_points"]},
+}
+A = {"id": "actor"}
+TGT = {"id": "target"}
+
+ACTION_CASES: list[tuple[str, dict, dict, dict, int, Any]] = [
+    # name, actor, target, call, seed, expected error tuple or None (result from the reference, checked below)
+    ("a hit deals damage", A, TGT, {"name": "strike"}, 42, None),
+    ("a miss deals none", A, TGT, {"name": "strike"}, 0, None),
+    ("without a target number damage is always dealt", A, TGT, {"name": "bolt"}, 0, None),
+    ("an action without damage", A, TGT, {"name": "shove"}, 42, None),
+    ("a conditional part needs its tag", A, TGT, {"name": "strike", "modifiers": [M("fl", "tag", "flaming", target="strike")]}, 42, None),
+    ("target tags become vs tags", A, {"id": "target", "tags": ["undead"]},
+     {"name": "strike", "modifiers": [M("holy", "add", "10", target="#vs.undead")]}, 0, None),
+    ("vs modifiers need the target tag", A, TGT, {"name": "strike", "modifiers": [M("holy", "add", "10", target="#vs.undead")]}, 0, None),
+    ("the actor's modifiers reach damage", {"id": "actor", "modifiers": [M("rage", "add", "2", target="#weapon")]}, TGT, {"name": "strike"}, 42, None),
+    ("the target's modifiers reduce damage taken", A, {"id": "target", "modifiers": [M("tough", "add", "-3", target="#damage_taken")]}, {"name": "strike"}, 42, None),
+    ("temporary hit points absorb damage first", A, {"id": "target", "resources": {"temporary_hit_points": {"current": 3}}}, {"name": "strike"}, 42, None),
+    ("the target's stats give the target number", A, {"id": "target", "stats": {"armor_class": {"base": 30}}}, {"name": "strike"}, 42, None),
+    ("unit actions replace template actions", {"id": "actor", "actions": {"strike": {"check": {"roll": "20"}, "damage": [{"type": "cold", "roll": "5"}]}}},
+     TGT, {"name": "strike"}, 0, None),
+    ("call variables replace stats", A, TGT, {"name": "shove", "variables": {"ability.str_mod": 100}}, 0, None),
+    ("unknown action", A, TGT, {"name": "fly"}, 0, ("unknown_action", None, "fly")),
+    ("target without the against stat", A, TGT, {"name": "gaze"}, 0, ("unknown_variable", None, "gaze")),
+    ("the actor is resolved before the target", {"id": "actor", "modifiers": [M("bad", "add", "x", target="proficiency")]},
+     {"id": "target", "modifiers": [M("worse", "add", "y", target="armor_class")]}, {"name": "strike"}, 0, ("unknown_variable", 0, "bad")),
+]
+
+
+def action_vectors() -> dict[str, Any]:
+    cases = []
+    for name, actor, target, call, seed, expected in ACTION_CASES:
+        case: dict[str, Any] = {"name": name, "actor": actor, "target": target, "act": call, "seed": seed}
+
+        def run(actor: dict = actor, target: dict = target, call: dict = call, seed: int = seed) -> dict[str, Any]:
+            a, t = units.Unit(COMBAT_TEMPLATE, actor), units.Unit(COMBAT_TEMPLATE, target)
+            result = a.act(call["name"], t, seed, call.get("modifiers"), call.get("variables"))
+            return {**result, "target_resources": t.resolve()["resources"]}
+
+        if expected is not None:
+            case["error"] = expect_error(run, expected, name)
+        else:
+            result = run()
+            assert (result["damage"] is None) == (result["intake"] is None)
+            if result["intake"] is not None:
+                assert [i["amount"] for i in result["intake"]["instances"]] == [p["amount"] for p in result["damage"]["parts"]]
+            case["result"] = result
+        cases.append(case)
+    by = {c["name"]: c["result"] for c in cases if "result" in c}
+    hit = by["a hit deals damage"]
+    assert (hit["check"]["total"], hit["check"]["target_number"], hit["check"]["success"]) == (19, 12, True)  # 15 + 2 + 2
+    assert [p["type"] for p in hit["damage"]["parts"]] == ["slashing"]
+    assert hit["target_resources"]["hit_points"]["current"] == 20 - hit["damage"]["total"]
+    assert by["a miss deals none"]["check"]["success"] is False and by["a miss deals none"]["damage"] is None
+    assert by["without a target number damage is always dealt"]["check"]["success"] is None
+    assert by["an action without damage"]["damage"] is None and by["an action without damage"]["check"]["success"]
+    flaming = by["a conditional part needs its tag"]
+    assert [p["type"] for p in flaming["damage"]["parts"]] == ["slashing", "fire"] and flaming["damage"]["tags"] == ["flaming"]
+    assert flaming["damage"]["parts"][0] == hit["damage"]["parts"][0]
+    assert by["target tags become vs tags"]["check"]["applied"] == ["holy"] and by["target tags become vs tags"]["check"]["success"]
+    assert by["vs modifiers need the target tag"]["check"]["applied"] == [] and by["vs modifiers need the target tag"]["damage"] is None
+    assert by["the actor's modifiers reach damage"]["damage"]["total"] == hit["damage"]["total"] + 2
+    tough = by["the target's modifiers reduce damage taken"]["intake"]
+    assert tough["total"] == max(0, hit["damage"]["total"] - 3)
+    temp = by["temporary hit points absorb damage first"]
+    assert [c["resource"] for c in temp["intake"]["changes"]] == ["temporary_hit_points", "hit_points"]
+    assert temp["target_resources"]["hit_points"]["current"] == 20 - (hit["damage"]["total"] - 3)
+    assert by["the target's stats give the target number"]["check"]["success"] is False
+    own = by["unit actions replace template actions"]
+    assert (own["check"]["total"], own["damage"]["total"], own["target_resources"]["hit_points"]["current"]) == (20, 5, 15)
+    assert by["call variables replace stats"]["check"]["total"] == 106  # 1d20 (6) + 100
+    return {
+        "description": (
+            "Create an actor and a target from the template below, then call actor.act(name, target, modifiers?, "
+            "variables?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result "
+            "({check, damage, intake}) and target_resources, the target's resolved resources afterwards. "
+            "See spec/units.md."
+        ),
+        "template": COMBAT_TEMPLATE,
+        "cases": cases,
+    }
+
+
+def IN(type: str, amount: int) -> dict[str, Any]:
+    return {"type": type, "amount": amount}
+
+
+def ADJ(type: str, amount: int, adjusted: int | None = None) -> dict[str, Any]:
+    return {"type": type, "amount": amount, "adjusted": amount if adjusted is None else adjusted}
+
+
+def RC(resource: str, before: int, after: int, requested: int) -> dict[str, Any]:
+    return {"resource": resource, "before": before, "after": after, "requested": requested, "applied": after - before}
+
+
+def INTAKE(instances: list, changes: list) -> dict[str, Any]:
+    return {"instances": instances, "total": sum(i["adjusted"] for i in instances), "changes": changes, "tags": []}
+
+
+TAKE_CASES: list[tuple[str, dict, list, Any]] = [
+    # name, unit, calls (each a list of instances), expected (results, hit points, temporary hit points) or error tuple
+    ("damage reduces hit points", TGT, [[IN("slashing", 7)]], ([INTAKE([ADJ("slashing", 7)], [RC("hit_points", 20, 13, -7)])], 13, 0)),
+    ("instances are summed", TGT, [[IN("slashing", 4), IN("fire", 3)]],
+     ([INTAKE([ADJ("slashing", 4), ADJ("fire", 3)], [RC("hit_points", 20, 13, -7)])], 13, 0)),
+    ("hit points stop at the minimum", TGT, [[IN("fire", 25)]], ([INTAKE([ADJ("fire", 25)], [RC("hit_points", 20, 0, -25)])], 0, 0)),
+    ("zero damage changes nothing", TGT, [[IN("fire", 0)], []], ([INTAKE([ADJ("fire", 0)], []), INTAKE([], [])], 20, 0)),
+    ("buffers are spent first", {"id": "target", "resources": {"temporary_hit_points": {"current": 5}}}, [[IN("fire", 8)]],
+     ([INTAKE([ADJ("fire", 8)], [RC("temporary_hit_points", 5, 0, -5), RC("hit_points", 20, 17, -3)])], 17, 0)),
+    ("a buffer that covers everything", {"id": "target", "resources": {"temporary_hit_points": {"current": 5}}}, [[IN("fire", 5)], [IN("cold", 1)]],
+     ([INTAKE([ADJ("fire", 5)], [RC("temporary_hit_points", 5, 0, -5)]), INTAKE([ADJ("cold", 1)], [RC("hit_points", 20, 19, -1)])], 19, 0)),
+    ("an empty buffer is skipped", TGT, [[IN("fire", 2)]], ([INTAKE([ADJ("fire", 2)], [RC("hit_points", 20, 18, -2)])], 18, 0)),
+    ("calls accumulate", {"id": "target", "resources": {"hit_points": {"current": 10}}}, [[IN("fire", 3)], [IN("fire", 4)]],
+     ([INTAKE([ADJ("fire", 3)], [RC("hit_points", 10, 7, -3)]), INTAKE([ADJ("fire", 4)], [RC("hit_points", 7, 3, -4)])], 3, 0)),
+    ("modifiers on all damage taken", {"id": "target", "modifiers": [M("aura", "add", "-5", target="#damage_taken")]},
+     [[IN("fire", 28), IN("cold", 3)]], ([INTAKE([ADJ("fire", 28, 23), ADJ("cold", 3, 0)], [RC("hit_points", 20, 0, -23)])], 0, 0)),
+    ("modifiers on one damage type", {"id": "target", "modifiers": [M("ward", "divide", "2", target="damage_taken.fire"), M("immune", "multiply", "0", target="damage_taken.poison")]},
+     [[IN("fire", 7), IN("poison", 9), IN("cold", 2)]],
+     ([INTAKE([ADJ("fire", 7, 3), ADJ("poison", 9, 0), ADJ("cold", 2)], [RC("hit_points", 20, 15, -5)])], 15, 0)),
+    ("dealt-damage modifiers do not apply", {"id": "target", "modifiers": [M("hot", "add", "5", target="damage.fire")]}, [[IN("fire", 2)]],
+     ([INTAKE([ADJ("fire", 2)], [RC("hit_points", 20, 18, -2)])], 18, 0)),
+    ("modifier values use stats", {"id": "target", "modifiers": [M("soak", "add", "-ability.str_mod", target="#damage_taken")]}, [[IN("fire", 5)]],
+     ([INTAKE([ADJ("fire", 5, 3)], [RC("hit_points", 20, 17, -3)])], 17, 0)),
+    ("tag modifiers are ignored", {"id": "target", "modifiers": [M("t", "tag", "brave", target="#damage_taken")]}, [[IN("fire", 2)]],
+     ([INTAKE([ADJ("fire", 2)], [RC("hit_points", 20, 18, -2)])], 18, 0)),
+    ("dice in a damage-taken modifier", {"id": "target", "modifiers": [M("d", "add", "-1d4", target="#damage_taken")]}, [[IN("fire", 2)]], ("dice_not_allowed", 1, "d")),
+    ("negative amount", TGT, [[IN("fire", -1)]], ("invalid_amount", None, None)),
+    ("amount not an integer", TGT, [[IN("fire", 1.5)]], ("invalid_amount", None, None)),
+    ("type not a name", TGT, [[IN("Fire", 1)]], ("invalid_amount", None, None)),
+    ("type with a dot", TGT, [[IN("fire.magic", 1)]], ("invalid_amount", None, None)),
+    ("unknown instance field", TGT, [[{"type": "fire", "amount": 1, "source": "x"}]], ("invalid_amount", None, None)),
+    ("resolution errors are reported", {"id": "target", "modifiers": [M("bad", "add", "x", target="proficiency")]}, [[IN("fire", 1)]], ("unknown_variable", 0, "bad")),
+]
+
+
+def take_damage_vectors() -> dict[str, Any]:
+    cases = []
+    no_damage = {k: v for k, v in COMBAT_TEMPLATE.items() if k != "damage"}
+    for name, unit, calls, expected in TAKE_CASES:
+        case: dict[str, Any] = {"name": name, "unit": unit, "calls": calls}
+
+        def run(unit: dict = unit, calls: list = calls) -> tuple[list, int, int]:
+            u = units.Unit(COMBAT_TEMPLATE, unit)
+            results = [u.take_damage(call) for call in calls]
+            res = u.resolve()["resources"]
+            return results, res["hit_points"]["current"], res["temporary_hit_points"]["current"]
+
+        if isinstance(expected, tuple) and isinstance(expected[0], str):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            got = run()
+            assert got == expected, f"{name}: reference gives {got}, expected {expected}"
+            case["result"] = {"results": expected[0], "hit_points": expected[1], "temporary_hit_points": expected[2]}
+        cases.append(case)
+    case = {"name": "a template without a damage entry", "template": no_damage, "unit": TGT, "calls": [[IN("fire", 1)]]}
+    case["error"] = expect_error(lambda: units.Unit(no_damage, TGT).take_damage([IN("fire", 1)]), ("invalid_definition", None, "target"), case["name"])
+    cases.append(case)
+    return {
+        "description": (
+            "Create a unit from the template below (or the case's own template), then call take_damage with "
+            "each list of instances in calls. Results give each intake result and the unit's current hit_points "
+            "and temporary_hit_points afterwards. See spec/units.md."
+        ),
+        "template": COMBAT_TEMPLATE,
+        "cases": cases,
+    }
+
+
+# ---------------------------------------------------------------------------
 
 
 FILES = {
@@ -1083,13 +1475,17 @@ FILES = {
     "rng/int-between.json": int_between_vectors,
     "dice/parse.json": parse_vectors,
     "dice/evaluate.json": evaluate_vectors,
+    "dice/transforms.json": transform_vectors,
     "engine/modifiers.json": modifier_vectors,
     "engine/stats.json": stat_vectors,
     "engine/resources.json": resource_vectors,
     "engine/checks.json": check_vectors,
+    "engine/damage.json": damage_vectors,
     "units/resolve.json": resolve_vectors,
     "units/operations.json": operation_vectors,
     "units/checks.json": unit_check_vectors,
+    "units/actions.json": action_vectors,
+    "units/damage.json": take_damage_vectors,
     "rulesets/compose.json": compose_vectors,
     "rulesets/config.json": config_vectors,
     "rulesets/bundled.json": bundled_vectors,

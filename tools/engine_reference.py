@@ -12,8 +12,9 @@ from typing import Any
 import spec_reference as ref
 from spec_reference import MAX_SAFE, SpecError
 
-OPERATIONS = ("set", "add", "multiply", "divide", "minimum", "maximum")
-PHASE = {op: i for i, op in enumerate(OPERATIONS)}
+OPERATIONS = ("set", "add", "multiply", "divide", "minimum", "maximum", "tag")
+PHASE = {op: i for i, op in enumerate(OPERATIONS[:-1])} | {"tag": -1}
+NUMERIC = ("set", "add")  # operations whose check values may contain dice
 COMPARATORS = ("at_least", "greater_than", "at_most", "less_than", "equal")
 
 
@@ -87,7 +88,12 @@ def make_modifier(data: dict[str, Any]) -> dict[str, Any]:
     value = data.get("value")
     if not isinstance(value, str):
         raise bad()
-    node = parse_with_subject(value, raw_id)
+    if data["operation"] == "tag":
+        if not is_name(value):
+            raise bad()
+        node = None
+    else:
+        node = parse_with_subject(value, raw_id)
     return {
         "id": raw_id, "source": source, "target": target, "operation": data["operation"],
         "value": value, "node": node, "priority": priority, "group": group,
@@ -98,6 +104,23 @@ def modifier_json(data: dict[str, Any]) -> dict[str, Any]:
     """The serialized form of a valid modifier, with every field present."""
     m = make_modifier(data)
     return {k: m[k] for k in ("id", "source", "target", "operation", "value", "priority", "group")}
+
+
+def is_damage_type(value: Any) -> bool:
+    """A damage type is a name without dots."""
+    return is_name(value) and "." not in value
+
+
+def numeric(modifiers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop tag modifiers, which values and stats ignore."""
+    return [m for m in modifiers if m["operation"] != "tag"]
+
+
+def roll(expression: str, rng: ref.Xoshiro128StarStar, variables: dict[str, int]) -> dict[str, Any]:
+    """Evaluate expression with a shared generator; return a RollResult."""
+    evaluator = ref.Evaluator(rng, dict(variables))
+    total = evaluator.eval(ref.parse(expression))
+    return {"expression": expression, "total": total, "dice": evaluator.dice}
 
 
 def matches(modifier: dict[str, Any], name: str, tags: list[str]) -> bool:
@@ -160,7 +183,7 @@ def apply_dice_free(base: int, effective: list[dict[str, Any]], variables: dict[
 
 
 def modifiers_case(target: dict[str, Any], base: int, modifier_data: list[dict], variables: dict[str, int]) -> dict:
-    modifiers = [make_modifier(d) for d in modifier_data]
+    modifiers = numeric([make_modifier(d) for d in modifier_data])
     matching = [m for m in modifiers if matches(m, target["name"], target.get("tags", []))]
     for m in matching:
         pos = first_dice_position(m["node"])
@@ -209,7 +232,7 @@ def make_stat_block(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def resolve_stats(block_data: dict[str, Any], modifier_data: list[dict]) -> dict[str, Any]:
     stats = make_stat_block(block_data)
-    modifiers = [make_modifier(d) for d in modifier_data]
+    modifiers = numeric([make_modifier(d) for d in modifier_data])
     names = sorted(stats)
     matching = {n: [m for m in modifiers if matches(m, n, stats[n]["tags"])] for n in names}
 
@@ -304,6 +327,37 @@ CHECK_FIELDS = {"name", "tags", "roll", "target_number", "comparator", "modifier
 
 
 def resolve_check(data: dict[str, Any], seed: int) -> dict[str, Any]:
+    return resolve_check_rng(data, ref.Xoshiro128StarStar(seed))
+
+
+def modify_part(name: str, tags: list[str], modifiers: list[dict[str, Any]], roll_text: str,
+                added_tags: set[str]) -> tuple[list, list, str]:
+    """Shared modify stage of checks and damage parts: dice checks, selection,
+    tags from tag modifiers, and the base expression."""
+    matching = [m for m in modifiers if matches(m, name, tags)]
+    for m in matching:
+        if m["operation"] not in NUMERIC and m["node"] is not None:
+            pos = first_dice_position(m["node"])
+            if pos is not None:
+                raise SpecError("dice_not_allowed", pos, m["id"])
+    effective, suppressed = select(matching)
+    added_tags.update(m["value"] for m in effective if m["operation"] == "tag")
+    set_mod = next((m for m in effective if m["operation"] == "set"), None)
+    return effective, suppressed, set_mod["value"] if set_mod else roll_text
+
+
+def combined(base: str, effective: list[dict[str, Any]]) -> str:
+    return f"({base})" + "".join(f" + ({m['value']})" for m in effective if m["operation"] == "add")
+
+
+def after_roll(total: int, effective: list[dict[str, Any]], variables: dict[str, int]) -> int:
+    for m in effective:
+        if m["operation"] not in NUMERIC and m["operation"] != "tag":
+            total = apply_phase(total, m, evaluate_dice_free(m["node"], variables, m["id"]))
+    return total
+
+
+def resolve_check_rng(data: dict[str, Any], rng: ref.Xoshiro128StarStar) -> dict[str, Any]:
     # Validation (request creation).
     name = data.get("name")
     subject = name if is_name(name) else None
@@ -328,28 +382,18 @@ def resolve_check(data: dict[str, Any], seed: int) -> dict[str, Any]:
         raise SpecError("invalid_variable", None, name)
 
     # modify
-    matching = [m for m in modifiers if matches(m, name, tags)]
-    for m in matching:
-        if m["operation"] not in ("set", "add"):
-            pos = first_dice_position(m["node"])
-            if pos is not None:
-                raise SpecError("dice_not_allowed", pos, m["id"])
-    effective, suppressed = select(matching)
-    set_mod = next((m for m in effective if m["operation"] == "set"), None)
-    base = set_mod["value"] if set_mod else data["roll"]
+    added: set[str] = set()
+    effective, suppressed, base = modify_part(name, tags, modifiers, data["roll"], added)
 
     # roll
-    expression = f"({base})" + "".join(f" + ({m['value']})" for m in effective if m["operation"] == "add")
+    expression = combined(base, effective)
     try:
-        roll = ref.evaluate(expression, seed, variables)
+        result = roll(expression, rng, variables)
     except SpecError as error:
         raise error.with_subject(name) from None
 
     # evaluate
-    total = roll["total"]
-    for m in effective:
-        if m["operation"] not in ("set", "add"):
-            total = apply_phase(total, m, evaluate_dice_free(m["node"], variables, m["id"]))
+    total = after_roll(result["total"], effective, variables)
     success = margin = None
     if target_number is not None:
         success = {
@@ -367,7 +411,7 @@ def resolve_check(data: dict[str, Any], seed: int) -> dict[str, Any]:
     return {
         "name": name,
         "expression": expression,
-        "roll": roll,
+        "roll": result,
         "total": total,
         "target_number": target_number,
         "comparator": comparator,
@@ -375,5 +419,118 @@ def resolve_check(data: dict[str, Any], seed: int) -> dict[str, Any]:
         "margin": margin,
         "applied": [m["id"] for m in effective],
         "suppressed": [m["id"] for m in suppressed],
-        "tags": [],
+        "tags": sorted(added),
     }
+
+
+# ---------------------------------------------------------------------------
+# Damage (default damage pipeline)
+# ---------------------------------------------------------------------------
+
+DAMAGE_FIELDS = {"name", "tags", "parts", "modifiers", "variables"}
+PART_FIELDS = {"type", "roll", "tags"}
+
+
+def resolve_damage(data: dict[str, Any], rng: ref.Xoshiro128StarStar) -> dict[str, Any]:
+    name = data.get("name")
+    subject = name if is_name(name) else None
+    bad = SpecError("invalid_definition", None, subject)
+    if subject is None or set(data) - DAMAGE_FIELDS:
+        raise bad
+    tags = data.get("tags", [])
+    if not isinstance(tags, list) or not all(is_name(t) for t in tags):
+        raise bad
+    parts = data.get("parts")
+    if not isinstance(parts, list) or not parts:
+        raise bad
+    for part in parts:
+        if not isinstance(part, dict) or set(part) - PART_FIELDS or not is_damage_type(part.get("type")):
+            raise bad
+        if not isinstance(part.get("roll"), str):
+            raise bad
+        part_tags = part.get("tags", [])
+        if not isinstance(part_tags, list) or not all(is_name(t) for t in part_tags):
+            raise bad
+    for part in parts:
+        parse_with_subject(part["roll"], name)
+    modifiers = [make_modifier(d) for d in data.get("modifiers", [])]
+    variables = data.get("variables", {})
+    if not isinstance(variables, dict) or not all(is_safe(v) for v in variables.values()):
+        raise SpecError("invalid_variable", None, name)
+
+    # modify: per part, base and combined expressions
+    added: set[str] = set(tags)
+    states = []
+    for part in parts:
+        part_tags = sorted(set(tags) | set(part.get("tags", [])))
+        effective, suppressed, base = modify_part(f"damage.{part['type']}", part_tags, modifiers, part["roll"], added)
+        states.append({"part": part, "effective": effective, "suppressed": suppressed, "expression": combined(base, effective)})
+
+    # roll: in part order, one generator
+    for state in states:
+        try:
+            state["roll"] = roll(state["expression"], rng, variables)
+        except SpecError as error:
+            raise error.with_subject(name) from None
+
+    # evaluate
+    for state in states:
+        state["amount"] = max(0, after_roll(state["roll"]["total"], state["effective"], variables))
+    total = sum(state["amount"] for state in states)
+    if total > MAX_SAFE:
+        raise SpecError("overflow", None, name)
+
+    return {
+        "name": name,
+        "parts": [
+            {
+                "type": st["part"]["type"],
+                "expression": st["expression"],
+                "roll": st["roll"],
+                "amount": st["amount"],
+                "applied": [m["id"] for m in st["effective"]],
+                "suppressed": [m["id"] for m in st["suppressed"]],
+            }
+            for st in states
+        ],
+        "total": total,
+        "tags": sorted(added),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Dice transforms (spec/expressions.md)
+# ---------------------------------------------------------------------------
+
+
+def transform_dice(text: str, fn) -> str:  # noqa: ANN001
+    tree = ref.parse(text)
+    for node in walk(tree):
+        if node.kind == "dice":
+            node.value = fn(node.value)
+    out = ref.canonical(tree)
+    ref.parse(out)
+    return out
+
+
+def scale_dice(text: str, factor: int) -> str:
+    if not isinstance(factor, int) or isinstance(factor, bool) or factor < 1:
+        raise SpecError("invalid_range")
+    return transform_dice(text, lambda v: (v[0] * factor, v[1], v[2]))
+
+
+def replace_dice(text: str, index: int, term: str) -> str:
+    tree = ref.parse(text)
+    dice = [n for n in walk(tree) if n.kind == "dice"]
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(dice):
+        raise SpecError("invalid_range")
+    try:
+        replacement = ref.parse(term)
+    except SpecError:
+        raise SpecError("invalid_range") from None
+    if replacement.kind != "dice":
+        raise SpecError("invalid_range")
+    dice[index].value = replacement.value
+    out = ref.canonical(tree)
+    ref.parse(out)
+    return out

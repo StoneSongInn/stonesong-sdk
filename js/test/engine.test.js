@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 
 import {
   CheckRequest,
+  DamagePart,
+  DamagePipeline,
+  DamageRequest,
   ErrorCode,
   Expression,
   Modifier,
@@ -21,6 +24,7 @@ import {
   Xoshiro128StarStar,
   applyModifiers,
   resolveCheck,
+  resolveDamage,
 } from "../src/index.js";
 import * as engine from "../src/engine/index.js";
 import { load } from "./vectors.js";
@@ -47,6 +51,7 @@ function runCase(c, action) {
 }
 
 let vectorCount = 0;
+
 
 describe("engine modifier vectors", () => {
   for (const c of load("engine/modifiers.json")) {
@@ -100,8 +105,17 @@ describe("engine check vectors", () => {
   }
 });
 
+describe("engine damage vectors", () => {
+  for (const c of load("engine/damage.json")) {
+    vectorCount++;
+    test(c.name, () =>
+      runCase(c, () => resolveDamage(DamageRequest.fromJSON(c.request), new Xoshiro128StarStar(c.seed))),
+    );
+  }
+});
+
 test("every engine vector ran", () => {
-  assert.equal(vectorCount, 104);
+  assert.equal(vectorCount, 133);
 });
 
 describe("pipeline hooks", () => {

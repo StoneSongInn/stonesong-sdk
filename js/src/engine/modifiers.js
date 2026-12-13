@@ -20,7 +20,11 @@ import {
 /** @typedef {import("../dice/expression.js").Expression} Expression */
 /** @typedef {Map<string, number> | Record<string, number>} Variables */
 
-/** Modifier operations, listed in the order of their phases. */
+/**
+ * Modifier operations, listed in the order of their phases. `TAG` marks a
+ * check or damage roll instead of changing a number: it comes before every
+ * phase and is ignored for stats and values.
+ */
 export const Operation = Object.freeze({
   SET: "set",
   ADD: "add",
@@ -28,20 +32,31 @@ export const Operation = Object.freeze({
   DIVIDE: "divide",
   MINIMUM: "minimum",
   MAXIMUM: "maximum",
+  TAG: "tag",
 });
 
 /** @typedef {typeof Operation[keyof typeof Operation]} OperationName One of the {@link Operation} values. */
 
 /** @type {readonly OperationName[]} */
-const PHASES = Object.freeze(Object.values(Operation));
+const OPERATIONS = Object.freeze(Object.values(Operation));
+/** @type {readonly OperationName[]} */
+const PHASES = Object.freeze(OPERATIONS.filter((operation) => operation !== Operation.TAG));
 const FIELDS = new Set(["id", "source", "target", "operation", "value", "priority", "group"]);
 
 /**
- * Zero-based phase in which operation applies.
+ * Zero-based phase in which operation applies; `-1` for `tag`.
  * @param {OperationName} operation
  */
 export function phase(operation) {
   return PHASES.indexOf(operation);
+}
+
+/**
+ * Whether operation changes a number (every operation but `tag`).
+ * @param {OperationName} operation
+ */
+export function isNumeric(operation) {
+  return operation !== Operation.TAG;
 }
 
 /**
@@ -176,7 +191,9 @@ export class Modifier {
    * @param {ModifierTarget | string} options.target A {@link ModifierTarget}, or its
    *   serialized text form (`"armor_class"`, `"#attack"`).
    * @param {OperationName} options.operation A value of {@link Operation}.
-   * @param {string} options.value Expression text, evaluated with the target's variables.
+   * @param {string} options.value Expression text, evaluated with the target's
+   *   variables; for `tag`, a name. `text` keeps it as given; `value` is the
+   *   parsed expression, or `null` for `tag`.
    * @param {string} [options.source] What produced the modifier, for display.
    * @param {number} [options.priority] Breaks ties in groups and among `set` modifiers.
    * @param {string | null} [options.group] Modifiers sharing a group do not stack.
@@ -191,7 +208,7 @@ export class Modifier {
     if (!(parsed instanceof ModifierTarget) || !isValidTarget(parsed)) {
       throw invalid;
     }
-    if (!PHASES.includes(operation)) {
+    if (!OPERATIONS.includes(operation)) {
       throw invalid;
     }
     if (typeof source !== "string" || !isSafeInt(priority)) {
@@ -200,14 +217,19 @@ export class Modifier {
     if (group !== null && !isName(group)) {
       throw invalid;
     }
+    if (operation === Operation.TAG && !isName(value)) {
+      throw invalid;
+    }
     /** @type {string} */
     this.id = id;
     /** @type {ModifierTarget} */
     this.target = parsed;
     /** @type {OperationName} */
     this.operation = operation;
-    /** @type {Expression} */
-    this.value = parse(value, id, invalid);
+    /** The parsed value, or `null` for `tag`. @type {Expression | null} */
+    this.value = operation === Operation.TAG ? null : parse(value, id, invalid);
+    /** The value exactly as given. @type {string} */
+    this.text = value;
     /** @type {string} */
     this.source = source;
     /** @type {number} */
@@ -250,7 +272,7 @@ export class Modifier {
       source: this.source,
       target: this.target.toString(),
       operation: this.operation,
-      value: this.value.text,
+      value: this.text,
       priority: this.priority,
       group: this.group,
     };
@@ -373,7 +395,7 @@ export function applyOperation(value, modifier, amount) {
 }
 
 /**
- * Apply effective modifiers in application order; `set` replaces base.
+ * Apply effective numeric modifiers in application order; `set` replaces base.
  * @param {number} base
  * @param {Iterable<Modifier>} effective
  * @param {Variables} variables
@@ -382,6 +404,9 @@ export function applyOperation(value, modifier, amount) {
 export function applyDiceFree(base, effective, variables) {
   let value = base;
   for (const modifier of effective) {
+    if (modifier.value === null) {
+      throw new Error("tag modifiers are filtered out before applying");
+    }
     const amount = evaluateDiceFree(modifier.value, variables, modifier.id);
     value = modifier.operation === Operation.SET ? amount : applyOperation(value, modifier, amount);
   }
@@ -404,9 +429,9 @@ export function applyDiceFree(base, effective, variables) {
  *   or an error from evaluating or applying a modifier.
  */
 export function applyModifiers(target, base, modifiers, variables) {
-  const matching = [...modifiers].filter((m) => m.matches(target));
+  const matching = [...modifiers].filter((m) => isNumeric(m.operation) && m.matches(target));
   for (const modifier of matching) {
-    requireNoDice(modifier.value, modifier.id);
+    requireNoDice(/** @type {Expression} */ (modifier.value), modifier.id);
   }
   const [effective, suppressed] = select(matching);
   const value = applyDiceFree(noNegativeZero(base), effective, variables ?? {});

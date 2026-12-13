@@ -174,7 +174,7 @@ func (b *StatBlock) Stat(name string) (*Stat, bool) {
 func (b *StatBlock) Resolve(mods []*Modifier) (map[string]*ModifierOutcome, error) {
 	applicable := make(map[string][]*Modifier, len(b.names))
 	for _, name := range b.names {
-		applicable[name] = matching(mods, b.stats[name].target())
+		applicable[name] = matching(mods, b.stats[name].target(), true)
 	}
 	for _, name := range b.names {
 		for _, m := range applicable[name] {

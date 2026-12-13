@@ -2,8 +2,8 @@
 // tabletopsdk: ruleset documents, composition, the registry, and
 // configuration, as specified in spec/rulesets.md.
 //
-// A ruleset provides a unit template and, optionally, an Installer that adds
-// hooks to the resolution pipeline. The rulesets bundled with the module are
+// A ruleset provides a unit template, ready-made units, and, optionally, an
+// Installer that adds hooks to the unit pipelines. The rulesets bundled with the module are
 // in DefaultRegistry.
 //
 //	ruleset, _ := rulesets.Load(&rulesets.Config{Ruleset: "core"})
@@ -25,8 +25,9 @@ import (
 	"github.com/ashahide/tabletopsdk/go/units"
 )
 
-// Installer adds a ruleset's hooks to a pipeline.
-type Installer func(*engine.Pipeline)
+// Installer adds a ruleset's hooks to a unit's check, damage, and intake
+// pipelines.
+type Installer func(*units.Pipelines)
 
 var idPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
@@ -39,8 +40,9 @@ func subjectError(code specerr.Code, subject string) *specerr.Error {
 }
 
 var (
-	templateFields = []string{"stats", "resources", "checks"}
-	documentFields = []string{"id", "name", "version", "license", "extends", "stats", "resources", "checks"}
+	templateFields = []string{"stats", "resources", "checks", "actions", "damage"}
+	documentFields = []string{"id", "name", "version", "license", "extends", "units",
+		"stats", "resources", "checks", "actions", "damage"}
 )
 
 // RulesetDefinition is a validated ruleset document plus its optional hook
@@ -49,15 +51,19 @@ type RulesetDefinition struct {
 	id, name, version, license string
 	extends                    string
 	template                   *units.UnitTemplate
+	units                      map[string]map[string]any
 	install                    Installer
 }
 
 // NewRulesetDefinition validates a ruleset document, as decoded by
 // encoding/json (preferably with Decoder.UseNumber). A missing or ill-typed
-// field, an invalid id, or an unknown field is specerr.InvalidDefinition
-// with the ruleset's id as subject (none if the id is not a string); the
-// template entries are then validated as a unit template, with their own
-// subjects. install may be nil.
+// field, an invalid id, an unknown field, or a "units" key that is not a
+// name or value that is not an object or has an "id" is
+// specerr.InvalidDefinition with the ruleset's id as subject (none if the id
+// is not a string); the template entries are then validated as a unit
+// template (units.PartialUnitTemplateFromMap: the damage entry may name
+// inherited resources), with their own subjects. Ready-made unit data is
+// validated only when a unit is created from it. install may be nil.
 func NewRulesetDefinition(document map[string]any, install Installer) (*RulesetDefinition, error) {
 	id, _ := document["id"].(string)
 	invalid := subjectError(specerr.InvalidDefinition, id)
@@ -83,20 +89,56 @@ func NewRulesetDefinition(document map[string]any, install Installer) (*RulesetD
 		}
 		extends = text
 	}
+	readyMade := map[string]map[string]any{}
+	if raw, present := document["units"]; present {
+		list, ok := raw.(map[string]any)
+		if !ok {
+			return nil, invalid
+		}
+		for key, value := range list {
+			data, ok := value.(map[string]any)
+			if !engine.IsName(key) || !ok {
+				return nil, invalid
+			}
+			if _, hasID := data["id"]; hasID {
+				return nil, invalid
+			}
+			readyMade[key] = copyMap(data)
+		}
+	}
 	entries := map[string]any{}
 	for _, field := range templateFields {
 		if raw, present := document[field]; present {
 			entries[field] = raw
 		}
 	}
-	template, err := units.UnitTemplateFromMap(entries)
+	template, err := units.PartialUnitTemplateFromMap(entries)
 	if err != nil {
 		return nil, err
 	}
 	return &RulesetDefinition{
 		id: id, name: name, version: version, license: license,
-		extends: extends, template: template, install: install,
+		extends: extends, template: template, units: readyMade, install: install,
 	}, nil
+}
+
+// copyMap returns a shallow copy of m.
+func copyMap(m map[string]any) map[string]any {
+	out := make(map[string]any, len(m))
+	for key, value := range m {
+		out[key] = value
+	}
+	return out
+}
+
+// copyUnits returns a copy of ready-made unit data, copying each unit's
+// top-level map.
+func copyUnits(m map[string]map[string]any) map[string]map[string]any {
+	out := make(map[string]map[string]any, len(m))
+	for key, data := range m {
+		out[key] = copyMap(data)
+	}
+	return out
 }
 
 func contains(list []string, s string) bool {
@@ -130,10 +172,15 @@ func (d *RulesetDefinition) Template() *units.UnitTemplate { return d.template }
 // Install returns the ruleset's hook installer, or nil if it has none.
 func (d *RulesetDefinition) Install() Installer { return d.install }
 
-// ToMap returns the document, with the template in normalized form and
-// "extends" nil if none.
+// Units returns a copy of the ready-made unit data, by name (not yet
+// validated).
+func (d *RulesetDefinition) Units() map[string]map[string]any { return copyUnits(d.units) }
+
+// ToMap returns the document, with the template in normalized form,
+// "extends" nil if none, and "units".
 func (d *RulesetDefinition) ToMap() map[string]any {
 	m := d.template.ToMap()
+	m["units"] = d.unitsAny()
 	m["id"], m["name"], m["version"], m["license"] = d.id, d.name, d.version, d.license
 	m["extends"] = nil
 	if d.extends != "" {
@@ -142,21 +189,33 @@ func (d *RulesetDefinition) ToMap() map[string]any {
 	return m
 }
 
+func (d *RulesetDefinition) unitsAny() map[string]any {
+	out := make(map[string]any, len(d.units))
+	for key, data := range d.units {
+		out[key] = copyMap(data)
+	}
+	return out
+}
+
 // Ruleset is a composition of rulesets in use: its components, merged
-// template, and hooks.
+// template, ready-made units, and hooks.
 type Ruleset struct {
 	components []string
 	template   *units.UnitTemplate
+	units      map[string]map[string]any
 	installers []Installer
 }
 
-// newRuleset merges definitions in order: an entry replaces any earlier
-// entry with the same name, whole.
+// newRuleset merges definitions in order: an entry or ready-made unit
+// replaces any earlier one with the same name, whole, and the last damage
+// entry wins. The merged template is then validated.
 func newRuleset(definitions []*RulesetDefinition) (*Ruleset, error) {
 	stats := map[string]*engine.Stat{}
 	resources := map[string]*units.ResourceDefinition{}
 	checks := map[string]*units.CheckDefinition{}
-	r := &Ruleset{}
+	actions := map[string]*units.ActionDefinition{}
+	var damage *units.DamageEntry
+	r := &Ruleset{units: map[string]map[string]any{}}
 	for _, d := range definitions {
 		for _, stat := range d.template.Stats() {
 			stats[stat.Name()] = stat
@@ -167,12 +226,22 @@ func newRuleset(definitions []*RulesetDefinition) (*Ruleset, error) {
 		for _, check := range d.template.Checks() {
 			checks[check.Name()] = check
 		}
+		for _, action := range d.template.Actions() {
+			actions[action.Name()] = action
+		}
+		if entry := d.template.Damage(); entry != nil {
+			damage = entry
+		}
+		for key, data := range d.units {
+			r.units[key] = data
+		}
 		r.components = append(r.components, d.id)
 		if d.install != nil {
 			r.installers = append(r.installers, d.install)
 		}
 	}
-	template, err := units.NewUnitTemplate(values(stats), values(resources), values(checks))
+	template, err := units.NewUnitTemplateWith(values(stats), values(resources), values(checks),
+		units.TemplateOptions{Actions: values(actions), Damage: damage})
 	if err != nil {
 		return nil, err
 	}
@@ -194,20 +263,36 @@ func (r *Ruleset) Components() []string { return append([]string{}, r.components
 // Template returns the merged unit template.
 func (r *Ruleset) Template() *units.UnitTemplate { return r.template }
 
-// Pipeline returns a new pipeline with every component's hooks installed, in
-// composition order.
-func (r *Ruleset) Pipeline() *engine.Pipeline {
-	pipeline := engine.NewPipeline()
+// Units returns a copy of the ready-made unit data, by name.
+func (r *Ruleset) Units() map[string]map[string]any { return copyUnits(r.units) }
+
+// Pipelines returns new check, damage, and intake pipelines with every
+// component's hooks installed, in composition order.
+func (r *Ruleset) Pipelines() *units.Pipelines {
+	pipelines := units.NewPipelines()
 	for _, install := range r.installers {
-		install(pipeline)
+		install(pipelines)
 	}
-	return pipeline
+	return pipelines
 }
 
 // CreateUnit creates a unit from its serialized form with the ruleset's
-// template and a new pipeline. Errors are those of units.UnitFromMap.
+// template and new pipelines. Errors are those of units.UnitFromMap.
 func (r *Ruleset) CreateUnit(data map[string]any) (*units.Unit, error) {
-	return units.UnitFromMap(data, r.template, r.Pipeline())
+	return units.UnitFromMap(data, r.template, r.Pipelines())
+}
+
+// Unit creates a unit with the given id from the ready-made unit called
+// name. No such unit is specerr.UnknownUnit (subject: name); otherwise errors
+// are those of CreateUnit.
+func (r *Ruleset) Unit(name, id string) (*units.Unit, error) {
+	data, ok := r.units[name]
+	if !ok {
+		return nil, subjectError(specerr.UnknownUnit, name)
+	}
+	unit := copyMap(data)
+	unit["id"] = id
+	return r.CreateUnit(unit)
 }
 
 // Registry maps ruleset ids to definitions. It is mutable and not safe for

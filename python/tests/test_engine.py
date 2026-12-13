@@ -4,6 +4,7 @@ import doctest
 import unittest
 
 import tabletopsdk.engine
+import tabletopsdk.engine.damage
 import tabletopsdk.engine.modifiers
 import tabletopsdk.engine.pipeline
 import tabletopsdk.engine.resources
@@ -30,6 +31,7 @@ from tabletopsdk.rng import Xoshiro128StarStar
 def load_tests(loader, tests, ignore):  # noqa: ANN001, ANN201 - unittest protocol
     for module in (
         tabletopsdk.engine,
+        tabletopsdk.engine.damage,
         tabletopsdk.engine.modifiers,
         tabletopsdk.engine.pipeline,
         tabletopsdk.engine.resources,

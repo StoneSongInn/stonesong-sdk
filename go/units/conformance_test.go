@@ -162,3 +162,128 @@ func TestCheckVectors(t *testing.T) {
 		})
 	}
 }
+
+// modifierList creates modifiers from decoded maps.
+func modifierList(raw []map[string]any) ([]*engine.Modifier, error) {
+	out := make([]*engine.Modifier, 0, len(raw))
+	for _, spec := range raw {
+		modifier, err := engine.ModifierFromMap(spec)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, modifier)
+	}
+	return out, nil
+}
+
+func TestActionVectors(t *testing.T) {
+	var file struct {
+		Template map[string]any `json:"template"`
+		Cases    []struct {
+			Name   string         `json:"name"`
+			Actor  map[string]any `json:"actor"`
+			Target map[string]any `json:"target"`
+			Act    struct {
+				Name      string           `json:"name"`
+				Modifiers []map[string]any `json:"modifiers"`
+				Variables map[string]any   `json:"variables"`
+			} `json:"act"`
+			Seed   uint64                 `json:"seed"`
+			Result any                    `json:"result"`
+			Error  *conformance.ErrorCase `json:"error"`
+		} `json:"cases"`
+	}
+	conformance.LoadFileNumbers(t, "units/actions.json", &file)
+	template, err := UnitTemplateFromMap(file.Template)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range file.Cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			conformance.RunCase(t, tc.Result, tc.Error, func() (any, error) {
+				actor, err := UnitFromMap(tc.Actor, template, nil)
+				if err != nil {
+					return nil, err
+				}
+				target, err := UnitFromMap(tc.Target, template, nil)
+				if err != nil {
+					return nil, err
+				}
+				opts := ActCallOptions{Source: rng.NewXoshiro128StarStar(tc.Seed)}
+				if opts.Modifiers, err = modifierList(tc.Act.Modifiers); err != nil {
+					return nil, err
+				}
+				if tc.Act.Variables != nil {
+					opts.Variables = map[string]int64{}
+					for key, raw := range tc.Act.Variables {
+						opts.Variables[key] = vectorInt(t, raw)
+					}
+				}
+				result, err := actor.Act(tc.Act.Name, target, opts)
+				if err != nil {
+					return nil, err
+				}
+				resolution, err := target.Resolve()
+				if err != nil {
+					return nil, err
+				}
+				out := conformance.Normalize(t, result).(map[string]any)
+				out["target_resources"] = resolution.Resources
+				return out, nil
+			})
+		})
+	}
+}
+
+func TestDamageVectors(t *testing.T) {
+	var file struct {
+		Template map[string]any `json:"template"`
+		Cases    []struct {
+			Name     string                 `json:"name"`
+			Template map[string]any         `json:"template"`
+			Unit     map[string]any         `json:"unit"`
+			Calls    []any                  `json:"calls"`
+			Result   any                    `json:"result"`
+			Error    *conformance.ErrorCase `json:"error"`
+		} `json:"cases"`
+	}
+	conformance.LoadFileNumbers(t, "units/damage.json", &file)
+	for _, tc := range file.Cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			conformance.RunCase(t, tc.Result, tc.Error, func() (any, error) {
+				template := file.Template
+				if tc.Template != nil {
+					template = tc.Template
+				}
+				unit, err := makeUnit(template, tc.Unit)
+				if err != nil {
+					return nil, err
+				}
+				results := []any{}
+				for _, call := range tc.Calls {
+					// The missing damage entry is checked before the instances.
+					var instances []DamageInstance
+					if unit.Template().Damage() != nil {
+						if instances, err = DamageInstancesFromAny(call); err != nil {
+							return nil, err
+						}
+					}
+					result, err := unit.TakeDamage(instances)
+					if err != nil {
+						return nil, err
+					}
+					results = append(results, result)
+				}
+				resolution, err := unit.Resolve()
+				if err != nil {
+					return nil, err
+				}
+				return map[string]any{
+					"results":              results,
+					"hit_points":           resolution.Resources["hit_points"].Current,
+					"temporary_hit_points": resolution.Resources["temporary_hit_points"].Current,
+				}, nil
+			})
+		})
+	}
+}

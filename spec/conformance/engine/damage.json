@@ -1,0 +1,1013 @@
+{
+  "description": "Resolve a damage request with the default damage pipeline and a fresh Xoshiro128StarStar generator from seed. Results give the full damage result. See spec/engine.md.",
+  "cases": [
+    {
+      "name": "one part",
+      "request": {
+        "name": "scimitar",
+        "parts": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + 2",
+            "tags": [
+              "weapon"
+            ]
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "scimitar",
+        "parts": [
+          {
+            "type": "slashing",
+            "expression": "(1d6 + 2)",
+            "roll": {
+              "expression": "(1d6 + 2)",
+              "total": 7,
+              "dice": [
+                {
+                  "notation": "1d6",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 6,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 5,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 5
+                }
+              ]
+            },
+            "amount": 7,
+            "applied": [],
+            "suppressed": []
+          }
+        ],
+        "total": 7,
+        "tags": []
+      }
+    },
+    {
+      "name": "parts roll in order from one generator",
+      "request": {
+        "name": "scimitar",
+        "parts": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + 2",
+            "tags": [
+              "weapon"
+            ]
+          },
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "scimitar",
+        "parts": [
+          {
+            "type": "slashing",
+            "expression": "(1d6 + 2)",
+            "roll": {
+              "expression": "(1d6 + 2)",
+              "total": 7,
+              "dice": [
+                {
+                  "notation": "1d6",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 6,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 5,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 5
+                }
+              ]
+            },
+            "amount": 7,
+            "applied": [],
+            "suppressed": []
+          },
+          {
+            "type": "fire",
+            "expression": "(1d4)",
+            "roll": {
+              "expression": "(1d4)",
+              "total": 1,
+              "dice": [
+                {
+                  "notation": "1d4",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 4,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 1,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 1
+                }
+              ]
+            },
+            "amount": 1,
+            "applied": [],
+            "suppressed": []
+          }
+        ],
+        "total": 8,
+        "tags": []
+      }
+    },
+    {
+      "name": "modifiers match damage types",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + 2",
+            "tags": [
+              "weapon"
+            ]
+          },
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "hot",
+            "target": "damage.fire",
+            "operation": "add",
+            "value": "3"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "expression": "(1d6 + 2)",
+            "roll": {
+              "expression": "(1d6 + 2)",
+              "total": 7,
+              "dice": [
+                {
+                  "notation": "1d6",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 6,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 5,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 5
+                }
+              ]
+            },
+            "amount": 7,
+            "applied": [],
+            "suppressed": []
+          },
+          {
+            "type": "fire",
+            "expression": "(1d4) + (3)",
+            "roll": {
+              "expression": "(1d4) + (3)",
+              "total": 4,
+              "dice": [
+                {
+                  "notation": "1d4",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 4,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 1,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 1
+                }
+              ]
+            },
+            "amount": 4,
+            "applied": [
+              "hot"
+            ],
+            "suppressed": []
+          }
+        ],
+        "total": 11,
+        "tags": []
+      }
+    },
+    {
+      "name": "modifiers match part tags",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + 2",
+            "tags": [
+              "weapon"
+            ]
+          },
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "rage",
+            "target": "#weapon",
+            "operation": "add",
+            "value": "2"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "expression": "(1d6 + 2) + (2)",
+            "roll": {
+              "expression": "(1d6 + 2) + (2)",
+              "total": 9,
+              "dice": [
+                {
+                  "notation": "1d6",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 6,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 5,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 5
+                }
+              ]
+            },
+            "amount": 9,
+            "applied": [
+              "rage"
+            ],
+            "suppressed": []
+          },
+          {
+            "type": "fire",
+            "expression": "(1d4)",
+            "roll": {
+              "expression": "(1d4)",
+              "total": 1,
+              "dice": [
+                {
+                  "notation": "1d4",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 4,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 1,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 1
+                }
+              ]
+            },
+            "amount": 1,
+            "applied": [],
+            "suppressed": []
+          }
+        ],
+        "total": 10,
+        "tags": []
+      }
+    },
+    {
+      "name": "modifiers match request tags",
+      "request": {
+        "name": "s",
+        "tags": [
+          "critical_hit"
+        ],
+        "parts": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + 2",
+            "tags": [
+              "weapon"
+            ]
+          },
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "c",
+            "target": "#critical_hit",
+            "operation": "add",
+            "value": "1"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "expression": "(1d6 + 2) + (1)",
+            "roll": {
+              "expression": "(1d6 + 2) + (1)",
+              "total": 8,
+              "dice": [
+                {
+                  "notation": "1d6",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 6,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 5,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 5
+                }
+              ]
+            },
+            "amount": 8,
+            "applied": [
+              "c"
+            ],
+            "suppressed": []
+          },
+          {
+            "type": "fire",
+            "expression": "(1d4) + (1)",
+            "roll": {
+              "expression": "(1d4) + (1)",
+              "total": 2,
+              "dice": [
+                {
+                  "notation": "1d4",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 4,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 1,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 1
+                }
+              ]
+            },
+            "amount": 2,
+            "applied": [
+              "c"
+            ],
+            "suppressed": []
+          }
+        ],
+        "total": 10,
+        "tags": [
+          "critical_hit"
+        ]
+      }
+    },
+    {
+      "name": "added dice join the part's roll",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + 2",
+            "tags": [
+              "weapon"
+            ]
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "smite",
+            "target": "#weapon",
+            "operation": "add",
+            "value": "2d8"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "expression": "(1d6 + 2) + (2d8)",
+            "roll": {
+              "expression": "(1d6 + 2) + (2d8)",
+              "total": 16,
+              "dice": [
+                {
+                  "notation": "1d6",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 6,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 5,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 5
+                },
+                {
+                  "notation": "2d8",
+                  "position": 13,
+                  "count": 2,
+                  "sides": 8,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 1,
+                      "kept": true
+                    },
+                    {
+                      "value": 8,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 9
+                }
+              ]
+            },
+            "amount": 16,
+            "applied": [
+              "smite"
+            ],
+            "suppressed": []
+          }
+        ],
+        "total": 16,
+        "tags": []
+      }
+    },
+    {
+      "name": "set replaces a part's roll",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + 2",
+            "tags": [
+              "weapon"
+            ]
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "max",
+            "target": "damage.slashing",
+            "operation": "set",
+            "value": "8"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "slashing",
+            "expression": "(8)",
+            "roll": {
+              "expression": "(8)",
+              "total": 8,
+              "dice": []
+            },
+            "amount": 8,
+            "applied": [
+              "max"
+            ],
+            "suppressed": []
+          }
+        ],
+        "total": 8,
+        "tags": []
+      }
+    },
+    {
+      "name": "amounts are never negative",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4"
+          },
+          {
+            "type": "slashing",
+            "roll": "1d6 + 2",
+            "tags": [
+              "weapon"
+            ]
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "weak",
+            "target": "damage.fire",
+            "operation": "add",
+            "value": "-10"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "expression": "(1d4) + (-10)",
+            "roll": {
+              "expression": "(1d4) + (-10)",
+              "total": -7,
+              "dice": [
+                {
+                  "notation": "1d4",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 4,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 3,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 3
+                }
+              ]
+            },
+            "amount": 0,
+            "applied": [
+              "weak"
+            ],
+            "suppressed": []
+          },
+          {
+            "type": "slashing",
+            "expression": "(1d6 + 2)",
+            "roll": {
+              "expression": "(1d6 + 2)",
+              "total": 5,
+              "dice": [
+                {
+                  "notation": "1d6",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 6,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 3,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 3
+                }
+              ]
+            },
+            "amount": 5,
+            "applied": [],
+            "suppressed": []
+          }
+        ],
+        "total": 5,
+        "tags": []
+      }
+    },
+    {
+      "name": "phases after the roll",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "cold",
+            "roll": "10"
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "m",
+            "target": "damage.cold",
+            "operation": "multiply",
+            "value": "3"
+          },
+          {
+            "id": "d",
+            "target": "damage.cold",
+            "operation": "divide",
+            "value": "4"
+          }
+        ]
+      },
+      "seed": 0,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "cold",
+            "expression": "(10)",
+            "roll": {
+              "expression": "(10)",
+              "total": 10,
+              "dice": []
+            },
+            "amount": 7,
+            "applied": [
+              "m",
+              "d"
+            ],
+            "suppressed": []
+          }
+        ],
+        "total": 7,
+        "tags": []
+      }
+    },
+    {
+      "name": "tag modifiers add tags",
+      "request": {
+        "name": "s",
+        "tags": [
+          "a"
+        ],
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "t",
+            "target": "damage.fire",
+            "operation": "tag",
+            "value": "brutal"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "expression": "(1d4)",
+            "roll": {
+              "expression": "(1d4)",
+              "total": 3,
+              "dice": [
+                {
+                  "notation": "1d4",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 4,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 3,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 3
+                }
+              ]
+            },
+            "amount": 3,
+            "applied": [
+              "t"
+            ],
+            "suppressed": []
+          }
+        ],
+        "total": 3,
+        "tags": [
+          "a",
+          "brutal"
+        ]
+      }
+    },
+    {
+      "name": "variables",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4 + level"
+          }
+        ],
+        "variables": {
+          "level": 3
+        }
+      },
+      "seed": 42,
+      "result": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "expression": "(1d4 + level)",
+            "roll": {
+              "expression": "(1d4 + level)",
+              "total": 6,
+              "dice": [
+                {
+                  "notation": "1d4",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 4,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 3,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 3
+                }
+              ]
+            },
+            "amount": 6,
+            "applied": [],
+            "suppressed": []
+          }
+        ],
+        "total": 6,
+        "tags": []
+      }
+    },
+    {
+      "name": "empty parts",
+      "request": {
+        "name": "s",
+        "parts": []
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "s"
+      }
+    },
+    {
+      "name": "part type not a name",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "Fire",
+            "roll": "1"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "s"
+      }
+    },
+    {
+      "name": "part unknown field",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1",
+            "when": "x"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "s"
+      }
+    },
+    {
+      "name": "part type with a dot",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire.magic",
+            "roll": "1"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "s"
+      }
+    },
+    {
+      "name": "part without roll",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "s"
+      }
+    },
+    {
+      "name": "unknown field",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ],
+        "critical": true
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition",
+        "subject": "s"
+      }
+    },
+    {
+      "name": "invalid name",
+      "request": {
+        "name": "S",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_definition"
+      }
+    },
+    {
+      "name": "part roll does not parse",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4"
+          },
+          {
+            "type": "cold",
+            "roll": "1d6 +"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "unexpected_end",
+        "position": 5,
+        "subject": "s"
+      }
+    },
+    {
+      "name": "invalid variable",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ],
+        "variables": {
+          "x": "1"
+        }
+      },
+      "seed": 0,
+      "error": {
+        "code": "invalid_variable",
+        "subject": "s"
+      }
+    },
+    {
+      "name": "unknown variable in a part",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4 + str"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "position": 7,
+        "subject": "s"
+      }
+    },
+    {
+      "name": "dice in a multiply",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "1d4"
+          }
+        ],
+        "modifiers": [
+          {
+            "id": "m",
+            "target": "damage.fire",
+            "operation": "multiply",
+            "value": "1d2"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 0,
+        "subject": "m"
+      }
+    },
+    {
+      "name": "total outside the safe range",
+      "request": {
+        "name": "s",
+        "parts": [
+          {
+            "type": "fire",
+            "roll": "9007199254740991"
+          },
+          {
+            "type": "cold",
+            "roll": "1"
+          }
+        ]
+      },
+      "seed": 0,
+      "error": {
+        "code": "overflow",
+        "subject": "s"
+      }
+    }
+  ]
+}

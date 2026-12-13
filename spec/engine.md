@@ -304,10 +304,10 @@ A damage request is validated when it is created, like a check request
 code and position with that subject; `invalid_variable`). An empty `parts` list
 is `invalid_definition`.
 
-**Matching.** Each part is matched as a target whose name is the part's `type`
-and whose tags are the request's tags and the part's tags. So a modifier
-targeting `fire` changes fire parts, and one targeting `#weapon` changes parts
-tagged `weapon`.
+**Matching.** Each part is matched as a target named `damage.<type>` whose tags
+are the request's tags and the part's tags. So a modifier targeting
+`damage.fire` changes fire parts, and one targeting `#weapon` changes parts
+tagged `weapon`. A part's type is a name without dots.
 
 **Computing each part.** For each part, in order, exactly as a check computes
 its total (modifier selection, `set` replacing the roll, a combined expression
@@ -322,7 +322,7 @@ the result raised to at least `0`: damage is never negative.
 {
   "name": "scimitar",
   "parts": [
-    { "type": "slashing", "expression": "(1d6 + 2)", "roll": { }, "amount": 6, "applied": [], "suppressed": [] }
+    { "type": "slashing", "expression": "(1d6 + 2)", "roll": { "...": "a RollResult" }, "amount": 6, "applied": [], "suppressed": [] }
   ],
   "total": 6,
   "tags": ["critical_hit"]

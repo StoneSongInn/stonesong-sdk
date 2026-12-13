@@ -6,19 +6,20 @@ import re
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
-from tabletopsdk.engine import Pipeline
+from tabletopsdk.engine._common import is_name
 from tabletopsdk.errors import ErrorCode, SpecError
 from tabletopsdk.rulesets.config import Config
-from tabletopsdk.units import Unit, UnitTemplate
+from tabletopsdk.units import Pipelines, Unit, UnitTemplate
 
 __all__ = ["Installer", "Registry", "Ruleset", "RulesetDefinition", "is_ruleset_id"]
 
-#: Adds a ruleset's hooks to a pipeline.
-Installer = Callable[[Pipeline], None]
+#: Adds a ruleset's hooks to a unit's pipelines.
+Installer = Callable[[Pipelines], None]
 
 _ID = re.compile(r"[a-z][a-z0-9_]*")
-_TEMPLATE_FIELDS = ("stats", "resources", "checks")
-_FIELDS = frozenset({"id", "name", "version", "license", "extends", *_TEMPLATE_FIELDS})
+_TEMPLATE_FIELDS = ("stats", "resources", "checks", "actions", "damage")
+_MAP_FIELDS = ("stats", "resources", "checks", "actions")
+_FIELDS = frozenset({"id", "name", "version", "license", "extends", "units", *_TEMPLATE_FIELDS})
 
 
 def is_ruleset_id(value: object) -> bool:
@@ -34,7 +35,7 @@ class RulesetDefinition:
             template error with its own subject.
     """
 
-    __slots__ = ("_extends", "_id", "_install", "_license", "_name", "_template", "_version")
+    __slots__ = ("_extends", "_id", "_install", "_license", "_name", "_template", "_units", "_version")
 
     def __init__(self, document: Mapping[str, Any], install: Installer | None = None) -> None:
         raw_id = document.get("id") if isinstance(document, Mapping) else None
@@ -46,9 +47,17 @@ class RulesetDefinition:
         extends = document.get("extends")
         if extends is not None and not is_ruleset_id(extends):
             raise invalid
+        units = document.get("units", {})
+        if not isinstance(units, Mapping) or not all(
+            is_name(key) and isinstance(value, Mapping) and "id" not in value for key, value in units.items()
+        ):
+            raise invalid
         if install is not None and not callable(install):
             raise TypeError("install must be callable")
-        self._template = UnitTemplate.from_dict({f: document[f] for f in _TEMPLATE_FIELDS if f in document})
+        self._template = UnitTemplate.from_dict(
+            {f: document[f] for f in _TEMPLATE_FIELDS if f in document}, partial=True
+        )
+        self._units: dict[str, dict[str, Any]] = {key: dict(units[key]) for key in sorted(units)}
         self._id: str = raw_id
         self._name: str = document["name"]
         self._version: str = document["version"]
@@ -85,11 +94,16 @@ class RulesetDefinition:
     def install(self) -> Installer | None:
         return self._install
 
+    @property
+    def units(self) -> Mapping[str, Mapping[str, Any]]:
+        """Ready-made unit data by name, in name order (not yet validated)."""
+        return dict(self._units)
+
     def to_dict(self) -> dict[str, Any]:
         """The document, with the template in normalized form."""
         return {
             "id": self._id, "name": self._name, "version": self._version, "license": self._license,
-            "extends": self._extends, **self._template.to_dict(),
+            "extends": self._extends, **self._template.to_dict(), "units": dict(self._units),
         }
 
     def __repr__(self) -> str:
@@ -97,7 +111,7 @@ class RulesetDefinition:
 
 
 class Ruleset:
-    """A composition of rulesets in use: merged template and pipeline.
+    """A composition of rulesets in use: merged template, pipelines, and ready-made units.
 
         >>> from tabletopsdk.rulesets import default_registry
         >>> ruleset = default_registry().compose("core")
@@ -105,17 +119,23 @@ class Ruleset:
         ('core',)
     """
 
-    __slots__ = ("_components", "_installers", "_template")
+    __slots__ = ("_components", "_installers", "_template", "_units")
 
     def __init__(self, components: Iterable[RulesetDefinition]) -> None:
         definitions = list(components)
-        merged: dict[str, dict[str, Any]] = {field: {} for field in _TEMPLATE_FIELDS}
+        merged: dict[str, Any] = {field: {} for field in _MAP_FIELDS}
+        merged["damage"] = None
+        units: dict[str, dict[str, Any]] = {}
         for definition in definitions:
-            for field, entries in definition.template.to_dict().items():
-                merged[field].update(entries)
+            data = definition.template.to_dict()
+            for field in _MAP_FIELDS:
+                merged[field].update(data[field])
+            merged["damage"] = data["damage"] or merged["damage"]
+            units.update(definition.units)
         self._components = tuple(d.id for d in definitions)
         self._template = UnitTemplate.from_dict(merged)
         self._installers = [d.install for d in definitions if d.install is not None]
+        self._units = {key: units[key] for key in sorted(units)}
 
     @property
     def components(self) -> tuple[str, ...]:
@@ -127,16 +147,32 @@ class Ruleset:
         """The merged unit template."""
         return self._template
 
-    def pipeline(self) -> Pipeline:
-        """A new pipeline with every component's hooks, in composition order."""
-        pipeline = Pipeline()
+    @property
+    def units(self) -> Mapping[str, Mapping[str, Any]]:
+        """Ready-made unit data by name, in name order."""
+        return dict(self._units)
+
+    def pipelines(self) -> Pipelines:
+        """New pipelines with every component's hooks, in composition order."""
+        pipelines = Pipelines()
         for install in self._installers:
-            install(pipeline)
-        return pipeline
+            install(pipelines)
+        return pipelines
 
     def create_unit(self, data: Mapping[str, Any]) -> Unit:
-        """Create a unit from serialized data with this ruleset's template and a new pipeline."""
-        return Unit.from_dict(data, self._template, self.pipeline())
+        """Create a unit from serialized data with this ruleset's template and new pipelines."""
+        return Unit.from_dict(data, self._template, self.pipelines())
+
+    def unit(self, name: str, id: str) -> Unit:
+        """Create a unit with the given id from the ready-made unit called name.
+
+        Raises:
+            SpecError: ``unknown_unit`` (subject: name), or a unit validation error.
+        """
+        data = self._units.get(name)
+        if data is None:
+            raise SpecError(ErrorCode.UNKNOWN_UNIT, subject=name)
+        return self.create_unit({**data, "id": id})
 
     def __repr__(self) -> str:
         return f"Ruleset(components={self._components!r})"

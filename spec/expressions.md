@@ -231,8 +231,12 @@ Two transforms are provided:
 
 | Transform              | Effect                                                             |
 |------------------------|--------------------------------------------------------------------|
-| `scale_dice(factor)`   | Multiplies every dice term's count by `factor` (an integer ≥ 1); selectors are unchanged: `1d6 + 2` → `2d6 + 2`, `2d20kh1` → `4d20kh1` |
-| `replace_dice(index, term)` | Replaces the dice term at zero-based `index` (evaluation order) with `term`, given as dice notation (`2d20kh1`); an index with no dice term is an error (`invalid_range`) |
+| `scale_dice(factor)`   | Multiplies every dice term's count by `factor` (an integer ≥ 1, else `invalid_range`); selectors are unchanged: `1d6 + 2` → `(2d6 + 2)`, `2d20kh1` → `4d20kh1` |
+| `replace_dice(index, term)` | Replaces the dice term at zero-based `index` (evaluation order) with `term`, a single dice term in dice notation: `1d20 + 1d20`, 1, `2d20kl1` → `(1d20 + 2d20kl1)`. An index with no dice term, or a `term` that is not exactly one dice term, is `invalid_range` |
+
+The input is parsed first (its own errors are reported as they are), and the
+transform's errors have no position. The result is in canonical form even if
+nothing changed.
 
 ## Implementation notes
 

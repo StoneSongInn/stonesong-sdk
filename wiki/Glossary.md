@@ -1,10 +1,16 @@
 # Glossary
 
+**Action.** Something one unit does to another, such as an attack: a roll
+against one of the target's stats, then damage if it succeeds.
+
 **Conformance vector.** A shared test case: an input and the exact output every
 language must produce.
 
 **CSP (Content-Security-Policy).** An instruction in a web page telling the
 browser which sources it may load scripts and styles from.
+
+**Damage type.** The kind of a part of damage, such as fire or slashing.
+Modifiers and rules can treat each type differently.
 
 **Dice notation.** The shorthand for rolls, such as `2d6+3` (roll two six-sided
 dice and add 3) or `4d6kh3` (roll four, keep the highest three).
@@ -34,6 +40,10 @@ speed. It can be fixed or calculated from other stats.
 
 **SRD (System Reference Document).** The portion of the fifth edition rules
 published under an open license.
+
+**Tag modifier.** A modifier that marks a roll with a word, such as
+`advantage`, instead of changing a number. Ruleset hooks decide what the word
+does.
 
 **Unit.** Any game entity with stats: a player character, a monster, a
 summoned creature, a vehicle.

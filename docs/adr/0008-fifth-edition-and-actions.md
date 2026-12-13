@@ -1,6 +1,6 @@
 # ADR-0008: Fifth edition ruleset, actions, and damage through generic mechanisms
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-13
 
 ## Context

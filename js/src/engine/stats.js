@@ -17,7 +17,7 @@ import {
   requireNoDice,
   tagList,
 } from "./common.js";
-import { applyDiceFree, ModifierOutcome, select, Target } from "./modifiers.js";
+import { applyDiceFree, isNumeric, ModifierOutcome, select, Target } from "./modifiers.js";
 
 /** @typedef {import("../dice/expression.js").Expression} Expression */
 /** @typedef {import("./modifiers.js").Modifier} Modifier */
@@ -178,13 +178,13 @@ export class StatBlock {
       const target = stat.target;
       matching.set(
         name,
-        modifierList.filter((m) => m.matches(target)),
+        modifierList.filter((m) => isNumeric(m.operation) && m.matches(target)),
       );
     }
 
     for (const name of stats.keys()) {
       for (const modifier of /** @type {Modifier[]} */ (matching.get(name))) {
-        requireNoDice(modifier.value, modifier.id);
+        requireNoDice(/** @type {Expression} */ (modifier.value), modifier.id);
       }
     }
 
@@ -193,7 +193,7 @@ export class StatBlock {
     for (const [name, stat] of stats) {
       const used = new Set(stat.formula ? stat.formula.variables() : []);
       for (const modifier of /** @type {Modifier[]} */ (matching.get(name))) {
-        for (const variable of modifier.value.variables()) {
+        for (const variable of /** @type {Expression} */ (modifier.value).variables()) {
           used.add(variable);
         }
       }

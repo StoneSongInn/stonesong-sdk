@@ -3,17 +3,28 @@
 import doctest
 import unittest
 
+import tabletopsdk.dice
 import tabletopsdk.units
+import tabletopsdk.units.intake
 import tabletopsdk.units.templates
 import tabletopsdk.units.unit
-from tabletopsdk.engine import Modifier, ModifierTarget, Operation, Resolution, Stage, Stat
+from tabletopsdk.engine import DamageResolution, Modifier, ModifierTarget, Operation, Resolution, Stage, Stat
 from tabletopsdk.errors import ErrorCode, SpecError
 from tabletopsdk.rng import Xoshiro128StarStar
-from tabletopsdk.units import CheckDefinition, ResourceDefinition, ResourceEntry, Unit, UnitTemplate
+from tabletopsdk.units import (
+    CheckDefinition,
+    DamageInstance,
+    IntakeResolution,
+    IntakeStage,
+    ResourceDefinition,
+    ResourceEntry,
+    Unit,
+    UnitTemplate,
+)
 
 
 def load_tests(loader, tests, ignore):  # noqa: ANN001, ANN201 - unittest protocol
-    for module in (tabletopsdk.units, tabletopsdk.units.templates, tabletopsdk.units.unit):
+    for module in (tabletopsdk.units, tabletopsdk.units.intake, tabletopsdk.units.templates, tabletopsdk.units.unit):
         tests.addTests(doctest.DocTestSuite(module))
     return tests
 
@@ -74,7 +85,7 @@ class Behavior(unittest.TestCase):
         def tag(resolution: Resolution) -> None:
             resolution.tags.add("seen")
 
-        unit.pipeline.add_hook(Stage.FINALIZE, tag, order=-1)
+        unit.pipelines.check.add_hook(Stage.FINALIZE, tag, order=-1)
         result = unit.check("save", rng=Xoshiro128StarStar(1))
         self.assertEqual(result.tags, ("seen",))
 
@@ -89,6 +100,61 @@ class Behavior(unittest.TestCase):
 
     def test_check_uses_system_random_by_default(self) -> None:
         self.assertTrue(3 <= Unit("u", template=TEMPLATE).check("save").total <= 22)
+
+
+COMBAT = UnitTemplate.from_dict({
+    "stats": {"armor_class": {"base": 10}},
+    "resources": {"hit_points": {"maximum": "20"}, "shield": {"maximum": "10", "initial": "0"}},
+    "actions": {"hit": {"check": {"roll": "20", "tags": ["attack"]}, "against": "armor_class",
+                        "damage": [{"type": "fire", "roll": "1d6"}]}},
+    "damage": {"resource": "hit_points", "buffers": ["shield"]},
+})
+
+
+class Combat(unittest.TestCase):
+    def test_damage_hooks_can_double_dice(self) -> None:
+        actor, target = Unit("a", template=COMBAT), Unit("t", template=COMBAT)
+
+        def critical(resolution: DamageResolution) -> None:
+            for part in resolution.parts:
+                part.expression = tabletopsdk.dice.Expression.parse(part.expression).scale_dice(2).text
+
+        actor.pipelines.damage.add_hook(Stage.MODIFY, critical, order=1)
+        result = actor.act("hit", target, rng=Xoshiro128StarStar(42))
+        assert result.damage is not None
+        self.assertEqual(result.damage.parts[0].expression, "2d6")
+
+    def test_intake_hooks_run_on_the_target(self) -> None:
+        actor, target = Unit("a", template=COMBAT), Unit("t", template=COMBAT, tags=["fireproof"])
+
+        def immune(resolution: IntakeResolution) -> None:
+            if "fireproof" in resolution.unit.tags:
+                for instance in resolution.instances:
+                    if instance.type == "fire":
+                        instance.adjusted = 0
+            resolution.tags.add("immune")
+
+        target.pipelines.intake.add_hook(IntakeStage.ADJUST, immune, order=1)
+        result = actor.act("hit", target, rng=Xoshiro128StarStar(42))
+        assert result.intake is not None
+        self.assertEqual((result.intake.total, result.intake.tags, result.intake.changes), (0, ("immune",), ()))
+        self.assertEqual(target.resolve().resources["hit_points"].current, 20)
+
+    def test_take_damage_accepts_instances_and_dicts(self) -> None:
+        unit = Unit("t", template=COMBAT)
+        self.assertEqual(unit.take_damage([DamageInstance("cold", 3)]).total, 3)
+        self.assertEqual(unit.take_damage(({"type": "cold", "amount": 2},)).total, 2)
+        self.assertEqual(unit.resolve().resources["hit_points"].current, 15)
+
+    def test_tag_modifiers_keep_their_text(self) -> None:
+        modifier = Modifier("adv", ModifierTarget.tagged("attack"), Operation.TAG, "advantage")
+        self.assertIsNone(modifier.value)
+        self.assertEqual(modifier.to_dict()["value"], "advantage")
+        self.assertEqual(Modifier.from_dict(modifier.to_dict()), modifier)
+
+    def test_template_actions_and_unit_actions_merge(self) -> None:
+        unit = Unit.from_dict({"id": "u", "actions": {"kick": {"check": {"roll": "1d20"}}}}, COMBAT)
+        self.assertEqual(list(unit.actions), ["hit", "kick"])
 
 
 if __name__ == "__main__":

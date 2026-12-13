@@ -108,10 +108,13 @@ type UnitOptions struct {
 	Stats []*engine.Stat
 	// Resources are the unit's resource entries.
 	Resources []*ResourceEntry
-	// Modifiers apply to the unit's stats and checks.
+	// Actions are added to, or replace by name, the template's actions.
+	Actions []*ActionDefinition
+	// Modifiers apply to the unit's stats, checks, actions, and damage.
 	Modifiers []*engine.Modifier
-	// Pipeline resolves the unit's checks; nil means engine.NewPipeline().
-	Pipeline *engine.Pipeline
+	// Pipelines resolve the unit's checks, damage, and damage taken; nil
+	// means NewPipelines().
+	Pipelines *Pipelines
 }
 
 // Unit is a game entity made from a template and its own data. It is
@@ -127,21 +130,25 @@ type Unit struct {
 	entries   map[string]*ResourceEntry
 	resources []string
 	current   map[string]int64
+	actions   map[string]*ActionDefinition
 	modifiers []*engine.Modifier
-	pipeline  *engine.Pipeline
+	pipelines *Pipelines
 }
 
 var emptyTemplate = &UnitTemplate{
 	stats:     map[string]*engine.Stat{},
 	resources: map[string]*ResourceDefinition{},
 	checks:    map[string]*CheckDefinition{},
+	actions:   map[string]*ActionDefinition{},
 }
 
 // NewUnit creates a unit, validating in the order spec/units.md defines: the
 // unit's own fields (specerr.InvalidDefinition, subject: id), its stats
 // merged with the template's, then its resource entries in name order (a
 // repeated entry, or an entry without a maximum and without a template
-// definition, is specerr.InvalidDefinition with the resource as subject).
+// definition, is specerr.InvalidDefinition with the resource as subject),
+// then its actions (a repeated name is specerr.InvalidDefinition with that
+// name as subject).
 func NewUnit(id string, opts UnitOptions) (*Unit, error) {
 	tags, ok := tagSet(append([]string{}, opts.Tags...))
 	if !engine.IsName(id) || !ok {
@@ -184,15 +191,19 @@ func NewUnit(id string, opts UnitOptions) (*Unit, error) {
 		}
 		entries[entry.name] = entry
 	}
+	actions, err := byName(opts.Actions, (*ActionDefinition).Name)
+	if err != nil {
+		return nil, err
+	}
 	for _, m := range opts.Modifiers {
 		if m == nil {
 			return nil, errNil
 		}
 	}
 
-	pipeline := opts.Pipeline
-	if pipeline == nil {
-		pipeline = engine.NewPipeline()
+	pipelines := opts.Pipelines
+	if pipelines == nil {
+		pipelines = NewPipelines()
 	}
 	names := map[string]struct{}{}
 	for name := range template.resources {
@@ -215,31 +226,22 @@ func NewUnit(id string, opts UnitOptions) (*Unit, error) {
 		entries:   entries,
 		resources: sortedKeys(names),
 		current:   current,
+		actions:   actions,
 		modifiers: append([]*engine.Modifier{}, opts.Modifiers...),
-		pipeline:  pipeline,
+		pipelines: pipelines,
 	}, nil
 }
 
 var (
-	unitFields  = []string{"id", "name", "tags", "stats", "resources", "modifiers"}
+	unitFields  = []string{"id", "name", "tags", "stats", "resources", "actions", "modifiers"}
 	entryFields = []string{"current", "maximum", "minimum"}
 )
 
-// optionalText returns spec[key] as a string pointer; absent or nil is nil.
-func optionalText(spec map[string]any, key string) (*string, bool) {
-	raw := spec[key]
-	if raw == nil {
-		return nil, true
-	}
-	text, ok := raw.(string)
-	return &text, ok
-}
-
 // UnitFromMap creates a unit from its serialized form, as decoded by
 // encoding/json (preferably with Decoder.UseNumber), validating in the order
-// spec/units.md defines. A nil template is an empty template; a nil pipeline
-// is engine.NewPipeline().
-func UnitFromMap(m map[string]any, template *UnitTemplate, pipeline *engine.Pipeline) (*Unit, error) {
+// spec/units.md defines. A nil template is an empty template; nil pipelines
+// are NewPipelines().
+func UnitFromMap(m map[string]any, template *UnitTemplate, pipelines *Pipelines) (*Unit, error) {
 	if template == nil {
 		template = emptyTemplate
 	}
@@ -258,6 +260,7 @@ func UnitFromMap(m map[string]any, template *UnitTemplate, pipeline *engine.Pipe
 	tagList, tagsOK := tagSet(tags)
 	stats, statsOK := sectionMap(m, "stats")
 	resources, resourcesOK := sectionMap(m, "resources")
+	actions, actionsOK := sectionMap(m, "actions")
 	var rawModifiers []map[string]any
 	modifiersOK := true
 	if raw, present := m["modifiers"]; present {
@@ -273,7 +276,7 @@ func UnitFromMap(m map[string]any, template *UnitTemplate, pipeline *engine.Pipe
 			modifiersOK = false
 		}
 	}
-	if !nameOK || !tagsOK || !statsOK || !resourcesOK || !modifiersOK {
+	if !nameOK || !tagsOK || !statsOK || !resourcesOK || !actionsOK || !modifiersOK {
 		return nil, invalid(id)
 	}
 
@@ -319,6 +322,11 @@ func UnitFromMap(m map[string]any, template *UnitTemplate, pipeline *engine.Pipe
 		entries = append(entries, entry)
 	}
 
+	actionList, err := actionsFromMap(actions)
+	if err != nil {
+		return nil, err
+	}
+
 	modifiers := make([]*engine.Modifier, 0, len(rawModifiers))
 	for _, spec := range rawModifiers {
 		modifier, err := engine.ModifierFromMap(spec)
@@ -333,8 +341,9 @@ func UnitFromMap(m map[string]any, template *UnitTemplate, pipeline *engine.Pipe
 		Tags:      tagList,
 		Stats:     own,
 		Resources: entries,
+		Actions:   actionList,
 		Modifiers: modifiers,
-		Pipeline:  pipeline,
+		Pipelines: pipelines,
 	})
 }
 
@@ -350,9 +359,31 @@ func (u *Unit) Tags() []string { return append([]string{}, u.tags...) }
 // Template returns the unit's template.
 func (u *Unit) Template() *UnitTemplate { return u.template }
 
-// Pipeline returns the pipeline that resolves the unit's checks; hooks may be
-// added to it.
-func (u *Unit) Pipeline() *engine.Pipeline { return u.pipeline }
+// Pipelines returns the pipelines that resolve the unit's checks, damage,
+// and damage taken; hooks may be added to them.
+func (u *Unit) Pipelines() *Pipelines { return u.pipelines }
+
+// Actions returns the unit's actions, the template's and its own (which
+// replace the template's by name), in name order.
+func (u *Unit) Actions() []*ActionDefinition {
+	merged := make(map[string]*ActionDefinition, len(u.template.actions)+len(u.actions))
+	for name, action := range u.template.actions {
+		merged[name] = action
+	}
+	for name, action := range u.actions {
+		merged[name] = action
+	}
+	return inOrder(merged)
+}
+
+// Action returns the unit's action with the given name (its own, else the
+// template's), if any.
+func (u *Unit) Action(name string) (*ActionDefinition, bool) {
+	if action, ok := u.actions[name]; ok {
+		return action, true
+	}
+	return u.template.Action(name)
+}
 
 // Modifiers returns a copy of the unit's modifiers, in order.
 func (u *Unit) Modifiers() []*engine.Modifier { return append([]*engine.Modifier{}, u.modifiers...) }
@@ -387,8 +418,8 @@ func (u *Unit) bounds(res string) (minimum, maximum *dice.Expression) {
 
 // Resolve resolves the unit's stats, then its resource bounds in name order,
 // then clamps resource amounts, as spec/units.md defines. A resource whose
-// amount was never set starts at its maximum. A failed resolution changes
-// nothing.
+// amount was never set starts at its template definition's initial amount,
+// or its maximum if it has none. A failed resolution changes nothing.
 func (u *Unit) Resolve() (*UnitResolution, error) {
 	outcomes, err := u.block.Resolve(u.modifiers)
 	if err != nil {
@@ -412,13 +443,21 @@ func (u *Unit) Resolve() (*UnitResolution, error) {
 		if minimum > maximum || maximum-minimum > rng.MaxSafeInteger {
 			return nil, invalid(res)
 		}
-		states[res] = ResourceState{Minimum: minimum, Maximum: maximum}
+		initial := maximum
+		if _, set := u.current[res]; !set {
+			if definition := u.template.resources[res]; definition != nil && definition.initial != nil {
+				if initial, err = engine.EvaluateDiceFree(definition.initial, values, res); err != nil {
+					return nil, err
+				}
+			}
+		}
+		states[res] = ResourceState{Minimum: minimum, Maximum: maximum, Current: initial}
 	}
 	for _, res := range u.resources {
 		state := states[res]
 		current, set := u.current[res]
 		if !set {
-			current = state.Maximum
+			current = state.Current
 		}
 		state.Current = max(state.Minimum, min(current, state.Maximum))
 		u.current[res] = state.Current
@@ -493,7 +532,8 @@ type CheckCallOptions struct {
 	Source rng.RandomSource
 }
 
-// Check makes the template's check called name through the unit's pipeline.
+// Check makes the template's check called name through the unit's check
+// pipeline.
 // The unit's resolved stats are the check's variables, replaced by
 // opts.Variables of the same name; the unit's modifiers come before
 // opts.Modifiers. A name with no check definition is specerr.UnknownCheck;
@@ -521,7 +561,7 @@ func (u *Unit) Check(name string, opts CheckCallOptions) (*engine.CheckResult, e
 	if err != nil {
 		return nil, err
 	}
-	return u.pipeline.Resolve(request, opts.Source)
+	return u.pipelines.Check.Resolve(request, opts.Source)
 }
 
 // AddModifier adds a modifier after the existing ones. A nil modifier is an
@@ -548,7 +588,8 @@ func (u *Unit) RemoveModifier(id string) bool {
 
 // ToMap returns the unit's own data, as spec/units.md defines, without
 // resolving: "id", "name", "tags", "stats" (the unit's own, normalized),
-// "resources", and "modifiers" (each with all seven fields). A resource
+// "resources", "actions" (the unit's own, normalized), and "modifiers" (each
+// with all seven fields). A resource
 // appears if the unit has an entry for it or once its amount is known.
 func (u *Unit) ToMap() map[string]any {
 	resources := map[string]any{}
@@ -585,6 +626,7 @@ func (u *Unit) ToMap() map[string]any {
 		"tags":      u.Tags(),
 		"stats":     stats,
 		"resources": resources,
+		"actions":   actionMaps(u.actions),
 		"modifiers": modifiers,
 	}
 }

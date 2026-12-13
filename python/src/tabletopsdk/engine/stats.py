@@ -113,7 +113,7 @@ class StatBlock:
         """
         modifier_list = list(modifiers)
         stats = self._stats
-        matching = {name: [m for m in modifier_list if m.matches(stat.target)] for name, stat in stats.items()}
+        matching = {name: [m for m in modifier_list if m.operation.numeric and m.matches(stat.target)] for name, stat in stats.items()}
 
         for name in stats:
             for modifier in matching[name]:

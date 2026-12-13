@@ -3,7 +3,17 @@
 import unittest
 from typing import Any
 
-from tabletopsdk.engine import CheckRequest, Modifier, Resource, StatBlock, Target, apply_modifiers, resolve_check
+from tabletopsdk.engine import (
+    CheckRequest,
+    DamageRequest,
+    Modifier,
+    Resource,
+    StatBlock,
+    Target,
+    apply_modifiers,
+    resolve_check,
+    resolve_damage,
+)
 from tabletopsdk.errors import SpecError
 from tabletopsdk.rng import Xoshiro128StarStar
 
@@ -71,6 +81,16 @@ class CheckVectors(EngineVectorTest):
                 def action(case: dict[str, Any] = case) -> dict[str, Any]:
                     request = CheckRequest.from_dict(case["request"])
                     return resolve_check(request, Xoshiro128StarStar(case["seed"])).to_dict()
+                self.run_case(case, action)
+
+
+class DamageVectors(EngineVectorTest):
+    def test_vectors(self) -> None:
+        for case in load("engine/damage.json"):
+            with self.subTest(case["name"]):
+                def action(case: dict[str, Any] = case) -> dict[str, Any]:
+                    request = DamageRequest.from_dict(case["request"])
+                    return resolve_damage(request, Xoshiro128StarStar(case["seed"])).to_dict()
                 self.run_case(case, action)
 
 

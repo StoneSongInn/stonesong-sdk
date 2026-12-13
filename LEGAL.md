@@ -47,7 +47,7 @@ not relicense it.
 
 | Ruleset | Source | License | Status |
 |---------|--------|---------|--------|
-| `core`  | Original to this project | MIT | Planned |
+| `core`  | Original to this project | MIT | Bundled |
 | `srd52` | System Reference Document 5.2.1 ([source](https://www.dndbeyond.com/srd)) | [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/legalcode) | Planned |
 
 ### `srd52`: System Reference Document 5.2.1

@@ -38,5 +38,26 @@ class EvaluateVectors(unittest.TestCase):
                     self.assertEqual(result.to_dict(), case["result"])
 
 
+class TransformVectors(unittest.TestCase):
+    def test_vectors(self) -> None:
+        for case in load("dice/transforms.json"):
+            with self.subTest(case["name"]):
+                transform = case["transform"]
+
+                def action(case: dict = case, transform: dict = transform) -> str:
+                    expression = Expression.parse(case["expression"])
+                    if "scale" in transform:
+                        return expression.scale_dice(transform["scale"]).text
+                    return expression.replace_dice(*transform["replace"]).text
+
+                if "error" in case:
+                    with self.assertRaises(SpecError) as raised:
+                        action()
+                    error = raised.exception
+                    self.assertEqual((error.code, error.position), (case["error"]["code"], case["error"].get("position")))
+                else:
+                    self.assertEqual(action(), case["result"])
+
+
 if __name__ == "__main__":
     unittest.main()
