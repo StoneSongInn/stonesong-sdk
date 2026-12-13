@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/ashahide/tabletopsdk/go/internal/conformance"
+	"github.com/StoneSongInn/stonesong-sdk/go/internal/conformance"
 )
 
 func TestComposeVectors(t *testing.T) {

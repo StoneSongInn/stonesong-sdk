@@ -1136,8 +1136,8 @@ def config_vectors() -> dict[str, Any]:
         cases.append(case)
     return {
         "description": (
-            "Resolve the effective configuration from an explicit configuration, the TABLETOPSDK_RULESET value, "
-            "and the text of tabletopsdk.json; each is absent if not given. See spec/rulesets.md."
+            "Resolve the effective configuration from an explicit configuration, the STONESONG_SDK_RULESET value, "
+            "and the text of stonesong-sdk.json; each is absent if not given. See spec/rulesets.md."
         ),
         "cases": cases,
     }

@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a tabletopsdk release (shared version, changelog, tags, GitHub release). Use when asked to release, tag, or bump the version.
+description: Cut a stonesong-sdk release (shared version, changelog, tags, GitHub release). Use when asked to release, tag, or bump the version.
 ---
 
 # Release
@@ -18,10 +18,10 @@ go-ahead for steps 4 and 5.
 3. Open the pull request `chore(release): X.Y.Z` and merge it after CI passes
    (with the user's go-ahead).
 4. Tag the merge commit on `main` with both tags (the Go module is in `go/`):
-   `git tag -a vX.Y.Z -m "tabletopsdk X.Y.Z"`,
-   `git tag -a go/vX.Y.Z -m "tabletopsdk X.Y.Z (Go module)"`, then
+   `git tag -a vX.Y.Z -m "stonesong-sdk X.Y.Z"`,
+   `git tag -a go/vX.Y.Z -m "stonesong-sdk X.Y.Z (Go module)"`, then
    `git push origin vX.Y.Z go/vX.Y.Z`.
-5. `gh release create vX.Y.Z --title "tabletopsdk X.Y.Z" --notes-file <file>`,
+5. `gh release create vX.Y.Z --title "stonesong-sdk X.Y.Z" --notes-file <file>`,
    with that version's changelog section as the notes. Attach no build
    artifacts: packages are not published to registries.
 6. Publish the wiki (the `sync-wiki` skill).

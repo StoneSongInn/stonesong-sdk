@@ -1,4 +1,4 @@
-# Development tasks for tabletopsdk. Uses only Python, Go, and Node built-ins.
+# Development tasks for stonesong-sdk. Uses only Python, Go, and Node built-ins.
 
 PYTHON ?= python3
 GO     ?= go

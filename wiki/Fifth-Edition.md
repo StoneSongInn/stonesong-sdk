@@ -1,9 +1,9 @@
 # Fifth Edition
 
 The `srd52` ruleset brings the fifth edition rules from the System Reference
-Document 5.2.1 (the SRD) to tabletopsdk. It is the openly licensed part of the
+Document 5.2.1 (the SRD) to stonesong-sdk. It is the openly licensed part of the
 rules, so this project can include it; see [[Legal]]. The precise behavior is in
-the [srd52 specification](https://github.com/ashahide/tabletopsdk/blob/main/spec/srd52.md).
+the [srd52 specification](https://github.com/StoneSongInn/stonesong-sdk/blob/main/spec/srd52.md).
 
 ## Using it
 
@@ -11,8 +11,8 @@ Choose `srd52` as your ruleset (see [[Units and Rulesets]]), then build units
 from it or use a ready-made monster:
 
 ```python
-from tabletopsdk.engine import Modifier, ModifierTarget, Operation
-from tabletopsdk.rulesets import load
+from stonesong_sdk.engine import Modifier, ModifierTarget, Operation
+from stonesong_sdk.rulesets import load
 
 ruleset = load({"ruleset": "srd52"})
 goblin = ruleset.unit("goblin_warrior", "goblin_1")

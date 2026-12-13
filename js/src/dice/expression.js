@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * The public {@link Expression} type and the {@link roll} shortcut.
- * @module tabletopsdk/dice/expression
+ * @module stonesong-sdk/dice/expression
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { RandomSource, SystemRandom } from "../rng/source.js";

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Stats and stat blocks. See "Stats" in spec/engine.md.
- * @module tabletopsdk/engine/stats
+ * @module stonesong-sdk/engine/stats
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import {

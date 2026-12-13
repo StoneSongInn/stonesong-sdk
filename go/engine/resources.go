@@ -1,8 +1,8 @@
 package engine
 
 import (
-	"github.com/ashahide/tabletopsdk/go/rng"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // ResourceChange is the outcome of changing a resource.

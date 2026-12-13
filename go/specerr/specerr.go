@@ -1,4 +1,4 @@
-// Package specerr defines the errors described by the tabletopsdk
+// Package specerr defines the errors described by the stonesong-sdk
 // specification.
 //
 // Every failure the specification describes is returned as an *Error carrying

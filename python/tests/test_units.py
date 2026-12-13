@@ -1,17 +1,17 @@
-"""Unit tests for tabletopsdk.units beyond the conformance vectors."""
+"""Unit tests for stonesong_sdk.units beyond the conformance vectors."""
 
 import doctest
 import unittest
 
-import tabletopsdk.dice
-import tabletopsdk.units
-import tabletopsdk.units.intake
-import tabletopsdk.units.templates
-import tabletopsdk.units.unit
-from tabletopsdk.engine import DamageResolution, Modifier, ModifierTarget, Operation, Resolution, Stage, Stat
-from tabletopsdk.errors import ErrorCode, SpecError
-from tabletopsdk.rng import Xoshiro128StarStar
-from tabletopsdk.units import (
+import stonesong_sdk.dice
+import stonesong_sdk.units
+import stonesong_sdk.units.intake
+import stonesong_sdk.units.templates
+import stonesong_sdk.units.unit
+from stonesong_sdk.engine import DamageResolution, Modifier, ModifierTarget, Operation, Resolution, Stage, Stat
+from stonesong_sdk.errors import ErrorCode, SpecError
+from stonesong_sdk.rng import Xoshiro128StarStar
+from stonesong_sdk.units import (
     CheckDefinition,
     ConditionDefinition,
     DamageInstance,
@@ -25,7 +25,7 @@ from tabletopsdk.units import (
 
 
 def load_tests(loader, tests, ignore):  # noqa: ANN001, ANN201 - unittest protocol
-    for module in (tabletopsdk.units, tabletopsdk.units.intake, tabletopsdk.units.templates, tabletopsdk.units.unit):
+    for module in (stonesong_sdk.units, stonesong_sdk.units.intake, stonesong_sdk.units.templates, stonesong_sdk.units.unit):
         tests.addTests(doctest.DocTestSuite(module))
     return tests
 
@@ -118,7 +118,7 @@ class Combat(unittest.TestCase):
 
         def critical(resolution: DamageResolution) -> None:
             for part in resolution.parts:
-                part.expression = tabletopsdk.dice.Expression.parse(part.expression).scale_dice(2).text
+                part.expression = stonesong_sdk.dice.Expression.parse(part.expression).scale_dice(2).text
 
         actor.pipelines.damage.add_hook(Stage.MODIFY, critical, order=1)
         result = actor.act("hit", target, rng=Xoshiro128StarStar(42))

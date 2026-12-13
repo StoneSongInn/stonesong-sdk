@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/rng"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 func mustRequest(t *testing.T, name, roll string, opts CheckOptions) *CheckRequest {

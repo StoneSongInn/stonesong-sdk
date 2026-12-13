@@ -1,6 +1,6 @@
 # Security and Dependencies
 
-tabletopsdk uses **no third-party code** in any language, including in its
+stonesong-sdk uses **no third-party code** in any language, including in its
 development tools. This page explains why, and how the rule is enforced.
 
 ## The risk
@@ -21,9 +21,9 @@ hundreds of others, each one a potential point of failure.
 ## The approach
 
 Python, Go, and JavaScript all have built-in libraries large enough for this
-project, so tabletopsdk uses only those.
+project, so stonesong-sdk uses only those.
 
-| Area        | What tabletopsdk does                                                  |
+| Area        | What stonesong-sdk does                                                  |
 |-------------|------------------------------------------------------------------------|
 | Python      | Built-in modules only, including the built-in `unittest` for tests     |
 | Go          | Built-in packages only; the module declares no requirements            |
@@ -42,4 +42,4 @@ dependencies are declined.
 ## Reporting a problem
 
 Please report security issues privately, as described in the
-[security policy](https://github.com/ashahide/tabletopsdk/blob/main/SECURITY.md).
+[security policy](https://github.com/StoneSongInn/stonesong-sdk/blob/main/SECURITY.md).

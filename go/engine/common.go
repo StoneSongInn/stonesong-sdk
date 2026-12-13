@@ -1,4 +1,4 @@
-// Package engine implements the engine (layer 2) of tabletopsdk: modifiers,
+// Package engine implements the engine (layer 2) of stonesong-sdk: modifiers,
 // stats, resources, checks, damage, and their resolution pipelines, as
 // specified in spec/engine.md.
 //
@@ -27,9 +27,9 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/rng"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 var namePattern = regexp.MustCompile(`^[a-z_][a-z0-9_]*(?:\.[a-z_][a-z0-9_]*)*$`)

@@ -25,6 +25,6 @@ description: Preview or publish the repository's wiki/ folder to the GitHub wiki
   belongs in `spec/`, `USAGE.md`, and `docs/`.
 - File `Page-Name.md` becomes page "Page Name". Link between pages with
   `[[Page Name]]`. Link to repository files with absolute
-  `https://github.com/ashahide/tabletopsdk/blob/main/...` URLs.
+  `https://github.com/StoneSongInn/stonesong-sdk/blob/main/...` URLs.
 - Add new pages to `_Sidebar.md`. Update `Roadmap.md` when a milestone changes
   status.

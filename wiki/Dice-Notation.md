@@ -1,9 +1,9 @@
 # Dice Notation
 
-tabletopsdk reads rolls written in familiar dice shorthand, and uses the same
+stonesong-sdk reads rolls written in familiar dice shorthand, and uses the same
 language for formulas inside rulesets. This page explains what you can write.
 The precise rules are in the
-[expressions specification](https://github.com/ashahide/tabletopsdk/blob/main/spec/expressions.md).
+[expressions specification](https://github.com/StoneSongInn/stonesong-sdk/blob/main/spec/expressions.md).
 
 > Available in Python, Go, and JavaScript. See [[Getting Started]] for examples.
 

@@ -6,16 +6,16 @@
  * value of {@link ENVIRONMENT_VARIABLE} and the text of {@link CONFIG_FILE}
  * to {@link resolveConfig}.
  *
- * @module tabletopsdk/rulesets/config
+ * @module stonesong-sdk/rulesets/config
  */
 import { has, hasUnknownKeys, isObject } from "../engine/common.js";
 import { ErrorCode, SpecError } from "../errors.js";
 
 /** The environment variable that names the ruleset, when set and non-empty. */
-export const ENVIRONMENT_VARIABLE = "TABLETOPSDK_RULESET";
+export const ENVIRONMENT_VARIABLE = "STONESONG_SDK_RULESET";
 
 /** The configuration file name, read from the current directory. */
-export const CONFIG_FILE = "tabletopsdk.json";
+export const CONFIG_FILE = "stonesong-sdk.json";
 
 const ID = /^[a-z][a-z0-9_]*$/;
 const FIELDS = new Set(["ruleset", "overlays"]);
@@ -82,8 +82,8 @@ const DEFAULT = new Config("core");
  *
  * @param {object} [sources]
  * @param {Config | Record<string, any> | null} [sources.explicit] A configuration passed explicitly.
- * @param {string | null} [sources.environment] The value of `TABLETOPSDK_RULESET`; empty means unset.
- * @param {string | null} [sources.file] The text of `tabletopsdk.json`.
+ * @param {string | null} [sources.environment] The value of `STONESONG_SDK_RULESET`; empty means unset.
+ * @param {string | null} [sources.file] The text of `stonesong-sdk.json`.
  * @returns {Config}
  * @throws {SpecError} `invalid_definition` (subject: `config`).
  */

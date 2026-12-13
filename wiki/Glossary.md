@@ -25,7 +25,7 @@ so data is shown as text rather than interpreted as code.
 advantage on a check, along with where it came from.
 
 **Overlay.** An optional or house rule stacked on top of a ruleset. In
-tabletopsdk, an overlay is itself a small ruleset.
+stonesong-sdk, an overlay is itself a small ruleset.
 
 **Ruleset.** A game system's rules, such as fifth edition.
 

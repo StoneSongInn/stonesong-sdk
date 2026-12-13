@@ -11,7 +11,7 @@
  * const result = resolveCheck(request, new Xoshiro128StarStar(42));
  * [result.expression, result.total, result.success]; // ["(1d20 + 3) + (1d4)", 19, true]
  *
- * @module tabletopsdk/engine
+ * @module stonesong-sdk/engine
  */
 export { CheckRequest, CheckResult, Comparator } from "./checks.js";
 export {

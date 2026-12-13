@@ -24,7 +24,7 @@ Ideas for later milestones, not yet scheduled:
 
 Every release covers all three languages and has the same version number in
 each. Changes are listed in the
-[changelog](https://github.com/ashahide/tabletopsdk/blob/main/CHANGELOG.md).
+[changelog](https://github.com/StoneSongInn/stonesong-sdk/blob/main/CHANGELOG.md).
 
 | Version | Date       | Contents |
 |---------|------------|----------|

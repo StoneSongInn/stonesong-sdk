@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Damage rolls and the damage pipeline. See "Damage" in spec/engine.md.
- * @module tabletopsdk/engine/damage
+ * @module stonesong-sdk/engine/damage
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { SystemRandom } from "../rng/source.js";

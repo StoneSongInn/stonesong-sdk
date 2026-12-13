@@ -1,15 +1,15 @@
-"""Unit tests for tabletopsdk.engine beyond the conformance vectors."""
+"""Unit tests for stonesong_sdk.engine beyond the conformance vectors."""
 
 import doctest
 import unittest
 
-import tabletopsdk.engine
-import tabletopsdk.engine.damage
-import tabletopsdk.engine.modifiers
-import tabletopsdk.engine.pipeline
-import tabletopsdk.engine.resources
-import tabletopsdk.engine.stats
-from tabletopsdk.engine import (
+import stonesong_sdk.engine
+import stonesong_sdk.engine.damage
+import stonesong_sdk.engine.modifiers
+import stonesong_sdk.engine.pipeline
+import stonesong_sdk.engine.resources
+import stonesong_sdk.engine.stats
+from stonesong_sdk.engine import (
     CheckRequest,
     Modifier,
     ModifierTarget,
@@ -24,18 +24,18 @@ from tabletopsdk.engine import (
     TargetKind,
     resolve_check,
 )
-from tabletopsdk.errors import ErrorCode, SpecError
-from tabletopsdk.rng import Xoshiro128StarStar
+from stonesong_sdk.errors import ErrorCode, SpecError
+from stonesong_sdk.rng import Xoshiro128StarStar
 
 
 def load_tests(loader, tests, ignore):  # noqa: ANN001, ANN201 - unittest protocol
     for module in (
-        tabletopsdk.engine,
-        tabletopsdk.engine.damage,
-        tabletopsdk.engine.modifiers,
-        tabletopsdk.engine.pipeline,
-        tabletopsdk.engine.resources,
-        tabletopsdk.engine.stats,
+        stonesong_sdk.engine,
+        stonesong_sdk.engine.damage,
+        stonesong_sdk.engine.modifiers,
+        stonesong_sdk.engine.pipeline,
+        stonesong_sdk.engine.resources,
+        stonesong_sdk.engine.stats,
     ):
         tests.addTests(doctest.DocTestSuite(module))
     return tests

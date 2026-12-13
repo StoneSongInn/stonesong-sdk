@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Resources: quantities that are spent and restored. See spec/engine.md.
- * @module tabletopsdk/engine/resources
+ * @module stonesong-sdk/engine/resources
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { MAX_SAFE_INTEGER } from "../rng/source.js";

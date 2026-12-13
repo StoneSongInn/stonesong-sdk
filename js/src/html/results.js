@@ -5,7 +5,7 @@
  * DOM nodes with `toDOM`. Class names (all `tt-` prefixed) are the styling
  * contract listed in web/README.md.
  *
- * @module tabletopsdk/html/results
+ * @module stonesong-sdk/html/results
  */
 import { h } from "./nodes.js";
 import { humanize, summarizeRoll } from "./format.js";

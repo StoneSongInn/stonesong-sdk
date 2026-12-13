@@ -2,8 +2,8 @@
 
 import unittest
 
-from tabletopsdk.errors import SpecError
-from tabletopsdk.rng import RandomSource, Xoshiro128StarStar
+from stonesong_sdk.errors import SpecError
+from stonesong_sdk.rng import RandomSource, Xoshiro128StarStar
 
 from tests._vectors import load
 

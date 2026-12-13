@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Unit templates: definitions shared by units. See spec/units.md.
- * @module tabletopsdk/units/templates
+ * @module stonesong-sdk/units/templates
  */
 import { Comparator, Modifier, Stat, StatBlock } from "../engine/index.js";
 import { byCode, has, hasUnknownKeys, isName, isObject, parse, requireNoDice, tagList } from "../engine/common.js";

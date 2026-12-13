@@ -2,9 +2,9 @@
 
 import unittest
 
-from tabletopsdk.dice import Expression
-from tabletopsdk.errors import SpecError
-from tabletopsdk.rng import Xoshiro128StarStar
+from stonesong_sdk.dice import Expression
+from stonesong_sdk.errors import SpecError
+from stonesong_sdk.rng import Xoshiro128StarStar
 
 from tests._vectors import load
 

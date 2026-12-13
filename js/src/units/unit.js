@@ -2,7 +2,7 @@
 /**
  * Units: game entities with stats, resources, modifiers, checks, actions,
  * and damage. See spec/units.md.
- * @module tabletopsdk/units/unit
+ * @module stonesong-sdk/units/unit
  */
 import { Expression } from "../dice/expression.js";
 import { CheckRequest, DamagePart, DamageRequest, Modifier, Resource, StatBlock } from "../engine/index.js";

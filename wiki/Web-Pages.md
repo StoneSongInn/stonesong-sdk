@@ -42,7 +42,7 @@ const result = goblin.act("scimitar", guard);
 document.querySelector("#log").append(toDOM(renderAction(result, { variables: goblin.variables() })));
 ```
 
-Link `web/css/tabletopsdk.css` for the styling. To produce an HTML string
+Link `web/css/stonesong-sdk.css` for the styling. To produce an HTML string
 instead (for example, in Node to write a static page), use `toHTML` in place of
 `toDOM`.
 
@@ -52,7 +52,7 @@ Every element the library produces has a class starting with `tt-` (for
 example `tt-statblock` or `tt-die`). The stylesheet uses a handful of color
 and font settings that you can override to match your site, and it follows
 the reader's light or dark preference. The full list of classes is in
-[web/README.md](https://github.com/ashahide/tabletopsdk/blob/main/web/README.md).
+[web/README.md](https://github.com/StoneSongInn/stonesong-sdk/blob/main/web/README.md).
 
 ## Safe by design
 

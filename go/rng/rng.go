@@ -2,7 +2,7 @@
 // spec/rng.md.
 //
 // Xoshiro128StarStar is deterministic: the same seed produces the same values
-// in every tabletopsdk language. SystemRandom draws from the operating
+// in every stonesong-sdk language. SystemRandom draws from the operating
 // system's cryptographic source.
 package rng
 
@@ -10,7 +10,7 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // MaxSafeInteger is the largest integer every implementation represents

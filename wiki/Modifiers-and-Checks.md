@@ -1,11 +1,11 @@
 # Modifiers and Checks
 
-The *engine* is the part of tabletopsdk that handles what almost every tabletop
+The *engine* is the part of stonesong-sdk that handles what almost every tabletop
 game has in common: bonuses and penalties, character numbers that depend on
 each other, things like hit points that go up and down, and rolling against a
 target number. It doesn't know any particular game's rules; rulesets supply
 those. The precise rules are in the
-[engine specification](https://github.com/ashahide/tabletopsdk/blob/main/spec/engine.md).
+[engine specification](https://github.com/StoneSongInn/stonesong-sdk/blob/main/spec/engine.md).
 
 ## Modifiers
 

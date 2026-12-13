@@ -4,7 +4,7 @@
  * is data (see `statblock.js`); layouts for other rulesets can be passed to
  * `renderStatBlock` directly.
  *
- * @module tabletopsdk/html/layouts
+ * @module stonesong-sdk/html/layouts
  */
 
 /** @typedef {import("./statblock.js").StatBlockLayout} StatBlockLayout */

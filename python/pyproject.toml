@@ -1,4 +1,4 @@
-# Project metadata for the Python implementation of tabletopsdk.
+# Project metadata for the Python implementation of stonesong-sdk.
 #
 # There is intentionally no [build-system] table yet: building a distribution
 # would download a build backend from PyPI, which ADR-0002 forbids during
@@ -6,7 +6,7 @@
 # `src/` (for example, `PYTHONPATH=python/src`).
 
 [project]
-name = "tabletopsdk"
+name = "stonesong-sdk"
 version = "0.2.0"
 description = "Computational tools for tabletop role-playing games."
 license = "MIT"
@@ -21,4 +21,4 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ashahide/tabletopsdk"
+Repository = "https://github.com/StoneSongInn/stonesong-sdk"

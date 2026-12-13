@@ -7,7 +7,7 @@ Rendering is described in `js/USAGE.md` (HTML section) and
 
 | Path | Contents |
 |------|----------|
-| `css/tabletopsdk.css` | Component styles for the markup `js/src/html/` produces; theme via custom properties |
+| `css/stonesong-sdk.css` | Component styles for the markup `js/src/html/` produces; theme via custom properties |
 | `css/demo.css` | Page layout for the demos only |
 | `index.html`, `dice.html`, `statblocks.html` | Demo pages: index, dice roller, srd52 stat blocks and attacks |
 | `scripts/` | One module per demo page |

@@ -7,7 +7,7 @@ Human-oriented documentation lives in the wiki (`wiki/`).
 
 | Item            | Value                                                      |
 |-----------------|------------------------------------------------------------|
-| Package         | `tabletopsdk` (source in `src/tabletopsdk/`)               |
+| Package         | `stonesong-sdk` (source in `src/stonesong-sdk/`)               |
 | Python          | >= 3.11, standard library only                             |
 | Import          | `PYTHONPATH=python/src` (no installable build yet, ADR-0002) |
 | Tests           | `make test-py` (`unittest`, files `tests/test_*.py`)       |
@@ -17,7 +17,7 @@ Human-oriented documentation lives in the wiki (`wiki/`).
 ## Layout
 
 ```
-src/tabletopsdk/
+src/stonesong-sdk/
   __init__.py        package root, __version__
   <layer>/           one subpackage per layer: rng, dice, engine, units, rulesets
 tests/
@@ -35,8 +35,8 @@ tests/
 ## Public API
 
 ```python
-from tabletopsdk.dice import Expression, roll
-from tabletopsdk.rng import Xoshiro128StarStar
+from stonesong_sdk.dice import Expression, roll
+from stonesong_sdk.rng import Xoshiro128StarStar
 
 roll("2d6 + 3").total                                   # SystemRandom by default
 attack = Expression.parse("1d20 + bonus")               # parse once
@@ -45,7 +45,7 @@ attack.evaluate(Xoshiro128StarStar(42), {"bonus": 5})   # RollResult(total=20, .
 
 | Symbol | Description |
 |--------|-------------|
-| `tabletopsdk.__version__` | Shared version string (`VERSION`) |
+| `stonesong_sdk.__version__` | Shared version string (`VERSION`) |
 | `errors.SpecError` | `ValueError` subclass; `.code` (`ErrorCode`), `.position` (`int` or `None`) |
 | `errors.ErrorCode` | `StrEnum` of every spec error code |
 | `rng.RandomSource` | ABC: abstract `next_uint32()`, concrete `int_between(lo, hi)` |
@@ -62,10 +62,10 @@ attack.evaluate(Xoshiro128StarStar(42), {"bonus": 5})   # RollResult(total=20, .
 | `Expression.scale_dice(factor)`, `.replace_dice(index, term)` | Dice transforms; return a new `Expression` in canonical form |
 | `errors.SpecError.subject`, `.with_subject(s)` | Stat, check, or modifier involved in an engine error |
 
-### Engine (`tabletopsdk.engine`)
+### Engine (`stonesong_sdk.engine`)
 
 ```python
-from tabletopsdk.engine import CheckRequest, Modifier, ModifierTarget, Operation, Pipeline, Stage, resolve_check
+from stonesong_sdk.engine import CheckRequest, Modifier, ModifierTarget, Operation, Pipeline, Stage, resolve_check
 
 bless = Modifier("bless", ModifierTarget.tagged("attack"), Operation.ADD, "1d4", source="spell.bless")
 request = CheckRequest("attack", "1d20 + 3", tags=["attack"], target_number=15, modifiers=[bless])
@@ -74,7 +74,7 @@ resolve_check(request, Xoshiro128StarStar(42))          # CheckResult(total=19, 
 pipeline = Pipeline()                                   # defaults registered at order 0
 pipeline.add_hook(Stage.EVALUATE, my_hook, order=1)     # hook(resolution) -> None
 
-from tabletopsdk.engine import DamagePart, DamageRequest, resolve_damage
+from stonesong_sdk.engine import DamagePart, DamageRequest, resolve_damage
 resolve_damage(DamageRequest("scimitar", [DamagePart("slashing", "1d6 + 2")]), Xoshiro128StarStar(42))  # total 7
 ```
 
@@ -109,10 +109,10 @@ roll only with `resolution.rng`.
 `tags` (starts as the request's), `total`, `result`. `modify` builds each
 `expression`; a hook after it may replace it (for example with `scale_dice(2)`).
 
-### Units (`tabletopsdk.units`)
+### Units (`stonesong_sdk.units`)
 
 ```python
-from tabletopsdk.units import Unit, UnitTemplate
+from stonesong_sdk.units import Unit, UnitTemplate
 
 template = UnitTemplate.from_dict({"stats": {...}, "resources": {...}, "checks": {...}})
 scout = Unit.from_dict({"id": "scout", "stats": {"ability.dex": {"base": 16}}}, template)
@@ -142,12 +142,12 @@ scout.check("initiative", target_number=10, rng=Xoshiro128StarStar(42))
 | `IntakePipeline`, `IntakeStage` (`ADJUST`, `APPLY`), `IntakeResolution`, `IntakeHook` | Intake pipeline; resolution fields `unit`, `resolution`, `instances` (`InstanceResult`: `type`, `amount`, `adjusted`), `request_tags`, `rng`, `total`, `changes` (`ResourceSpend`), `tags` (added by hooks), `checks`, `result` |
 | `Unit.add_modifier(m)`, `.remove_modifier(id)`, `.to_dict()` | `to_dict` does not resolve |
 
-### Rulesets (`tabletopsdk.rulesets`)
+### Rulesets (`stonesong_sdk.rulesets`)
 
 ```python
-from tabletopsdk.rulesets import load
+from stonesong_sdk.rulesets import load
 
-ruleset = load()                        # TABLETOPSDK_RULESET, ./tabletopsdk.json, or core
+ruleset = load()                        # STONESONG_SDK_RULESET, ./stonesong-sdk.json, or core
 ruleset = load({"ruleset": "core", "overlays": []})
 unit = ruleset.create_unit({"id": "box"})
 ```
@@ -159,7 +159,7 @@ unit = ruleset.create_unit({"id": "box"})
 | `Ruleset` | `.components`, `.template`, `.units`, `.pipelines()` (new each call), `.create_unit(data)`, `.unit(name, id)` |
 | `Config(ruleset, overlays=())`, `.from_dict()`, `.to_dict()` | Frozen |
 | `resolve_config(explicit=None, environment=None, file=None)` | Pure precedence function |
-| `load_config(explicit=None, *, environ=None, directory=None)` | Reads `TABLETOPSDK_RULESET` and `tabletopsdk.json` when needed |
+| `load_config(explicit=None, *, environ=None, directory=None)` | Reads `STONESONG_SDK_RULESET` and `stonesong-sdk.json` when needed |
 | `default_registry()`, `load(config=None)` | Bundled rulesets (copied by `make bundle` into `rulesets/data/`) |
 | `rulesets.srd52` | `install(pipelines)` (registered for `srd52`), hooks `advantage`, `natural_results`, `automatic_failure`, `automatic_critical`, `critical_damage`, `damage_defenses`, `undead_fortitude`; `HOOK_ORDER` (100), `AUTOMATIC_FAILURE_ORDER` (110), `AUTOMATIC_CRITICAL_ORDER` (120) |
 

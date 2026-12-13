@@ -21,15 +21,15 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-REPOSITORY = "https://github.com/ashahide/tabletopsdk"
+REPOSITORY = "https://github.com/StoneSongInn/stonesong-sdk"
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 
 # (file, pattern whose group 1 is the version), matching tools/check_policy.py.
 MIRRORS = (
     ("VERSION", r"^()\S+()$"),
     ("python/pyproject.toml", r'^(version = ")[^"]+(")'),
-    ("python/src/tabletopsdk/__init__.py", r'^(__version__ = ")[^"]+(")'),
-    ("go/tabletopsdk.go", r'^(const Version = ")[^"]+(")'),
+    ("python/src/stonesong_sdk/__init__.py", r'^(__version__ = ")[^"]+(")'),
+    ("go/stonesongsdk.go", r'^(const Version = ")[^"]+(")'),
     ("js/package.json", r'^(  "version": ")[^"]+(")'),
     ("js/src/index.js", r'^(export const VERSION = ")[^"]+(")'),
 )

@@ -1,5 +1,5 @@
 // Package rulesets implements rulesets (layer 4) and overlays (layer 5) of
-// tabletopsdk: ruleset documents, composition, the registry, and
+// stonesong-sdk: ruleset documents, composition, the registry, and
 // configuration, as specified in spec/rulesets.md.
 //
 // A ruleset provides a unit template, ready-made units, and, optionally, an
@@ -20,9 +20,9 @@ package rulesets
 import (
 	"regexp"
 
-	"github.com/ashahide/tabletopsdk/go/engine"
-	"github.com/ashahide/tabletopsdk/go/specerr"
-	"github.com/ashahide/tabletopsdk/go/units"
+	"github.com/StoneSongInn/stonesong-sdk/go/engine"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/units"
 )
 
 // Installer adds a ruleset's hooks to a unit's check, damage, and intake

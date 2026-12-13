@@ -1,4 +1,4 @@
-**tabletopsdk**
+**stonesong-sdk**
 
 - [[Home]]
 - [[Getting Started]]

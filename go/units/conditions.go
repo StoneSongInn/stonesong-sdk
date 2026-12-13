@@ -1,8 +1,8 @@
 package units
 
 import (
-	"github.com/ashahide/tabletopsdk/go/engine"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/engine"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // ConditionDefinitionOptions are the optional fields of a condition

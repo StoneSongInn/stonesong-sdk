@@ -5,7 +5,7 @@
 
 ## Context
 
-tabletopsdk provides the same functionality in Python, Go, and JavaScript, and
+stonesong-sdk provides the same functionality in Python, Go, and JavaScript, and
 must support several tabletop RPG rulesets, starting with fifth edition (SRD 5.2.1). Three
 independent implementations will drift apart unless something keeps them
 aligned, and game rules spread through the code would make adding rulesets

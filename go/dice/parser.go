@@ -1,6 +1,6 @@
 package dice
 
-import "github.com/ashahide/tabletopsdk/go/specerr"
+import "github.com/StoneSongInn/stonesong-sdk/go/specerr"
 
 // parse parses text into an expression tree, applying the checks in the order
 // spec/expressions.md requires.

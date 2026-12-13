@@ -7,7 +7,7 @@ import (
 	"io/fs"
 	"path"
 
-	"github.com/ashahide/tabletopsdk/go/rulesets/srd52"
+	"github.com/StoneSongInn/stonesong-sdk/go/rulesets/srd52"
 )
 
 // data holds the bundled rulesets, copied from the repository's rulesets/
@@ -65,7 +65,7 @@ func DefaultRegistry() *Registry {
 }
 
 // Load composes a ruleset from DefaultRegistry. A nil explicit configuration
-// comes from EnvironmentVariable, then ./tabletopsdk.json, then core (see
+// comes from EnvironmentVariable, then ./stonesong-sdk.json, then core (see
 // LoadConfig).
 func Load(explicit *Config) (*Ruleset, error) {
 	config, err := LoadConfig(explicit)

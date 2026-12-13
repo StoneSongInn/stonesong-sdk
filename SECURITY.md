@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please report security issues privately through GitHub's
-[private vulnerability reporting](https://github.com/ashahide/tabletopsdk/security/advisories/new)
+[private vulnerability reporting](https://github.com/StoneSongInn/stonesong-sdk/security/advisories/new)
 rather than opening a public issue. Include steps to reproduce and the affected
 language implementation(s).
 

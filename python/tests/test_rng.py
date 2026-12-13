@@ -1,15 +1,15 @@
-"""Unit tests for tabletopsdk.rng beyond the conformance vectors."""
+"""Unit tests for stonesong_sdk.rng beyond the conformance vectors."""
 
 import doctest
 import unittest
 
-import tabletopsdk.rng
-from tabletopsdk.errors import ErrorCode, SpecError
-from tabletopsdk.rng import SystemRandom, Xoshiro128StarStar
+import stonesong_sdk.rng
+from stonesong_sdk.errors import ErrorCode, SpecError
+from stonesong_sdk.rng import SystemRandom, Xoshiro128StarStar
 
 
 def load_tests(loader, tests, ignore):  # noqa: ANN001, ANN201 - unittest protocol
-    tests.addTests(doctest.DocTestSuite(tabletopsdk.rng))
+    tests.addTests(doctest.DocTestSuite(stonesong_sdk.rng))
     return tests
 
 

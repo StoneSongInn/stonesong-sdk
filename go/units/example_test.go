@@ -3,8 +3,8 @@ package units_test
 import (
 	"fmt"
 
-	"github.com/ashahide/tabletopsdk/go/rng"
-	"github.com/ashahide/tabletopsdk/go/units"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/units"
 )
 
 func ExampleUnit_Check() {

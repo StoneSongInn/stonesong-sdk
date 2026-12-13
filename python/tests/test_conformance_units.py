@@ -3,10 +3,10 @@
 import unittest
 from typing import Any
 
-from tabletopsdk.engine import Modifier
-from tabletopsdk.rulesets import Registry, default_registry, resolve_config
-from tabletopsdk.rng import Xoshiro128StarStar
-from tabletopsdk.units import Unit, UnitTemplate
+from stonesong_sdk.engine import Modifier
+from stonesong_sdk.rulesets import Registry, default_registry, resolve_config
+from stonesong_sdk.rng import Xoshiro128StarStar
+from stonesong_sdk.units import Unit, UnitTemplate
 
 from tests._vectors import load_file
 from tests.test_conformance_engine import EngineVectorTest

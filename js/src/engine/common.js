@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Validation and evaluation helpers shared by the engine modules.
- * @module tabletopsdk/engine/common
+ * @module stonesong-sdk/engine/common
  */
 import { Expression } from "../dice/expression.js";
 import { ErrorCode, SpecError } from "../errors.js";

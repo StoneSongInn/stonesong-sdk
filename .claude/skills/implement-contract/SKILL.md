@@ -21,7 +21,7 @@ this order so the implementations cannot drift.
    then run `make vectors`. `make check` fails if vectors are stale.
    If the change is project-wide, record an ADR (`new-adr` skill).
 2. **Implement in each language**, in the matching package
-   (`python/src/tabletopsdk/<layer>/`, `go/<layer>/`, `js/src/<layer>/`):
+   (`python/src/stonesong_sdk/<layer>/`, `go/<layer>/`, `js/src/<layer>/`):
    - Same concept names, adjusted only for casing (`roll_total`, `RollTotal`,
      `rollTotal`). Record new names in each module's `USAGE.md`.
    - Standard library only. Core JS uses language built-ins only (no

@@ -1,6 +1,6 @@
-# tabletopsdk
+# stonesong-sdk
 
-**tabletopsdk** is a toolkit for building software for tabletop role-playing
+**stonesong-sdk** is a toolkit for building software for tabletop role-playing
 games: dice rollers, character sheets, encounter tools, stat block generators,
 and more. The same toolkit is available in **Python**, **Go**, and
 **JavaScript**, and they all behave identically.
@@ -13,7 +13,7 @@ and more. The same toolkit is available in **Python**, **Go**, and
 ## Why this exists
 
 Most RPG tools reinvent the same pieces: rolling dice, tracking hit points,
-applying modifiers, following a ruleset. tabletopsdk builds those pieces once,
+applying modifiers, following a ruleset. stonesong-sdk builds those pieces once,
 carefully, so new tools can be assembled from them.
 
 ## Core ideas

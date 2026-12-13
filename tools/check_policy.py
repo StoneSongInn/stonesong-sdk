@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Enforce tabletopsdk repository policies.
+"""Enforce stonesong-sdk repository policies.
 
 Checks, each of which must pass in CI:
 
@@ -29,7 +29,7 @@ import tomllib
 from collections.abc import Callable, Iterator
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-GO_MODULE = "github.com/ashahide/tabletopsdk/go"
+GO_MODULE = "github.com/StoneSongInn/stonesong-sdk/go"
 
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "build", "dist"}
 LOCKFILES = {
@@ -70,13 +70,13 @@ def check_versions() -> Problems:
     pyproject = tomllib.loads((ROOT / "python/pyproject.toml").read_text(encoding="utf-8"))
     found["python/pyproject.toml"] = pyproject.get("project", {}).get("version")
 
-    init = (ROOT / "python/src/tabletopsdk/__init__.py").read_text(encoding="utf-8")
+    init = (ROOT / "python/src/stonesong_sdk/__init__.py").read_text(encoding="utf-8")
     match = re.search(r'^__version__\s*=\s*"([^"]+)"', init, re.MULTILINE)
-    found["python/src/tabletopsdk/__init__.py"] = match and match.group(1)
+    found["python/src/stonesong_sdk/__init__.py"] = match and match.group(1)
 
-    gosrc = (ROOT / "go/tabletopsdk.go").read_text(encoding="utf-8")
+    gosrc = (ROOT / "go/stonesongsdk.go").read_text(encoding="utf-8")
     match = re.search(r'^const Version = "([^"]+)"', gosrc, re.MULTILINE)
-    found["go/tabletopsdk.go"] = match and match.group(1)
+    found["go/stonesongsdk.go"] = match and match.group(1)
 
     package = json.loads((ROOT / "js/package.json").read_text(encoding="utf-8"))
     found["js/package.json"] = package.get("version")
@@ -142,7 +142,7 @@ def check_manifests() -> Problems:
 
 def check_python() -> Problems:
     local_tools = {path.stem for path in (ROOT / "tools").glob("*.py")}
-    allowed = set(sys.stdlib_module_names) | {"tabletopsdk", "tests", "__future__"} | local_tools
+    allowed = set(sys.stdlib_module_names) | {"stonesong_sdk", "tests", "__future__"} | local_tools
     problems: Problems = []
     for path in walk(".py"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))

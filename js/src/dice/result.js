@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Roll results. Serialized form: spec/schemas/roll-result.schema.json.
- * @module tabletopsdk/dice/result
+ * @module stonesong-sdk/dice/result
  */
 
 /** Which dice a {@link Selector} keeps or drops. */

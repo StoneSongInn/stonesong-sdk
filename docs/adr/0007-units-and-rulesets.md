@@ -42,7 +42,7 @@ must run in browsers.
    so no JSON import attributes or file access are needed). `make check`
    verifies the copies, as it does conformance vectors.
 6. **Configuration precedence** is explicit configuration, then
-   `TABLETOPSDK_RULESET`, then `./tabletopsdk.json`, then `core`. Resolution is
+   `STONESONG_SDK_RULESET`, then `./stonesong-sdk.json`, then `core`. Resolution is
    a pure function so it is testable in every language; reading the
    environment and file is a thin helper in Python and Go only.
 7. **`core` is empty.** It has metadata and no stats, resources, checks, or

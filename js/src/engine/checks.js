@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Check requests and results. See "Checks" in spec/engine.md.
- * @module tabletopsdk/engine/checks
+ * @module stonesong-sdk/engine/checks
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { has, hasUnknownKeys, isName, isObject, isSafeInt, noNegativeZero, parse, tagList } from "./common.js";
