@@ -1,0 +1,134 @@
+# Rulesets: documents, composition, registry, and configuration
+
+Status: v0 (draft). Conformance vectors: `conformance/rulesets/` (to be added).
+
+Rulesets are layer 4: the rules of a particular game, as data wherever
+possible. A ruleset provides a [unit template](units.md) and, optionally, code
+that adds hooks to the [resolution pipeline](engine.md#resolution-pipeline).
+Overlays (layer 5) are rulesets stacked on another. See
+[ADR-0007](../docs/adr/0007-units-and-rulesets.md).
+
+## Ruleset documents
+
+Each ruleset is a JSON document, `rulesets/<id>/ruleset.json`:
+
+```json
+{
+  "id": "core",
+  "name": "Core",
+  "version": "0.1.0",
+  "license": "MIT",
+  "extends": null,
+  "stats": {},
+  "resources": {},
+  "checks": {}
+}
+```
+
+| Field       | Type           | Meaning                                                  |
+|-------------|----------------|----------------------------------------------------------|
+| `id`        | ruleset id     | Lowercase letters, digits, and `_`, starting with a letter |
+| `name`      | string         | Display name                                             |
+| `version`   | string         | The ruleset's own version, for display                   |
+| `license`   | string         | SPDX identifier of the content's license (`MIT`, `CC-BY-4.0`) |
+| `extends`   | ruleset id or `null` | The ruleset this one builds on; optional, default `null` |
+| `stats`, `resources`, `checks` | | Unit template entries (see [units](units.md)); optional, default `{}` |
+
+`id`, `name`, `version`, and `license` are required. A missing or ill-typed
+field, an invalid id, or an unknown field is `invalid_definition` with the
+ruleset's id as subject (no subject if the id is not a string). The template
+entries are then validated as a unit template, with their own subjects.
+
+## Composition
+
+A ruleset in use is a **composition**: an ordered list of ruleset documents
+merged into one. A composition is requested as a base ruleset id and a list of
+overlay ids. Its components are, in order:
+
+1. the base's ancestors through `extends`, the root first, then the base;
+2. for each overlay in order, its ancestors and then itself, skipping any
+   ruleset already included.
+
+An id that is not registered is `unknown_ruleset` (subject: the id). A
+ruleset that reaches itself through `extends` is `circular_dependency`
+(subject: the first id on the cycle that is reached twice).
+
+**Merging.** Starting from an empty template, each component's `stats`,
+`resources`, and `checks` entries are added in component order; an entry
+replaces any earlier entry with the same name, whole. The merged template is
+then validated as a unit template.
+
+**Hooks.** A composition's pipeline is a new engine pipeline to which each
+component's hook installer (if it has one) is applied in component order. Hooks
+with equal order therefore run base first, overlays last.
+
+A composition exposes its component ids in order, the merged template, a
+pipeline factory (a new pipeline each time, so callers may add hooks), and a way
+to create units from its template that use its pipeline.
+
+## Registry
+
+A **registry** maps ruleset ids to definitions: a document plus, optionally, a
+hook installer (code, so per language). Registering a document validates it;
+registering an id twice is `invalid_definition` (subject: the id). Each
+implementation provides a default registry containing the bundled rulesets
+(below) and their installers, and lets callers create their own registries or
+register additional rulesets.
+
+## Bundled rulesets
+
+The documents in `rulesets/` are the single source. A generator copies each
+document and its `ATTRIBUTION.md` into every implementation's package, so the
+data ships with the code and needs no file access at runtime; `make check`
+fails if a copy is out of date. Hook installers for bundled rulesets live in
+each implementation under the ruleset's id. Each bundled ruleset has
+conformance vectors pinning its behavior, hooks included, so the three
+implementations of its hooks agree.
+
+## Configuration
+
+A configuration selects a composition:
+
+```json
+{ "ruleset": "srd52", "overlays": ["flanking"] }
+```
+
+`ruleset` is a ruleset id; `overlays` is a list of ruleset ids, optional,
+default `[]`. Unknown fields, ill-typed fields, or invalid ids are
+`invalid_definition` (subject: `config`).
+
+The effective configuration comes from the first of these sources that is
+present:
+
+1. a configuration passed explicitly;
+2. the environment variable `TABLETOPSDK_RULESET`: a ruleset id, with no
+   overlays;
+3. a `tabletopsdk.json` file in the current directory, containing a
+   configuration;
+4. the default, `{ "ruleset": "core", "overlays": [] }`.
+
+Resolving the configuration is a pure function of the three possible inputs
+(explicit configuration, environment value, file contents), which every
+implementation exposes. Python and Go also provide a helper that reads the
+environment and the file; the JavaScript core does not read the host
+environment (callers pass those inputs in). Malformed JSON in the file is
+`invalid_definition` (subject: `config`).
+
+## Errors
+
+These extend the engine's and units' errors.
+
+| Code              | Subject     | When                                             |
+|-------------------|-------------|--------------------------------------------------|
+| `unknown_ruleset` | ruleset id  | A composition names an unregistered ruleset      |
+
+`invalid_definition` covers malformed documents, duplicate registration, and
+bad configuration; `circular_dependency` covers `extends` cycles.
+
+## Conformance vectors (planned)
+
+| File                       | Cases                                                      |
+|----------------------------|------------------------------------------------------------|
+| `rulesets/compose.json`    | registered documents + base + overlays → component ids and merged template; or error |
+| `rulesets/config.json`     | explicit config, environment value, file contents → effective configuration; or error |
+| `rulesets/bundled.json`    | bundled id + unit + operations → results, pinning each bundled ruleset |
