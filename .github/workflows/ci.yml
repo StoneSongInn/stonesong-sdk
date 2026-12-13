@@ -1,9 +1,13 @@
+# Checks for every pull request and push to main, through the organization's
+# shared workflows (ADR-0011). Its security.yml is left out on purpose: it runs
+# third-party tools. The branch rules require only "CI passed".
 name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 # Least privilege: CI only needs to read the repository (ADR-0002).
 permissions:
@@ -13,67 +17,60 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  GOTOOLCHAIN: local
-
 jobs:
+  standards:
+    name: Standards
+    uses: StoneSongInn/workflows/.github/workflows/standards.yml@2a649fad0ae8b34c3036a75ed103d28a1e688042 # v0.1.0
+
   policy:
     name: Policy checks
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - run: make check
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@2a649fad0ae8b34c3036a75ed103d28a1e688042 # v0.1.0
+    with:
+      targets: check
+      python: "3.14"
 
   python:
     name: Python ${{ matrix.version }}
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         version: ["3.11", "3.14"]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: ${{ matrix.version }}
-      - run: make lint-py test-py
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@2a649fad0ae8b34c3036a75ed103d28a1e688042 # v0.1.0
+    with:
+      targets: lint-py test-py
+      python: ${{ matrix.version }}
 
   go:
     name: Go ${{ matrix.version }}
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         version: ["1.22", "stable"]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: ${{ matrix.version }}
-          cache: false
-      - run: make lint-go test-go
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@2a649fad0ae8b34c3036a75ed103d28a1e688042 # v0.1.0
+    with:
+      targets: lint-go test-go
+      go: ${{ matrix.version }}
 
   js:
     name: Node ${{ matrix.version }}
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         version: ["22", "lts/*"]
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@2a649fad0ae8b34c3036a75ed103d28a1e688042 # v0.1.0
+    with:
+      targets: lint-js test-js
+      node: ${{ matrix.version }}
+
+  # Keep every job above in "needs": one left out can fail unnoticed.
+  passed:
+    name: CI passed
+    if: ${{ always() }}
+    needs: [standards, policy, python, go, js]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ matrix.version }}
-      - run: make lint-js test-js
+      - name: Every job passed or was skipped
+        env:
+          OK: ${{ !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+        run: test "$OK" = true

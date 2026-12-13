@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-12
+- **Amended by:** [ADR-0011](0011-shared-workflows.md) (shared workflows)
 
 ## Context
 
@@ -22,7 +23,7 @@ tooling:
 | Go          | `go.mod` has no `require`, `replace`, `toolchain`, or `tool` directives. Checks use `go vet` and `gofmt`. `GOTOOLCHAIN=local`. |
 | JavaScript  | `package.json` declares no dependencies and no install scripts, and is `private`. Tests use `node:test`. Types use JSDoc with `// @ts-check`. No bundler. |
 | Web         | Pages load nothing from remote origins (no CDNs) and declare a Content-Security-Policy. |
-| CI          | Only official `actions/*` actions, pinned to full commit SHAs, with read-only `permissions` and no `pull_request_target`. |
+| CI          | Only official `actions/*` actions and StoneSongInn's shared workflows (ADR-0011), pinned to full commit SHAs, with read-only `permissions` and no `pull_request_target`. |
 | Lockfiles   | None are permitted, since there is nothing to lock.                          |
 
 `tools/check_policy.py` enforces these rules and runs in CI.
