@@ -8,16 +8,16 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // EnvironmentVariable names the environment variable that selects a ruleset
 // id, with no overlays.
-const EnvironmentVariable = "TABLETOPSDK_RULESET"
+const EnvironmentVariable = "STONESONG_SDK_RULESET"
 
 // ConfigFile is the name of the configuration file read from the current
 // directory.
-const ConfigFile = "tabletopsdk.json"
+const ConfigFile = "stonesong-sdk.json"
 
 // configError is specerr.InvalidDefinition with subject "config".
 func configError() *specerr.Error {

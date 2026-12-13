@@ -2,7 +2,7 @@
 /**
  * The rulesets bundled with the package (generated into `data/` from
  * `rulesets/` by tools/bundle_rulesets.py) and their hook installers.
- * @module tabletopsdk/rulesets/bundled
+ * @module stonesong-sdk/rulesets/bundled
  */
 import { byCode } from "../engine/common.js";
 import { BUNDLED } from "./data/index.js";

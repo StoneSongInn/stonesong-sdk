@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in tabletopsdk. This document describes how changes
+Thanks for your interest in stonesong-sdk. This document describes how changes
 are made so the history and the cross-language contracts stay clean.
 
 ## Ground rules
@@ -61,7 +61,7 @@ run unchanged in browsers and Node.
 
 | Audience | Location | Style |
 |----------|----------|-------|
-| People   | `wiki/`, published to the [GitHub wiki](https://github.com/ashahide/tabletopsdk/wiki) | Plain language; explain terms |
+| People   | `wiki/`, published to the [GitHub wiki](https://github.com/StoneSongInn/stonesong-sdk/wiki) | Plain language; explain terms |
 | Developers and agents | `spec/`, `docs/`, `*/USAGE.md`, `CLAUDE.md`, code comments | Precise and terse |
 
 The wiki is generated from `wiki/`, so edit it through pull requests, not on

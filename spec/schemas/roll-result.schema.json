@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/ashahide/tabletopsdk/spec/schemas/roll-result.schema.json",
+  "$id": "https://github.com/StoneSongInn/stonesong-sdk/spec/schemas/roll-result.schema.json",
   "title": "RollResult",
   "description": "The result of evaluating an expression. See spec/expressions.md.",
   "type": "object",

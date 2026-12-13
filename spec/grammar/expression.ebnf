@@ -1,4 +1,4 @@
-(* tabletopsdk expression grammar, v0 (draft).
+(* stonesong-sdk expression grammar, v0 (draft).
    Covers dice notation ("4d6kh3 + 2") and rule formulas ("(score - 10) / 2").
    Semantics, limits, and error codes are in spec/expressions.md.
 

@@ -3,7 +3,7 @@ package rulesets_test
 import (
 	"fmt"
 
-	"github.com/ashahide/tabletopsdk/go/rulesets"
+	"github.com/StoneSongInn/stonesong-sdk/go/rulesets"
 )
 
 func ExampleLoad() {

@@ -15,7 +15,7 @@
  * result.check.tags;                                // ["advantage", "critical_hit"]
  * result.damage.parts.map((part) => part.expression); // ["(2d6 + ability.dex_mod)", "2d4"]
  *
- * @module tabletopsdk/rulesets/srd52
+ * @module stonesong-sdk/rulesets/srd52
  */
 import { Expression } from "../dice/index.js";
 import { ResourceChange, Stage } from "../engine/index.js";

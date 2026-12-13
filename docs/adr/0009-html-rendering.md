@@ -30,7 +30,7 @@ injection. Pages must run with no build step and no third-party code
    `srd52` layout ships in `js/src/html/layouts.js`. With no layout, every
    stat and resource is listed.
 4. **Classes are the styling contract.** Every class is prefixed `tt-` and
-   listed in `web/README.md`. `web/css/tabletopsdk.css` styles them through
+   listed in `web/README.md`. `web/css/stonesong-sdk.css` styles them through
    custom properties (light and dark).
 5. **Pages run under a strict Content-Security-Policy.** It starts from
    `default-src 'none'`, with no `'unsafe-*'` sources. Pages have no inline

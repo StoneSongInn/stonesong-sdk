@@ -1,22 +1,22 @@
-"""Unit tests for tabletopsdk.rulesets beyond the conformance vectors."""
+"""Unit tests for stonesong_sdk.rulesets beyond the conformance vectors."""
 
 import doctest
 import pathlib
 import tempfile
 import unittest
 
-import tabletopsdk.rulesets
-import tabletopsdk.rulesets.documents
-import tabletopsdk.rulesets.srd52
-from tabletopsdk.engine import Resolution, Stage
-from tabletopsdk.units import IntakeStage, Pipelines
-from tabletopsdk.errors import ErrorCode, SpecError
-from tabletopsdk.rng import Xoshiro128StarStar
-from tabletopsdk.rulesets import Config, Registry, RulesetDefinition, default_registry, load, load_config
+import stonesong_sdk.rulesets
+import stonesong_sdk.rulesets.documents
+import stonesong_sdk.rulesets.srd52
+from stonesong_sdk.engine import Resolution, Stage
+from stonesong_sdk.units import IntakeStage, Pipelines
+from stonesong_sdk.errors import ErrorCode, SpecError
+from stonesong_sdk.rng import Xoshiro128StarStar
+from stonesong_sdk.rulesets import Config, Registry, RulesetDefinition, default_registry, load, load_config
 
 
 def load_tests(loader, tests, ignore):  # noqa: ANN001, ANN201 - unittest protocol
-    for module in (tabletopsdk.rulesets, tabletopsdk.rulesets.documents, tabletopsdk.rulesets.srd52):
+    for module in (stonesong_sdk.rulesets, stonesong_sdk.rulesets.documents, stonesong_sdk.rulesets.srd52):
         tests.addTests(doctest.DocTestSuite(module))
     return tests
 
@@ -100,17 +100,17 @@ class Composition(unittest.TestCase):
 class Configuration(unittest.TestCase):
     def test_reads_environment_then_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            pathlib.Path(directory, "tabletopsdk.json").write_text('{"ruleset": "basic", "overlays": ["x"]}', encoding="utf-8")
-            self.assertEqual(load_config(environ={"TABLETOPSDK_RULESET": "srd52"}, directory=directory), Config("srd52"))
+            pathlib.Path(directory, "stonesong-sdk.json").write_text('{"ruleset": "basic", "overlays": ["x"]}', encoding="utf-8")
+            self.assertEqual(load_config(environ={"STONESONG_SDK_RULESET": "srd52"}, directory=directory), Config("srd52"))
             self.assertEqual(load_config(environ={}, directory=directory), Config("basic", ["x"]))
-            self.assertEqual(load_config(environ={"TABLETOPSDK_RULESET": ""}, directory=directory), Config("basic", ["x"]))
+            self.assertEqual(load_config(environ={"STONESONG_SDK_RULESET": ""}, directory=directory), Config("basic", ["x"]))
 
     def test_defaults_to_core_without_a_file(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual(load_config(environ={}, directory=directory), Config("core"))
 
     def test_explicit_wins(self) -> None:
-        self.assertEqual(load_config({"ruleset": "core"}, environ={"TABLETOPSDK_RULESET": "x"}), Config("core"))
+        self.assertEqual(load_config({"ruleset": "core"}, environ={"STONESONG_SDK_RULESET": "x"}), Config("core"))
 
     def test_load_composes_from_the_default_registry(self) -> None:
         self.assertEqual(load(Config("core")).components, ("core",))

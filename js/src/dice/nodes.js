@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Expression tree nodes. Each node renders and evaluates itself.
- * @module tabletopsdk/dice/nodes
+ * @module stonesong-sdk/dice/nodes
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { DiceRoll, DieRoll } from "./result.js";

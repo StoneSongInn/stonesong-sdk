@@ -3,8 +3,8 @@ package engine_test
 import (
 	"fmt"
 
-	"github.com/ashahide/tabletopsdk/go/engine"
-	"github.com/ashahide/tabletopsdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/engine"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
 )
 
 func ExampleResolveCheck() {

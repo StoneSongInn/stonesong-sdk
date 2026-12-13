@@ -6,11 +6,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/engine"
-	"github.com/ashahide/tabletopsdk/go/internal/conformance"
-	"github.com/ashahide/tabletopsdk/go/rng"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/engine"
+	"github.com/StoneSongInn/stonesong-sdk/go/internal/conformance"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // must returns value, panicking (and so failing the test) if err is not nil.

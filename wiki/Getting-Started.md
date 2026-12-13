@@ -1,11 +1,11 @@
 # Getting Started
 
-There is nothing to install beyond the language itself, because tabletopsdk has
+There is nothing to install beyond the language itself, because stonesong-sdk has
 no dependencies. Clone the repository and point your project at the folder for
 your language.
 
 ```sh
-git clone https://github.com/ashahide/tabletopsdk.git
+git clone https://github.com/StoneSongInn/stonesong-sdk.git
 ```
 
 Every example below rolls `4d6kh3` (roll four six-sided dice and keep the
@@ -18,12 +18,12 @@ the same answer: **14**. Leave out the seed to get a truly random roll. See
 Add `python/src` to Python's import path:
 
 ```sh
-PYTHONPATH=path/to/tabletopsdk/python/src python3
+PYTHONPATH=path/to/stonesong-sdk/python/src python3
 ```
 
 ```python
-from tabletopsdk.dice import roll
-from tabletopsdk.rng import Xoshiro128StarStar
+from stonesong_sdk.dice import roll
+from stonesong_sdk.rng import Xoshiro128StarStar
 
 result = roll("4d6kh3", Xoshiro128StarStar(7))
 print(result.total)       # 14
@@ -35,15 +35,15 @@ print(roll("1d20 + 5").total)   # a random roll
 ## Go (1.22 or newer)
 
 ```sh
-go get github.com/ashahide/tabletopsdk/go
+go get github.com/StoneSongInn/stonesong-sdk/go
 ```
 
 ```go
 import (
 	"fmt"
 
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
 )
 
 result, err := dice.Roll("4d6kh3", rng.NewXoshiro128StarStar(7), nil)
@@ -58,7 +58,7 @@ Pass `nil` instead of a generator for a random roll.
 ## JavaScript in a web page
 
 JavaScript runs in two places: in a **web browser** and in **Node** (JavaScript
-on your computer, like Python). tabletopsdk works in both.
+on your computer, like Python). stonesong-sdk works in both.
 
 Browsers can load JavaScript files directly using *ES modules*: a
 `<script type="module">` tag can `import` from other files. No build tools
@@ -67,7 +67,7 @@ are needed.
 ```html
 <p id="out"></p>
 <script type="module">
-  import { roll } from "./tabletopsdk/js/src/index.js";
+  import { roll } from "./stonesong-sdk/js/src/index.js";
   document.querySelector("#out").textContent = "You rolled " + roll("4d6kh3").total;
 </script>
 ```
@@ -87,7 +87,7 @@ elements, see [[Web Pages]].
 ## JavaScript in Node (22 or newer)
 
 ```js
-import { roll, Xoshiro128StarStar } from "./tabletopsdk/js/src/index.js";
+import { roll, Xoshiro128StarStar } from "./stonesong-sdk/js/src/index.js";
 
 console.log(roll("4d6kh3", new Xoshiro128StarStar(7)).total); // 14
 ```
@@ -99,7 +99,7 @@ an ability modifier. Parse the expression once, then evaluate it as often as
 you like:
 
 ```python
-from tabletopsdk.dice import Expression
+from stonesong_sdk.dice import Expression
 
 modifier = Expression.parse("(score - 10) / 2")
 print(modifier.evaluate(variables={"score": 15}).total)   # 2

@@ -113,9 +113,9 @@ The effective configuration comes from the first of these sources that is
 present:
 
 1. a configuration passed explicitly;
-2. the environment variable `TABLETOPSDK_RULESET`: a ruleset id, with no
+2. the environment variable `STONESONG_SDK_RULESET`: a ruleset id, with no
    overlays (an empty value counts as unset);
-3. a `tabletopsdk.json` file in the current directory, containing a
+3. a `stonesong-sdk.json` file in the current directory, containing a
    configuration;
 4. the default, `{ "ruleset": "core", "overlays": [] }`.
 

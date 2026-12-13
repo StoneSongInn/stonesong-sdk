@@ -4,9 +4,9 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/rng"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // DamagePart is one typed part of a damage roll: a damage type (a name

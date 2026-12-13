@@ -5,7 +5,7 @@
  * Rulesets supply layouts (see `layouts.js`); without one, every stat and
  * resource is listed.
  *
- * @module tabletopsdk/html/statblock
+ * @module stonesong-sdk/html/statblock
  */
 import { h } from "./nodes.js";
 import { humanize, signed, summarizeRoll } from "./format.js";

@@ -3,7 +3,7 @@
 rulesets/<id>/ is the single source (see spec/rulesets.md and ADR-0007). For
 each ruleset this writes its document and ATTRIBUTION.md to:
 
-- python/src/tabletopsdk/rulesets/data/<id>/  (read with importlib.resources)
+- python/src/stonesong_sdk/rulesets/data/<id>/  (read with importlib.resources)
 - go/rulesets/data/<id>/                      (embedded with embed)
 - js/src/rulesets/data/<id>/                  (ruleset.js exports the document)
 
@@ -22,7 +22,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "rulesets"
 TARGETS = {
-    "python": ROOT / "python" / "src" / "tabletopsdk" / "rulesets" / "data",
+    "python": ROOT / "python" / "src" / "stonesong_sdk" / "rulesets" / "data",
     "go": ROOT / "go" / "rulesets" / "data",
     "js": ROOT / "js" / "src" / "rulesets" / "data",
 }

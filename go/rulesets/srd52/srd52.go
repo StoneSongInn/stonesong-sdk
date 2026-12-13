@@ -9,9 +9,9 @@
 package srd52
 
 import (
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/engine"
-	"github.com/ashahide/tabletopsdk/go/units"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/engine"
+	"github.com/StoneSongInn/stonesong-sdk/go/units"
 )
 
 // Hook orders. Every srd52 hook runs after its stage's default (order 0);

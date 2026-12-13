@@ -3,7 +3,7 @@
 import unittest
 from typing import Any
 
-from tabletopsdk.engine import (
+from stonesong_sdk.engine import (
     CheckRequest,
     DamageRequest,
     Modifier,
@@ -14,8 +14,8 @@ from tabletopsdk.engine import (
     resolve_check,
     resolve_damage,
 )
-from tabletopsdk.errors import SpecError
-from tabletopsdk.rng import Xoshiro128StarStar
+from stonesong_sdk.errors import SpecError
+from stonesong_sdk.rng import Xoshiro128StarStar
 
 from tests._vectors import load
 

@@ -2,8 +2,8 @@
 
 This page covers two things: the creatures and characters you build
 (*units*), and how you pick which game's rules apply (*rulesets*). The precise
-rules are in the [units specification](https://github.com/ashahide/tabletopsdk/blob/main/spec/units.md) and the
-[rulesets specification](https://github.com/ashahide/tabletopsdk/blob/main/spec/rulesets.md).
+rules are in the [units specification](https://github.com/StoneSongInn/stonesong-sdk/blob/main/spec/units.md) and the
+[rulesets specification](https://github.com/StoneSongInn/stonesong-sdk/blob/main/spec/rulesets.md).
 
 ## Units
 
@@ -34,7 +34,7 @@ has right now, and its modifiers (a magic item, a spell).
 
 ### Always up to date
 
-Every time you use a unit (look at it, take damage, make a check), tabletopsdk
+Every time you use a unit (look at it, take damage, make a check), stonesong-sdk
 recalculates its stats and limits first. If a modifier lowers a unit's maximum
 hit points, its current hit points drop to fit, and they don't come back on
 their own when the maximum rises again, just as at the table.
@@ -54,7 +54,7 @@ is the number to beat. If the roll succeeds, the action deals its **damage**.
 Damage comes in typed parts, such as 1d6 + 2 slashing plus 1d4 fire, and a
 part can depend on how the roll went: "plus 1d4 if the attack had advantage".
 The attacker's modifiers can change each part, and the target's modifiers can
-change the damage it takes. That is how tabletopsdk models a creature that
+change the damage it takes. That is how stonesong-sdk models a creature that
 takes less damage from fire. Damage is never negative.
 
 When a unit takes damage, temporary hit points (or anything else the template
@@ -103,11 +103,11 @@ base. When two rulesets define the same thing, the later one wins.
 
 ### Choosing a ruleset
 
-Your program can name a ruleset directly. If it doesn't, tabletopsdk looks, in
+Your program can name a ruleset directly. If it doesn't, stonesong-sdk looks, in
 order, at:
 
-1. the `TABLETOPSDK_RULESET` environment variable, for example `srd52`;
-2. a `tabletopsdk.json` file in the current folder:
+1. the `STONESONG_SDK_RULESET` environment variable, for example `srd52`;
+2. a `stonesong-sdk.json` file in the current folder:
 
    ```json
    { "ruleset": "srd52", "overlays": ["flanking"] }

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Recursive-descent parser for spec/grammar/expression.ebnf.
- * @module tabletopsdk/dice/parser
+ * @module stonesong-sdk/dice/parser
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { tokenize } from "./lexer.js";

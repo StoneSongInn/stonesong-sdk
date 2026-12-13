@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ashahide/tabletopsdk/go/engine"
-	"github.com/ashahide/tabletopsdk/go/internal/conformance"
-	"github.com/ashahide/tabletopsdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/engine"
+	"github.com/StoneSongInn/stonesong-sdk/go/internal/conformance"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
 )
 
 // vectorInt converts a vector number to int64. A number that is not an

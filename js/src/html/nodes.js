@@ -7,7 +7,7 @@
  * markup or code. Element trees are also valid under a Content-Security-Policy
  * without `'unsafe-inline'` (no `style` attributes or `<script>`/`<style>`).
  *
- * @module tabletopsdk/html/nodes
+ * @module stonesong-sdk/html/nodes
  */
 
 /** @typedef {string | number | boolean | null | undefined} AttributeValue */

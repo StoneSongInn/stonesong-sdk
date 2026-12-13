@@ -1,8 +1,8 @@
 package engine
 
 import (
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // Comparator says how a check's total is compared with its target number.

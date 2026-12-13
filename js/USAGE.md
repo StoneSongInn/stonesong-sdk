@@ -7,7 +7,7 @@ Human-oriented documentation lives in the wiki (`wiki/`).
 
 | Item     | Value                                                             |
 |----------|-------------------------------------------------------------------|
-| Package  | `tabletopsdk`, ES modules, entry `src/index.js`; `private` (not published) |
+| Package  | `stonesong-sdk`, ES modules, entry `src/index.js`; `private` (not published) |
 | Runtime  | Modern browsers and Node >= 22; no dependencies, no build step    |
 | Tests    | `make test-js` (`node --test`, files `test/*.test.js`)            |
 | Lint     | `make lint-js` (`node --check`); types via `// @ts-check` + JSDoc |

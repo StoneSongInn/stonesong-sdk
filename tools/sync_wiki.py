@@ -59,7 +59,7 @@ def main() -> int:
         return 1
 
     revision = git("rev-parse", "--short", "HEAD")
-    with tempfile.TemporaryDirectory(prefix="tabletopsdk-wiki-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="stonesong-sdk-wiki-") as tmp:
         clone = pathlib.Path(tmp) / "wiki"
         git("clone", "--quiet", "--depth", "1", wiki_remote(), str(clone))
 

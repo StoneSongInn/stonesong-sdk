@@ -1,5 +1,5 @@
 {
-  "name": "tabletopsdk",
+  "name": "stonesong-sdk",
   "version": "0.2.0",
   "description": "Computational tools for tabletop role-playing games.",
   "license": "MIT",
@@ -25,7 +25,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ashahide/tabletopsdk.git",
+    "url": "git+https://github.com/StoneSongInn/stonesong-sdk.git",
     "directory": "js"
   },
   "dependencies": {},

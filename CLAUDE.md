@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-tabletopsdk: tabletop RPG tooling with matching Python, Go, and JavaScript
+stonesong-sdk: tabletop RPG tooling with matching Python, Go, and JavaScript
 implementations. Public repository: keep history and docs clean.
 
 ## Commands

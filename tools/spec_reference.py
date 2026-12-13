@@ -3,7 +3,7 @@
 This module is a test oracle used by ``tools/gen_vectors.py`` to produce the
 conformance vectors in ``spec/conformance/``. It favors a direct transcription
 of the specification over speed or API design. It is not the Python package:
-``python/src/tabletopsdk`` is implemented independently and tested against the
+``python/src/stonesong_sdk`` is implemented independently and tested against the
 vectors, so a mistake here shows up as a disagreement between the two.
 
 Uses only the Python standard library (see ADR-0002).

@@ -2,7 +2,7 @@
 /**
  * Text formatting shared by the renderers.
  *
- * @module tabletopsdk/html/format
+ * @module stonesong-sdk/html/format
  */
 import { Expression } from "../dice/expression.js";
 import { BinaryNode, DiceNode, UnaryNode } from "../dice/nodes.js";

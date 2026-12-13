@@ -12,7 +12,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // Dir is the absolute path of spec/conformance/.

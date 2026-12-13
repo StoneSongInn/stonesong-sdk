@@ -1,6 +1,6 @@
 ---
 name: preflight
-description: Pre-commit and pre-PR checklist for tabletopsdk. Use before committing, pushing, or opening a pull request.
+description: Pre-commit and pre-PR checklist for stonesong-sdk. Use before committing, pushing, or opening a pull request.
 ---
 
 # Preflight

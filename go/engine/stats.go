@@ -3,8 +3,8 @@ package engine
 import (
 	"sort"
 
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // Stat is a named integer: either a fixed base or a dice-free formula whose

@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Tokenizer for expressions. See "Lexing words" in spec/expressions.md.
- * @module tabletopsdk/dice/lexer
+ * @module stonesong-sdk/dice/lexer
  */
 import { ErrorCode, SpecError } from "../errors.js";
 import { Selector, SelectorMode } from "./result.js";

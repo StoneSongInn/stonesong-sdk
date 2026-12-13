@@ -2,15 +2,15 @@
 /**
  * Computational tools for tabletop role-playing games.
  *
- * tabletopsdk is built in layers, from a generic seedable dice engine up to
+ * stonesong-sdk is built in layers, from a generic seedable dice engine up to
  * configurable game rulesets. This entry point re-exports the public API.
  * Core modules use only JavaScript language built-ins, so they run unchanged
  * in browsers and in Node.
  *
- * @module tabletopsdk
+ * @module stonesong-sdk
  */
 
-/** The shared tabletopsdk version. Must match the repository VERSION file. */
+/** The shared stonesong-sdk version. Must match the repository VERSION file. */
 export const VERSION = "0.2.0";
 
 export { ErrorCode, SpecError } from "./errors.js";

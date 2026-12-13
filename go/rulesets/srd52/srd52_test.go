@@ -4,12 +4,12 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/ashahide/tabletopsdk/go/engine"
-	"github.com/ashahide/tabletopsdk/go/internal/conformance"
-	"github.com/ashahide/tabletopsdk/go/rng"
-	"github.com/ashahide/tabletopsdk/go/rulesets"
-	"github.com/ashahide/tabletopsdk/go/rulesets/srd52"
-	"github.com/ashahide/tabletopsdk/go/units"
+	"github.com/StoneSongInn/stonesong-sdk/go/engine"
+	"github.com/StoneSongInn/stonesong-sdk/go/internal/conformance"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/rulesets"
+	"github.com/StoneSongInn/stonesong-sdk/go/rulesets/srd52"
+	"github.com/StoneSongInn/stonesong-sdk/go/units"
 )
 
 func compose(t *testing.T) *rulesets.Ruleset {

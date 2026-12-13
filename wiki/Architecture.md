@@ -1,6 +1,6 @@
 # Architecture
 
-tabletopsdk is built in layers, like floors of a building. Each layer uses only
+stonesong-sdk is built in layers, like floors of a building. Each layer uses only
 the layers beneath it, and the lower floors know nothing about any specific game.
 
 | Layer | Name     | What it does                                                          |
@@ -48,7 +48,7 @@ together with test cases: "given this input, the answer must be exactly this".
 Every language runs the same test cases.
 
 Random numbers need special care. Each language's built-in random generator
-produces a different sequence, so tabletopsdk includes its own generator,
+produces a different sequence, so stonesong-sdk includes its own generator,
 defined precisely in the specification. Given the same starting *seed*, it
 produces the same rolls in every language, which makes rolls reproducible and
 testable.
@@ -61,5 +61,5 @@ design leans on composition: a unit is built by attaching pieces (stats,
 resources, modifiers) rather than through deep family trees of classes.
 
 For the precise technical description, see
-[docs/architecture.md](https://github.com/ashahide/tabletopsdk/blob/main/docs/architecture.md) and the
-[decision records](https://github.com/ashahide/tabletopsdk/blob/main/docs/adr/).
+[docs/architecture.md](https://github.com/StoneSongInn/stonesong-sdk/blob/main/docs/architecture.md) and the
+[decision records](https://github.com/StoneSongInn/stonesong-sdk/blob/main/docs/adr/).

@@ -1,4 +1,4 @@
-// Package units implements units (layer 3) of tabletopsdk: unit templates,
+// Package units implements units (layer 3) of stonesong-sdk: unit templates,
 // the units made from them, actions, and taking damage through the intake
 // pipeline, as specified in spec/units.md.
 //
@@ -26,9 +26,9 @@ import (
 	"errors"
 	"sort"
 
-	"github.com/ashahide/tabletopsdk/go/dice"
-	"github.com/ashahide/tabletopsdk/go/engine"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/dice"
+	"github.com/StoneSongInn/stonesong-sdk/go/engine"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 // invalid returns specerr.InvalidDefinition with subject and no position.

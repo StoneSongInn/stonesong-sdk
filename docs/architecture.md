@@ -1,6 +1,6 @@
 # Architecture
 
-tabletopsdk is a set of matching libraries in Python, Go, and JavaScript. They
+stonesong-sdk is a set of matching libraries in Python, Go, and JavaScript. They
 are built bottom-up: a generic dice engine at the base, with game-specific
 behavior added in higher layers and, wherever possible, in data.
 
@@ -20,7 +20,7 @@ specific to any game.
 
 On top, JavaScript only: `js/src/html/` renders results and units as HTML
 (escaped element trees; stat block layouts are data), styled by
-`web/css/tabletopsdk.css` ([ADR-0009](adr/0009-html-rendering.md)).
+`web/css/stonesong-sdk.css` ([ADR-0009](adr/0009-html-rendering.md)).
 
 ### Resolution pipelines
 
@@ -43,7 +43,7 @@ rules are added without changing the core
 
 Rulesets are passed explicitly where possible (for example,
 `load({"ruleset": "srd52"})` in Python). For convenience, a default can come
-from the `TABLETOPSDK_RULESET` environment variable or a `tabletopsdk.json`
+from the `STONESONG_SDK_RULESET` environment variable or a `stonesong-sdk.json`
 configuration file (Python and Go; the JavaScript core takes these as
 arguments). Overlays stack on a base:
 

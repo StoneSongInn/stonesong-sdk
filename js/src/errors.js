@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Errors defined by the tabletopsdk specification.
+ * Errors defined by the stonesong-sdk specification.
  *
  * Every failure the specification describes is thrown as a {@link SpecError}
  * carrying a stable code from {@link ErrorCode} and, where the specification
@@ -8,7 +8,7 @@
  * Engine, unit, and ruleset errors also carry a `subject`: the stat, check,
  * modifier, resource, or ruleset involved.
  *
- * @module tabletopsdk/errors
+ * @module stonesong-sdk/errors
  */
 
 /** Error codes from spec/rng.md, spec/expressions.md, spec/engine.md, spec/units.md, and spec/rulesets.md. */

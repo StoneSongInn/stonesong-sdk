@@ -4,7 +4,7 @@
  * registry, and configuration. See spec/rulesets.md.
  *
  * The core does not read the host environment or files. To honor
- * `TABLETOPSDK_RULESET` and `tabletopsdk.json` in Node, read them and pass
+ * `STONESONG_SDK_RULESET` and `stonesong-sdk.json` in Node, read them and pass
  * them to {@link resolveConfig}.
  *
  * @example
@@ -12,7 +12,7 @@
  * const unit = ruleset.createUnit({ id: "box", stats: { weight: { base: 3 } } });
  * unit.variables(); // Map { "weight" => 3 }
  *
- * @module tabletopsdk/rulesets
+ * @module stonesong-sdk/rulesets
  */
 import { has } from "../engine/common.js";
 import { INSTALLERS, bundledDocuments } from "./bundled.js";

@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ashahide/tabletopsdk/go/internal/conformance"
-	"github.com/ashahide/tabletopsdk/go/rng"
-	"github.com/ashahide/tabletopsdk/go/specerr"
+	"github.com/StoneSongInn/stonesong-sdk/go/internal/conformance"
+	"github.com/StoneSongInn/stonesong-sdk/go/rng"
+	"github.com/StoneSongInn/stonesong-sdk/go/specerr"
 )
 
 func checkError(t *testing.T, err error, want *conformance.ErrorCase) {

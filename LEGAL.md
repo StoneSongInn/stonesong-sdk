@@ -1,6 +1,6 @@
 # Legal notice
 
-tabletopsdk makes every reasonable effort to comply fully with the license,
+stonesong-sdk makes every reasonable effort to comply fully with the license,
 trademark, and attribution terms of every game system it supports. This document
 describes how. It is not legal advice.
 
@@ -70,7 +70,7 @@ with fifth edition" or "5E compatible".
 
 ## Disclaimers
 
-tabletopsdk is an independent project. It is not affiliated with, endorsed,
+stonesong-sdk is an independent project. It is not affiliated with, endorsed,
 sponsored, or approved by any game publisher. All trademarks belong to their
 respective owners.
 
@@ -81,7 +81,7 @@ The software is provided "as is", without warranty of any kind, as stated in the
 
 If you believe any material in this repository infringes your rights or does not
 comply with its license, please contact the maintainer through the
-[repository's issue tracker](https://github.com/ashahide/tabletopsdk/issues) or
+[repository's issue tracker](https://github.com/StoneSongInn/stonesong-sdk/issues) or
 privately as described in [SECURITY.md](SECURITY.md). Credible concerns are
 investigated promptly, and material found to be non-compliant is removed or
 corrected.

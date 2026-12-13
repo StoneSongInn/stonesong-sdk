@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Ruleset documents, compositions, and registries. See spec/rulesets.md.
- * @module tabletopsdk/rulesets/documents
+ * @module stonesong-sdk/rulesets/documents
  */
 import { byCode, has, hasUnknownKeys, isName, isObject } from "../engine/common.js";
 import { ErrorCode, SpecError } from "../errors.js";

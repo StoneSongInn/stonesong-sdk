@@ -15,7 +15,7 @@ function rotl(x, k) {
 /**
  * xoshiro128** 1.1, seeded with SplitMix64.
  *
- * The same seed produces the same sequence in every tabletopsdk language. Not
+ * The same seed produces the same sequence in every stonesong-sdk language. Not
  * suitable where unpredictability matters; use {@link SystemRandom} for that.
  *
  * @example

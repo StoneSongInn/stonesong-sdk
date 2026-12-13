@@ -14,7 +14,7 @@
  * const scout = Unit.fromJSON({ id: "scout", stats: { "ability.dex": { base: 16 } } }, template);
  * scout.check("initiative", { rng: new Xoshiro128StarStar(42) }).total; // 18
  *
- * @module tabletopsdk/units
+ * @module stonesong-sdk/units
  */
 export {
   DamageInstance,

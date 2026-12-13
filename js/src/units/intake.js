@@ -2,7 +2,7 @@
 /**
  * Taking damage, the intake pipeline, and the set of pipelines a unit uses.
  * See "Taking damage" and "Pipelines" in spec/units.md.
- * @module tabletopsdk/units/intake
+ * @module stonesong-sdk/units/intake
  */
 import { DamagePipeline, Pipeline, StagedPipeline, Target } from "../engine/index.js";
 import { byCode, has, isObject, isSafeInt, requireNoDice } from "../engine/common.js";

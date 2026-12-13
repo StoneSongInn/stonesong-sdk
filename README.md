@@ -1,4 +1,4 @@
-# tabletopsdk
+# stonesong-sdk
 
 A monorepo of computational tools for tabletop role-playing games, with
 matching implementations in **Python**, **Go**, and **JavaScript** (browser and
@@ -6,7 +6,7 @@ Node), plus HTML/CSS components for rendering game data.
 
 > **Status:** early development, version 0.2.0. APIs may change before 1.0.
 
-**Documentation for people is in the [wiki](https://github.com/ashahide/tabletopsdk/wiki):**
+**Documentation for people is in the [wiki](https://github.com/StoneSongInn/stonesong-sdk/wiki):**
 getting started, architecture, and the roadmap. Files in this repository are
 precise references for developers and coding agents.
 
@@ -41,8 +41,8 @@ See [docs/architecture.md](docs/architecture.md) for details.
 |--------------|--------------------------------------------------------------|
 | `spec/`      | Language-neutral contracts and conformance test vectors      |
 | `rulesets/`  | Ruleset data shared by all languages                         |
-| `python/`    | Python package `tabletopsdk` (Python >= 3.11)                |
-| `go/`        | Go module `github.com/ashahide/tabletopsdk/go` (Go >= 1.22)  |
+| `python/`    | Python package `stonesong-sdk` (Python >= 3.11)                |
+| `go/`        | Go module `github.com/StoneSongInn/stonesong-sdk/go` (Go >= 1.22)  |
 | `js/`        | JavaScript ES modules for browsers and Node (Node >= 22)     |
 | `web/`       | HTML/CSS components and demo pages                           |
 | `docs/`      | Architecture notes and decision records (ADRs)               |
@@ -65,7 +65,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## Legal
 
-tabletopsdk makes every reasonable effort to comply fully with the license,
+stonesong-sdk makes every reasonable effort to comply fully with the license,
 trademark, and attribution terms of each game system it supports. Game content
 is included only from openly licensed sources (for fifth edition, the System
 Reference Document 5.2.1 under CC-BY-4.0), each ruleset carries its required

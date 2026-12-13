@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Modifiers and how they combine. See "Modifiers" in spec/engine.md.
- * @module tabletopsdk/engine/modifiers
+ * @module stonesong-sdk/engine/modifiers
  */
 import { floorDiv } from "../dice/nodes.js";
 import { ErrorCode, SpecError } from "../errors.js";

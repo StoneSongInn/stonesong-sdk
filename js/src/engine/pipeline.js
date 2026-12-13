@@ -2,7 +2,7 @@
 /**
  * The check resolution pipeline and the helpers shared with the damage
  * pipeline. See "Resolution pipeline" in spec/engine.md.
- * @module tabletopsdk/engine/pipeline
+ * @module stonesong-sdk/engine/pipeline
  */
 import { Expression } from "../dice/expression.js";
 import { ErrorCode, SpecError } from "../errors.js";

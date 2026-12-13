@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The project is now stonesong-sdk, at https://github.com/StoneSongInn/stonesong-sdk.
+  The Python package is `stonesong_sdk` (distribution `stonesong-sdk`), the Go
+  module is `github.com/StoneSongInn/stonesong-sdk/go` (root package
+  `stonesongsdk`), the JavaScript package is `stonesong-sdk`, the configuration
+  file is `stonesong-sdk.json`, the environment variable is
+  `STONESONG_SDK_RULESET`, and the stylesheet is `web/css/stonesong-sdk.css`.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
@@ -89,6 +98,6 @@ All notable changes to this project are documented here. The format follows
   strict Content-Security-Policy, now enforced by `make check`. New wiki page:
   Web Pages.
 
-[Unreleased]: https://github.com/ashahide/tabletopsdk/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/ashahide/tabletopsdk/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/ashahide/tabletopsdk/releases/tag/v0.1.0
+[Unreleased]: https://github.com/StoneSongInn/stonesong-sdk/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/StoneSongInn/stonesong-sdk/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/StoneSongInn/stonesong-sdk/releases/tag/v0.1.0

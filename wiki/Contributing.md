@@ -1,7 +1,7 @@
 # Contributing
 
 Contributions are welcome. This page gives an overview; the exact rules are in
-[CONTRIBUTING.md](https://github.com/ashahide/tabletopsdk/blob/main/CONTRIBUTING.md).
+[CONTRIBUTING.md](https://github.com/StoneSongInn/stonesong-sdk/blob/main/CONTRIBUTING.md).
 
 ## What you need
 

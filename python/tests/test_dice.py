@@ -1,18 +1,18 @@
-"""Unit tests for tabletopsdk.dice beyond the conformance vectors."""
+"""Unit tests for stonesong_sdk.dice beyond the conformance vectors."""
 
 import doctest
 import unittest
 
-import tabletopsdk.dice
-import tabletopsdk.dice.expression
-from tabletopsdk.dice import Expression, roll
-from tabletopsdk.errors import ErrorCode, SpecError
-from tabletopsdk.rng import Xoshiro128StarStar
+import stonesong_sdk.dice
+import stonesong_sdk.dice.expression
+from stonesong_sdk.dice import Expression, roll
+from stonesong_sdk.errors import ErrorCode, SpecError
+from stonesong_sdk.rng import Xoshiro128StarStar
 
 
 def load_tests(loader, tests, ignore):  # noqa: ANN001, ANN201 - unittest protocol
-    tests.addTests(doctest.DocTestSuite(tabletopsdk.dice))
-    tests.addTests(doctest.DocTestSuite(tabletopsdk.dice.expression))
+    tests.addTests(doctest.DocTestSuite(stonesong_sdk.dice))
+    tests.addTests(doctest.DocTestSuite(stonesong_sdk.dice.expression))
     return tests
 
 

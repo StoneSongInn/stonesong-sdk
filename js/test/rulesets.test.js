@@ -221,8 +221,8 @@ describe("configuration", () => {
   });
 
   test("the source names are exported", () => {
-    assert.equal(ENVIRONMENT_VARIABLE, "TABLETOPSDK_RULESET");
-    assert.equal(CONFIG_FILE, "tabletopsdk.json");
+    assert.equal(ENVIRONMENT_VARIABLE, "STONESONG_SDK_RULESET");
+    assert.equal(CONFIG_FILE, "stonesong-sdk.json");
   });
 
   test("the rulesets subpath exports the same API", () => {
