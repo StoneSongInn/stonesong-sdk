@@ -3,6 +3,7 @@
 package conformance
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -35,6 +36,27 @@ func Load(t *testing.T, relative string, cases any) {
 	}
 }
 
+// LoadNumbers is like Load, but numbers decoded into interface values become
+// json.Number rather than float64, so large integers stay exact.
+func LoadNumbers(t *testing.T, relative string, cases any) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(Dir(), filepath.FromSlash(relative)))
+	if err != nil {
+		t.Fatalf("reading vectors: %v", err)
+	}
+	var file struct {
+		Cases json.RawMessage `json:"cases"`
+	}
+	if err := json.Unmarshal(data, &file); err != nil {
+		t.Fatalf("decoding %s: %v", relative, err)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(file.Cases))
+	decoder.UseNumber()
+	if err := decoder.Decode(cases); err != nil {
+		t.Fatalf("decoding cases in %s: %v", relative, err)
+	}
+}
+
 // Normalize round-trips v through JSON so values of different Go types with
 // the same JSON form compare equal.
 func Normalize(t *testing.T, v any) any {
@@ -52,6 +74,7 @@ func Normalize(t *testing.T, v any) any {
 
 // ErrorCase is the expected error of a failing case.
 type ErrorCase struct {
-	Code     string `json:"code"`
-	Position *int   `json:"position"`
+	Code     string  `json:"code"`
+	Position *int    `json:"position"`
+	Subject  *string `json:"subject"`
 }

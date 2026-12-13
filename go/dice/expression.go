@@ -53,6 +53,23 @@ func (e *Expression) Variables() []string {
 	return names
 }
 
+// DiceNodes returns the expression's dice terms, depth-first in evaluation
+// order.
+func (e *Expression) DiceNodes() []*DiceNode {
+	var nodes []*DiceNode
+	var walk func(Node)
+	walk = func(node Node) {
+		if dice, ok := node.(*DiceNode); ok {
+			nodes = append(nodes, dice)
+		}
+		for _, child := range node.Children() {
+			walk(child)
+		}
+	}
+	walk(e.root)
+	return nodes
+}
+
 // Evaluate rolls the dice and computes the total. A nil source uses a new
 // SystemRandom. Errors are *specerr.Error values with evaluation error codes,
 // or specerr.InvalidVariable if a variable is outside [-(2^53 - 1), 2^53 - 1].

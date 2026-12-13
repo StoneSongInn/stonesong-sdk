@@ -40,6 +40,13 @@ class ErrorCode(StrEnum):
     DIVISION_BY_ZERO = "division_by_zero"
     OVERFLOW = "overflow"
 
+    # Engine
+    INVALID_DEFINITION = "invalid_definition"
+    INVALID_MODIFIER = "invalid_modifier"
+    INVALID_AMOUNT = "invalid_amount"
+    DICE_NOT_ALLOWED = "dice_not_allowed"
+    CIRCULAR_DEPENDENCY = "circular_dependency"
+
 
 class SpecError(ValueError):
     """An error defined by the specification.
@@ -48,10 +55,27 @@ class SpecError(ValueError):
         code: The specification's error code.
         position: Zero-based character offset in the expression, or ``None``
             when the error has no position.
+        subject: The stat, check, or modifier involved (engine errors), or
+            ``None``.
     """
 
-    def __init__(self, code: ErrorCode, position: int | None = None, message: str | None = None) -> None:
+    def __init__(
+        self,
+        code: ErrorCode,
+        position: int | None = None,
+        message: str | None = None,
+        *,
+        subject: str | None = None,
+    ) -> None:
         self.code = code
         self.position = position
+        self.subject = subject
+        within = f" in {subject}" if subject is not None else ""
         where = f" at position {position}" if position is not None else ""
-        super().__init__(message or f"{code.value.replace('_', ' ')}{where}")
+        super().__init__(message or f"{code.value.replace('_', ' ')}{within}{where}")
+
+    def with_subject(self, subject: str | None) -> SpecError:
+        """Return this error with ``subject`` set, unless it already has one."""
+        if self.subject is not None or subject is None:
+            return self
+        return SpecError(self.code, self.position, subject=subject)

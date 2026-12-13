@@ -44,7 +44,8 @@ variable or a `tabletopsdk.json` configuration file. Overlays stack on a base:
 ## Cross-language contracts
 
 The [`spec/`](../spec/) directory defines every shared behavior once
-([`rng.md`](../spec/rng.md), [`expressions.md`](../spec/expressions.md)):
+([`rng.md`](../spec/rng.md), [`expressions.md`](../spec/expressions.md),
+[`engine.md`](../spec/engine.md)):
 
 - **Grammar** for dice notation and rule formulas.
 - **JSON Schemas** for serialized types. The canonical JSON form of a type is

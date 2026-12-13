@@ -1,0 +1,872 @@
+{
+  "description": "Apply modifiers to a base value for a target with a name and tags. Non-matching modifiers are ignored. Variables (none if absent) are available to modifier values. Results give the value and the applied (application order) and suppressed (listed order) modifier ids. See spec/engine.md.",
+  "cases": [
+    {
+      "name": "no modifiers",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [],
+      "result": {
+        "value": 10,
+        "applied": [],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "adds stack",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "2"
+        },
+        {
+          "id": "b",
+          "target": "x",
+          "operation": "add",
+          "value": "3"
+        }
+      ],
+      "result": {
+        "value": 15,
+        "applied": [
+          "a",
+          "b"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "negative add",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "-2"
+        }
+      ],
+      "result": {
+        "value": 8,
+        "applied": [
+          "a"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "set replaces the base before adds",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "2"
+        },
+        {
+          "id": "s",
+          "target": "x",
+          "operation": "set",
+          "value": "18"
+        }
+      ],
+      "result": {
+        "value": 20,
+        "applied": [
+          "s",
+          "a"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "highest-priority set wins",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "s1",
+          "target": "x",
+          "operation": "set",
+          "value": "12"
+        },
+        {
+          "id": "s2",
+          "target": "x",
+          "operation": "set",
+          "value": "15",
+          "priority": 1
+        }
+      ],
+      "result": {
+        "value": 15,
+        "applied": [
+          "s2"
+        ],
+        "suppressed": [
+          "s1"
+        ]
+      }
+    },
+    {
+      "name": "first set wins a priority tie",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "s1",
+          "target": "x",
+          "operation": "set",
+          "value": "12"
+        },
+        {
+          "id": "s2",
+          "target": "x",
+          "operation": "set",
+          "value": "15"
+        }
+      ],
+      "result": {
+        "value": 12,
+        "applied": [
+          "s1"
+        ],
+        "suppressed": [
+          "s2"
+        ]
+      }
+    },
+    {
+      "name": "group keeps the first on a tie",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "g1",
+          "target": "x",
+          "operation": "add",
+          "value": "2",
+          "group": "armor"
+        },
+        {
+          "id": "g2",
+          "target": "x",
+          "operation": "add",
+          "value": "3",
+          "group": "armor"
+        }
+      ],
+      "result": {
+        "value": 12,
+        "applied": [
+          "g1"
+        ],
+        "suppressed": [
+          "g2"
+        ]
+      }
+    },
+    {
+      "name": "group keeps the highest priority",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "g1",
+          "target": "x",
+          "operation": "add",
+          "value": "2",
+          "group": "armor"
+        },
+        {
+          "id": "g2",
+          "target": "x",
+          "operation": "add",
+          "value": "3",
+          "group": "armor",
+          "priority": 5
+        }
+      ],
+      "result": {
+        "value": 13,
+        "applied": [
+          "g2"
+        ],
+        "suppressed": [
+          "g1"
+        ]
+      }
+    },
+    {
+      "name": "groups span operations",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "5",
+          "group": "g"
+        },
+        {
+          "id": "s",
+          "target": "x",
+          "operation": "set",
+          "value": "1",
+          "group": "g",
+          "priority": 1
+        }
+      ],
+      "result": {
+        "value": 1,
+        "applied": [
+          "s"
+        ],
+        "suppressed": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "group and set selection combine",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "s1",
+          "target": "x",
+          "operation": "set",
+          "value": "20",
+          "group": "g"
+        },
+        {
+          "id": "s2",
+          "target": "x",
+          "operation": "set",
+          "value": "30",
+          "group": "g",
+          "priority": 2
+        },
+        {
+          "id": "s3",
+          "target": "x",
+          "operation": "set",
+          "value": "40",
+          "priority": 1
+        }
+      ],
+      "result": {
+        "value": 30,
+        "applied": [
+          "s2"
+        ],
+        "suppressed": [
+          "s1",
+          "s3"
+        ]
+      }
+    },
+    {
+      "name": "multiply then divide regardless of listing",
+      "target": {
+        "name": "x"
+      },
+      "base": 7,
+      "modifiers": [
+        {
+          "id": "d",
+          "target": "x",
+          "operation": "divide",
+          "value": "2"
+        },
+        {
+          "id": "m",
+          "target": "x",
+          "operation": "multiply",
+          "value": "3"
+        }
+      ],
+      "result": {
+        "value": 10,
+        "applied": [
+          "m",
+          "d"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "divide rounds down",
+      "target": {
+        "name": "x"
+      },
+      "base": -7,
+      "modifiers": [
+        {
+          "id": "d",
+          "target": "x",
+          "operation": "divide",
+          "value": "2"
+        }
+      ],
+      "result": {
+        "value": -4,
+        "applied": [
+          "d"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "minimum raises",
+      "target": {
+        "name": "x"
+      },
+      "base": 3,
+      "modifiers": [
+        {
+          "id": "lo",
+          "target": "x",
+          "operation": "minimum",
+          "value": "10"
+        }
+      ],
+      "result": {
+        "value": 10,
+        "applied": [
+          "lo"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "maximum lowers",
+      "target": {
+        "name": "x"
+      },
+      "base": 30,
+      "modifiers": [
+        {
+          "id": "hi",
+          "target": "x",
+          "operation": "maximum",
+          "value": "20"
+        }
+      ],
+      "result": {
+        "value": 20,
+        "applied": [
+          "hi"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "maximum wins a conflict with minimum",
+      "target": {
+        "name": "x"
+      },
+      "base": 7,
+      "modifiers": [
+        {
+          "id": "hi",
+          "target": "x",
+          "operation": "maximum",
+          "value": "5"
+        },
+        {
+          "id": "lo",
+          "target": "x",
+          "operation": "minimum",
+          "value": "10"
+        }
+      ],
+      "result": {
+        "value": 5,
+        "applied": [
+          "lo",
+          "hi"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "all phases in order",
+      "target": {
+        "name": "x"
+      },
+      "base": 4,
+      "modifiers": [
+        {
+          "id": "mx",
+          "target": "x",
+          "operation": "maximum",
+          "value": "100"
+        },
+        {
+          "id": "mn",
+          "target": "x",
+          "operation": "minimum",
+          "value": "0"
+        },
+        {
+          "id": "dv",
+          "target": "x",
+          "operation": "divide",
+          "value": "4"
+        },
+        {
+          "id": "ml",
+          "target": "x",
+          "operation": "multiply",
+          "value": "6"
+        },
+        {
+          "id": "ad",
+          "target": "x",
+          "operation": "add",
+          "value": "4"
+        },
+        {
+          "id": "st",
+          "target": "x",
+          "operation": "set",
+          "value": "6"
+        }
+      ],
+      "result": {
+        "value": 15,
+        "applied": [
+          "st",
+          "ad",
+          "ml",
+          "dv",
+          "mn",
+          "mx"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "tags and names select modifiers",
+      "target": {
+        "name": "x",
+        "tags": [
+          "t"
+        ]
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "t1",
+          "target": "#t",
+          "operation": "add",
+          "value": "1"
+        },
+        {
+          "id": "y",
+          "target": "y",
+          "operation": "add",
+          "value": "100"
+        },
+        {
+          "id": "u",
+          "target": "#u",
+          "operation": "add",
+          "value": "1000"
+        }
+      ],
+      "result": {
+        "value": 11,
+        "applied": [
+          "t1"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "non-matching modifiers do not suppress",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "m1",
+          "target": "x",
+          "operation": "add",
+          "value": "2",
+          "group": "g"
+        },
+        {
+          "id": "m2",
+          "target": "y",
+          "operation": "add",
+          "value": "5",
+          "group": "g",
+          "priority": 9
+        }
+      ],
+      "result": {
+        "value": 12,
+        "applied": [
+          "m1"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "values use variables",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "bonus * 2"
+        }
+      ],
+      "variables": {
+        "bonus": 3
+      },
+      "result": {
+        "value": 16,
+        "applied": [
+          "a"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "set uses variables",
+      "target": {
+        "name": "x"
+      },
+      "base": 0,
+      "modifiers": [
+        {
+          "id": "s",
+          "target": "x",
+          "operation": "set",
+          "value": "level + 1"
+        }
+      ],
+      "variables": {
+        "level": 4
+      },
+      "result": {
+        "value": 5,
+        "applied": [
+          "s"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "source does not affect the result",
+      "target": {
+        "name": "x"
+      },
+      "base": 1,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "1",
+          "source": "item.ring"
+        }
+      ],
+      "result": {
+        "value": 2,
+        "applied": [
+          "a"
+        ],
+        "suppressed": []
+      }
+    },
+    {
+      "name": "dice are not allowed",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "2 + 1d4"
+        }
+      ],
+      "error": {
+        "code": "dice_not_allowed",
+        "position": 4,
+        "subject": "a"
+      }
+    },
+    {
+      "name": "divide by zero value",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "d",
+          "target": "x",
+          "operation": "divide",
+          "value": "0"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "d"
+      }
+    },
+    {
+      "name": "divide by a negative value",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "d",
+          "target": "x",
+          "operation": "divide",
+          "value": "-2"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "d"
+      }
+    },
+    {
+      "name": "overflow",
+      "target": {
+        "name": "x"
+      },
+      "base": 9007199254740991,
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "x",
+          "operation": "multiply",
+          "value": "2"
+        }
+      ],
+      "error": {
+        "code": "overflow",
+        "subject": "m"
+      }
+    },
+    {
+      "name": "unknown variable in a value",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "1 + foo"
+        }
+      ],
+      "error": {
+        "code": "unknown_variable",
+        "position": 4,
+        "subject": "a"
+      }
+    },
+    {
+      "name": "division by zero in a value",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "a",
+          "target": "x",
+          "operation": "add",
+          "value": "1 / 0"
+        }
+      ],
+      "error": {
+        "code": "division_by_zero",
+        "position": 2,
+        "subject": "a"
+      }
+    },
+    {
+      "name": "unknown operation",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "x",
+          "operation": "power",
+          "value": "2"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "m"
+      }
+    },
+    {
+      "name": "invalid id",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "Bad",
+          "target": "x",
+          "operation": "add",
+          "value": "2"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "Bad"
+      }
+    },
+    {
+      "name": "invalid target",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "#",
+          "operation": "add",
+          "value": "2"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "m"
+      }
+    },
+    {
+      "name": "invalid group",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "x",
+          "operation": "add",
+          "value": "2",
+          "group": "Group"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "m"
+      }
+    },
+    {
+      "name": "unknown field",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "x",
+          "operation": "add",
+          "value": "2",
+          "extra": 1
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "m"
+      }
+    },
+    {
+      "name": "missing value",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "x",
+          "operation": "add"
+        }
+      ],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "m"
+      }
+    },
+    {
+      "name": "value does not parse",
+      "target": {
+        "name": "x"
+      },
+      "base": 10,
+      "modifiers": [
+        {
+          "id": "m",
+          "target": "x",
+          "operation": "add",
+          "value": "1 +"
+        }
+      ],
+      "error": {
+        "code": "unexpected_end",
+        "position": 3,
+        "subject": "m"
+      }
+    }
+  ]
+}

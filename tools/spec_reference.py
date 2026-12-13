@@ -35,15 +35,22 @@ FUNCTIONS: dict[str, tuple[int, int | None]] = {
 class SpecError(Exception):
     """An error with a specification code and character position."""
 
-    def __init__(self, code: str, position: int | None = None) -> None:
-        super().__init__(f"{code} at {position}")
+    def __init__(self, code: str, position: int | None = None, subject: str | None = None) -> None:
+        super().__init__(f"{code} at {position} in {subject}")
         self.code = code
         self.position = position
+        self.subject = subject
+
+    def with_subject(self, subject: str | None) -> SpecError:
+        """Return this error with ``subject`` filled in if it has none."""
+        return self if self.subject is not None else SpecError(self.code, self.position, subject)
 
     def to_json(self) -> dict[str, Any]:
         result: dict[str, Any] = {"code": self.code}
         if self.position is not None:
             result["position"] = self.position
+        if self.subject is not None:
+            result["subject"] = self.subject
         return result
 
 

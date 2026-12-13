@@ -5,11 +5,12 @@
  * Every failure the specification describes is thrown as a {@link SpecError}
  * carrying a stable code from {@link ErrorCode} and, where the specification
  * defines one, a zero-based character `position` in the input expression.
+ * Engine errors also carry a `subject`: the stat, check, or modifier involved.
  *
  * @module tabletopsdk/errors
  */
 
-/** Error codes from spec/rng.md and spec/expressions.md. */
+/** Error codes from spec/rng.md, spec/expressions.md, and spec/engine.md. */
 export const ErrorCode = Object.freeze({
   // Random number generation
   INVALID_SEED: "invalid_seed",
@@ -35,6 +36,13 @@ export const ErrorCode = Object.freeze({
   INVALID_VARIABLE: "invalid_variable",
   DIVISION_BY_ZERO: "division_by_zero",
   OVERFLOW: "overflow",
+
+  // Engine
+  INVALID_DEFINITION: "invalid_definition",
+  INVALID_MODIFIER: "invalid_modifier",
+  INVALID_AMOUNT: "invalid_amount",
+  DICE_NOT_ALLOWED: "dice_not_allowed",
+  CIRCULAR_DEPENDENCY: "circular_dependency",
 });
 
 /** An error defined by the specification. */
@@ -43,14 +51,30 @@ export class SpecError extends Error {
    * @param {string} code A value of {@link ErrorCode}.
    * @param {number | null} [position] Zero-based character offset, or null.
    * @param {string} [message] Optional human-readable message.
+   * @param {string | null} [subject] The stat, check, or modifier involved, or null.
    */
-  constructor(code, position = null, message) {
+  constructor(code, position = null, message = undefined, subject = null) {
+    const within = subject === null ? "" : ` in ${subject}`;
     const where = position === null ? "" : ` at position ${position}`;
-    super(message ?? `${code.replaceAll("_", " ")}${where}`);
+    super(message ?? `${code.replaceAll("_", " ")}${within}${where}`);
     this.name = "SpecError";
     /** The specification's error code. */
     this.code = code;
     /** Zero-based character offset in the expression, or null. */
     this.position = position;
+    /** The stat, check, or modifier involved (engine errors), or null. */
+    this.subject = subject;
+  }
+
+  /**
+   * Return this error with `subject` set, unless it already has one.
+   * @param {string | null} subject
+   * @returns {SpecError}
+   */
+  withSubject(subject) {
+    if (this.subject !== null || subject === null) {
+      return this;
+    }
+    return new SpecError(this.code, this.position, undefined, subject);
   }
 }

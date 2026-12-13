@@ -53,6 +53,14 @@ export class Node {
    * @param {Set<string>} names
    */
   collectVariables(names) {}
+
+  /**
+   * This node's operands, in evaluation order.
+   * @returns {readonly Node[]}
+   */
+  children() {
+    return [];
+  }
 }
 
 /** An integer literal. */
@@ -178,6 +186,11 @@ export class UnaryNode extends Node {
   collectVariables(names) {
     this.operand.collectVariables(names);
   }
+
+  /** @returns {readonly Node[]} */
+  children() {
+    return [this.operand];
+  }
 }
 
 /**
@@ -187,7 +200,7 @@ export class UnaryNode extends Node {
  * @param {number} a
  * @param {number} b
  */
-function floorDiv(a, b) {
+export function floorDiv(a, b) {
   const r = a % b;
   let q = (a - r) / b;
   if (r !== 0 && r < 0 !== b < 0) {
@@ -240,6 +253,11 @@ export class BinaryNode extends Node {
     this.left.collectVariables(names);
     this.right.collectVariables(names);
   }
+
+  /** @returns {readonly Node[]} */
+  children() {
+    return [this.left, this.right];
+  }
 }
 
 /**
@@ -283,5 +301,10 @@ export class CallNode extends Node {
     for (const argument of this.arguments) {
       argument.collectVariables(names);
     }
+  }
+
+  /** @returns {readonly Node[]} */
+  children() {
+    return this.arguments;
   }
 }

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from tabletopsdk.dice._parser import parse
-from tabletopsdk.dice.nodes import EvaluationContext, Node
+from tabletopsdk.dice.nodes import DiceNode, EvaluationContext, Node
 from tabletopsdk.dice.result import RollResult
 from tabletopsdk.errors import ErrorCode, SpecError
 from tabletopsdk.rng import RandomSource, SystemRandom
@@ -60,6 +60,10 @@ class Expression:
     def variables(self) -> tuple[str, ...]:
         """Return the names of the variables the expression uses, sorted."""
         return tuple(sorted(self._root.variables()))
+
+    def dice_nodes(self) -> tuple[DiceNode, ...]:
+        """Return the expression's dice terms, in evaluation order."""
+        return tuple(node for node in self._root.walk() if isinstance(node, DiceNode))
 
     def evaluate(self, rng: RandomSource | None = None, variables: Mapping[str, int] | None = None) -> RollResult:
         """Roll the dice and compute the total.

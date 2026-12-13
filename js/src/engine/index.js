@@ -1,0 +1,20 @@
+// @ts-check
+/**
+ * The engine (layer 2): modifiers, stats, resources, checks, and the
+ * resolution pipeline. See spec/engine.md.
+ *
+ * @example
+ * const bless = new Modifier({ id: "bless", target: "#attack", operation: "add", value: "1d4" });
+ * const request = new CheckRequest({
+ *   name: "attack", roll: "1d20 + 3", tags: ["attack"], targetNumber: 15, modifiers: [bless],
+ * });
+ * const result = resolveCheck(request, new Xoshiro128StarStar(42));
+ * [result.expression, result.total, result.success]; // ["(1d20 + 3) + (1d4)", 19, true]
+ *
+ * @module tabletopsdk/engine
+ */
+export { CheckRequest, CheckResult, Comparator } from "./checks.js";
+export { Modifier, ModifierOutcome, Operation, Target, applyModifiers } from "./modifiers.js";
+export { Pipeline, Resolution, STAGES, Stage, resolveCheck } from "./pipeline.js";
+export { Resource, ResourceChange } from "./resources.js";
+export { Stat, StatBlock } from "./stats.js";

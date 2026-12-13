@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.js",
     "./rng": "./src/rng/index.js",
-    "./dice": "./src/dice/index.js"
+    "./dice": "./src/dice/index.js",
+    "./engine": "./src/engine/index.js"
   },
   "files": [
     "src/"

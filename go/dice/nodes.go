@@ -16,6 +16,8 @@ type Node interface {
 	Position() int
 	// Canonical returns the node's canonical text form.
 	Canonical() string
+	// Children returns the node's operands, in evaluation order.
+	Children() []Node
 	// collectVariables adds the names of variables the node refers to.
 	collectVariables(names map[string]struct{})
 	evaluate(ctx *evaluationContext) (int64, error)
@@ -42,6 +44,7 @@ type NumberNode struct {
 
 func (n *NumberNode) Position() int                              { return n.Pos }
 func (n *NumberNode) Canonical() string                          { return strconv.FormatInt(n.Value, 10) }
+func (n *NumberNode) Children() []Node                           { return nil }
 func (n *NumberNode) collectVariables(map[string]struct{})       {}
 func (n *NumberNode) evaluate(*evaluationContext) (int64, error) { return n.Value, nil }
 
@@ -53,6 +56,7 @@ type VariableNode struct {
 
 func (n *VariableNode) Position() int     { return n.Pos }
 func (n *VariableNode) Canonical() string { return n.Name }
+func (n *VariableNode) Children() []Node  { return nil }
 func (n *VariableNode) collectVariables(names map[string]struct{}) {
 	names[n.Name] = struct{}{}
 }
@@ -72,7 +76,8 @@ type DiceNode struct {
 	Pos      int
 }
 
-func (n *DiceNode) Position() int { return n.Pos }
+func (n *DiceNode) Position() int    { return n.Pos }
+func (n *DiceNode) Children() []Node { return nil }
 func (n *DiceNode) Canonical() string {
 	text := fmt.Sprintf("%dd%d", n.Count, n.Sides)
 	if n.Selector != nil {
@@ -132,6 +137,7 @@ type UnaryNode struct {
 
 func (n *UnaryNode) Position() int     { return n.Pos }
 func (n *UnaryNode) Canonical() string { return "(" + string(n.Operator) + n.Operand.Canonical() + ")" }
+func (n *UnaryNode) Children() []Node  { return []Node{n.Operand} }
 func (n *UnaryNode) collectVariables(names map[string]struct{}) {
 	n.Operand.collectVariables(names)
 }
@@ -153,7 +159,8 @@ type BinaryNode struct {
 	Pos         int
 }
 
-func (n *BinaryNode) Position() int { return n.Pos }
+func (n *BinaryNode) Position() int    { return n.Pos }
+func (n *BinaryNode) Children() []Node { return []Node{n.Left, n.Right} }
 func (n *BinaryNode) Canonical() string {
 	return "(" + n.Left.Canonical() + " " + string(n.Operator) + " " + n.Right.Canonical() + ")"
 }
@@ -238,6 +245,9 @@ type CallNode struct {
 }
 
 func (n *CallNode) Position() int { return n.Pos }
+func (n *CallNode) Children() []Node {
+	return append([]Node(nil), n.Arguments...)
+}
 func (n *CallNode) Canonical() string {
 	parts := make([]string, len(n.Arguments))
 	for i, argument := range n.Arguments {
