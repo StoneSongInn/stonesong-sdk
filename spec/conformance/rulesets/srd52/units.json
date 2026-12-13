@@ -1,0 +1,151 @@
+{
+  "description": "Compose srd52 from the default registry and create each ready-made unit (named by the case) with its name as id. Results give the resolved values of the listed stats (other stats are not compared) and the unit's action names in name order. See spec/srd52.md.",
+  "cases": [
+    {
+      "name": "giant_rat",
+      "result": {
+        "variables": {
+          "ability.str_mod": -2,
+          "ability.dex_mod": 3,
+          "ability.con_mod": 0,
+          "ability.int_mod": -4,
+          "ability.wis_mod": 0,
+          "ability.cha_mod": -3,
+          "save.str": -2,
+          "save.dex": 5,
+          "save.con": 0,
+          "save.int": -4,
+          "save.wis": 0,
+          "save.cha": -3,
+          "skill.perception": 2,
+          "armor_class": 13,
+          "initiative": 3,
+          "hit_point_maximum": 7,
+          "proficiency_bonus": 2,
+          "xp": 25
+        },
+        "actions": [
+          "bite",
+          "unarmed_strike"
+        ]
+      }
+    },
+    {
+      "name": "guard",
+      "result": {
+        "variables": {
+          "ability.str_mod": 1,
+          "ability.dex_mod": 1,
+          "ability.con_mod": 1,
+          "ability.int_mod": 0,
+          "ability.wis_mod": 0,
+          "ability.cha_mod": 0,
+          "save.str": 1,
+          "save.dex": 1,
+          "save.con": 1,
+          "save.int": 0,
+          "save.wis": 0,
+          "save.cha": 0,
+          "skill.perception": 2,
+          "armor_class": 16,
+          "initiative": 1,
+          "hit_point_maximum": 11,
+          "proficiency_bonus": 2,
+          "xp": 25
+        },
+        "actions": [
+          "spear",
+          "spear_thrown",
+          "unarmed_strike"
+        ]
+      }
+    },
+    {
+      "name": "goblin_warrior",
+      "result": {
+        "variables": {
+          "ability.str_mod": -1,
+          "ability.dex_mod": 2,
+          "ability.con_mod": 0,
+          "ability.int_mod": 0,
+          "ability.wis_mod": -1,
+          "ability.cha_mod": -1,
+          "save.str": -1,
+          "save.dex": 2,
+          "save.con": 0,
+          "save.int": 0,
+          "save.wis": -1,
+          "save.cha": -1,
+          "skill.stealth": 6,
+          "armor_class": 15,
+          "initiative": 2,
+          "hit_point_maximum": 10,
+          "proficiency_bonus": 2,
+          "xp": 50
+        },
+        "actions": [
+          "scimitar",
+          "shortbow",
+          "unarmed_strike"
+        ]
+      }
+    },
+    {
+      "name": "zombie",
+      "result": {
+        "variables": {
+          "ability.str_mod": 1,
+          "ability.dex_mod": -2,
+          "ability.con_mod": 3,
+          "ability.int_mod": -4,
+          "ability.wis_mod": -2,
+          "ability.cha_mod": -3,
+          "save.str": 1,
+          "save.dex": -2,
+          "save.con": 3,
+          "save.int": -4,
+          "save.wis": 0,
+          "save.cha": -3,
+          "armor_class": 8,
+          "initiative": -2,
+          "hit_point_maximum": 15,
+          "proficiency_bonus": 2,
+          "xp": 50
+        },
+        "actions": [
+          "slam",
+          "unarmed_strike"
+        ]
+      }
+    },
+    {
+      "name": "skeleton",
+      "result": {
+        "variables": {
+          "ability.str_mod": 0,
+          "ability.dex_mod": 3,
+          "ability.con_mod": 2,
+          "ability.int_mod": -2,
+          "ability.wis_mod": -1,
+          "ability.cha_mod": -3,
+          "save.str": 0,
+          "save.dex": 3,
+          "save.con": 2,
+          "save.int": -2,
+          "save.wis": -1,
+          "save.cha": -3,
+          "armor_class": 14,
+          "initiative": 3,
+          "hit_point_maximum": 13,
+          "proficiency_bonus": 2,
+          "xp": 50
+        },
+        "actions": [
+          "shortbow",
+          "shortsword",
+          "unarmed_strike"
+        ]
+      }
+    }
+  ]
+}

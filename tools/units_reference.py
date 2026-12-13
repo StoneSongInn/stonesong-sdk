@@ -162,7 +162,8 @@ def make_actions(actions: dict[str, Any]) -> dict[str, Any]:
 class Unit:
     """A unit: validated on creation, mutable, resolved before every operation."""
 
-    def __init__(self, template: dict[str, Any], data: Any) -> None:
+    def __init__(self, template: dict[str, Any], data: Any, hooks: dict | None = None) -> None:
+        self.hooks = hooks or {}
         self.template = make_template(template)
         raw_id = data.get("id") if isinstance(data, dict) else None
         bad = SpecError("invalid_definition", None, raw_id if isinstance(raw_id, str) else None)
@@ -279,7 +280,7 @@ class Unit:
         }
         if target_number is not None:
             request["target_number"] = target_number
-        return eng.resolve_check_rng(request, rng)
+        return eng.resolve_check_rng(request, rng, self.hooks.get("check"))
 
     def all_actions(self) -> dict[str, Any]:
         return {**self.template["actions"], **self.actions}
@@ -310,7 +311,7 @@ class Unit:
         }
         if target_number is not None:
             request["target_number"] = target_number
-        check = eng.resolve_check_rng(request, rng)
+        check = eng.resolve_check_rng(request, rng, self.hooks.get("check"))
         damage = intake = None
         parts = [p for p in action["damage"] if p.get("when") is None or p["when"] in check["tags"]]
         if parts and check["success"] is not False:
@@ -320,7 +321,7 @@ class Unit:
                 "parts": [{"type": p["type"], "roll": p["roll"], "tags": p["tags"]} for p in parts],
                 "modifiers": all_modifiers,
                 "variables": merged,
-            }, rng)
+            }, rng, self.hooks.get("damage"))
             intake = target.take_damage([{"type": p["type"], "amount": p["amount"]} for p in damage["parts"]])
         return {"check": check, "damage": damage, "intake": intake}
 
@@ -346,6 +347,8 @@ class Unit:
             effective, _ = eng.select(matching)
             adjusted = max(0, eng.apply_dice_free(instance["amount"], effective, values))
             adjusted_list.append({"type": instance["type"], "amount": instance["amount"], "adjusted": adjusted})
+        if "intake" in self.hooks:
+            self.hooks["intake"](self, adjusted_list)
         total = sum(i["adjusted"] for i in adjusted_list)
         if total > MAX_SAFE:
             raise SpecError("overflow", None, self.id)

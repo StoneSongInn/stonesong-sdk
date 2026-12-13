@@ -1,0 +1,779 @@
+{
+  "description": "Compose srd52 from the default registry, create a unit from the data, and make the check ({\"name\", \"target_number\"?, \"modifiers\"?}) through the unit's pipelines with a fresh Xoshiro128StarStar generator from seed. Results give the full check result. See spec/srd52.md.",
+  "cases": [
+    {
+      "name": "a skill check",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "target_number": 15
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "(1d20 + skill.stealth)",
+        "roll": {
+          "expression": "(1d20 + skill.stealth)",
+          "total": 19,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 19,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 4,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "advantage keeps the higher of two d20s",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "target_number": 15,
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "advantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "((2d20kh1 + skill.stealth))",
+        "roll": {
+          "expression": "((2d20kh1 + skill.stealth))",
+          "total": 19,
+          "dice": [
+            {
+              "notation": "2d20kh1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_highest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                },
+                {
+                  "value": 9,
+                  "kept": false
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 19,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 4,
+        "applied": [
+          "adv"
+        ],
+        "suppressed": [],
+        "tags": [
+          "advantage"
+        ]
+      }
+    },
+    {
+      "name": "disadvantage keeps the lower",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "target_number": 15,
+        "modifiers": [
+          {
+            "id": "dis",
+            "target": "#dexterity",
+            "operation": "tag",
+            "value": "disadvantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "((2d20kl1 + skill.stealth))",
+        "roll": {
+          "expression": "((2d20kl1 + skill.stealth))",
+          "total": 13,
+          "dice": [
+            {
+              "notation": "2d20kl1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_lowest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": false
+                },
+                {
+                  "value": 9,
+                  "kept": true
+                }
+              ],
+              "subtotal": 9
+            }
+          ]
+        },
+        "total": 13,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": false,
+        "margin": -2,
+        "applied": [
+          "dis"
+        ],
+        "suppressed": [],
+        "tags": [
+          "disadvantage"
+        ]
+      }
+    },
+    {
+      "name": "advantage and disadvantage cancel",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "target_number": 15,
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "advantage"
+          },
+          {
+            "id": "dis",
+            "target": "#dexterity",
+            "operation": "tag",
+            "value": "disadvantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "(1d20 + skill.stealth)",
+        "roll": {
+          "expression": "(1d20 + skill.stealth)",
+          "total": 19,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 19,
+        "target_number": 15,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 4,
+        "applied": [
+          "adv",
+          "dis"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "several sources of advantage count once",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "advantage"
+          },
+          {
+            "id": "adv2",
+            "target": "check.skill.stealth",
+            "operation": "tag",
+            "value": "advantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "((2d20kh1 + skill.stealth))",
+        "roll": {
+          "expression": "((2d20kh1 + skill.stealth))",
+          "total": 19,
+          "dice": [
+            {
+              "notation": "2d20kh1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_highest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                },
+                {
+                  "value": 9,
+                  "kept": false
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 19,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "adv",
+          "adv2"
+        ],
+        "suppressed": [],
+        "tags": [
+          "advantage"
+        ]
+      }
+    },
+    {
+      "name": "any disadvantage cancels any number of advantages",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "advantage"
+          },
+          {
+            "id": "adv2",
+            "target": "check.skill.stealth",
+            "operation": "tag",
+            "value": "advantage"
+          },
+          {
+            "id": "dis",
+            "target": "#dexterity",
+            "operation": "tag",
+            "value": "disadvantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "(1d20 + skill.stealth)",
+        "roll": {
+          "expression": "(1d20 + skill.stealth)",
+          "total": 19,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 19,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "adv",
+          "adv2",
+          "dis"
+        ],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "advantage on a saving throw",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.save.dex",
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#saving_throw",
+            "operation": "tag",
+            "value": "advantage"
+          }
+        ]
+      },
+      "seed": 7,
+      "result": {
+        "name": "check.save.dex",
+        "expression": "((2d20kh1 + save.dex))",
+        "roll": {
+          "expression": "((2d20kh1 + save.dex))",
+          "total": 12,
+          "dice": [
+            {
+              "notation": "2d20kh1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_highest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 10,
+                  "kept": true
+                },
+                {
+                  "value": 5,
+                  "kept": false
+                }
+              ],
+              "subtotal": 10
+            }
+          ]
+        },
+        "total": 12,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "adv"
+        ],
+        "suppressed": [],
+        "tags": [
+          "advantage"
+        ]
+      }
+    },
+    {
+      "name": "advantage leaves added dice alone",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "modifiers": [
+          {
+            "id": "bless",
+            "target": "#ability_check",
+            "operation": "add",
+            "value": "1d4"
+          },
+          {
+            "id": "adv",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "advantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "((2d20kh1 + skill.stealth)) + (1d4)",
+        "roll": {
+          "expression": "((2d20kh1 + skill.stealth)) + (1d4)",
+          "total": 23,
+          "dice": [
+            {
+              "notation": "2d20kh1",
+              "position": 2,
+              "count": 2,
+              "sides": 20,
+              "selector": {
+                "mode": "keep_highest",
+                "count": 1
+              },
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                },
+                {
+                  "value": 9,
+                  "kept": false
+                }
+              ],
+              "subtotal": 15
+            },
+            {
+              "notation": "1d4",
+              "position": 31,
+              "count": 1,
+              "sides": 4,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 4,
+                  "kept": true
+                }
+              ],
+              "subtotal": 4
+            }
+          ]
+        },
+        "total": 23,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "adv",
+          "bless"
+        ],
+        "suppressed": [],
+        "tags": [
+          "advantage"
+        ]
+      }
+    },
+    {
+      "name": "advantage without a d20 changes nothing",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.skill.stealth",
+        "modifiers": [
+          {
+            "id": "ten",
+            "target": "check.skill.stealth",
+            "operation": "set",
+            "value": "10 + skill.stealth"
+          },
+          {
+            "id": "adv",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "advantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.skill.stealth",
+        "expression": "(10 + skill.stealth)",
+        "roll": {
+          "expression": "(10 + skill.stealth)",
+          "total": 14,
+          "dice": []
+        },
+        "total": 14,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [
+          "adv",
+          "ten"
+        ],
+        "suppressed": [],
+        "tags": [
+          "advantage"
+        ]
+      }
+    },
+    {
+      "name": "a natural 20 on an ability check is not a critical hit",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.dex",
+        "target_number": 25
+      },
+      "seed": 5,
+      "result": {
+        "name": "check.dex",
+        "expression": "(1d20 + ability.dex_mod)",
+        "roll": {
+          "expression": "(1d20 + ability.dex_mod)",
+          "total": 22,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 20,
+                  "kept": true
+                }
+              ],
+              "subtotal": 20
+            }
+          ]
+        },
+        "total": 22,
+        "target_number": 25,
+        "comparator": "at_least",
+        "success": false,
+        "margin": -3,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "a natural 1 on a saving throw is not an automatic failure",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.save.dex",
+        "target_number": 3
+      },
+      "seed": 3,
+      "result": {
+        "name": "check.save.dex",
+        "expression": "(1d20 + save.dex)",
+        "roll": {
+          "expression": "(1d20 + save.dex)",
+          "total": 3,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 1,
+                  "kept": true
+                }
+              ],
+              "subtotal": 1
+            }
+          ]
+        },
+        "total": 3,
+        "target_number": 3,
+        "comparator": "at_least",
+        "success": true,
+        "margin": 0,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    },
+    {
+      "name": "initiative",
+      "unit": {
+        "id": "hero",
+        "stats": {
+          "ability.dex": {
+            "base": 14
+          },
+          "proficiency.skill.stealth": {
+            "base": 1
+          }
+        }
+      },
+      "check": {
+        "name": "check.initiative"
+      },
+      "seed": 42,
+      "result": {
+        "name": "check.initiative",
+        "expression": "(1d20 + initiative)",
+        "roll": {
+          "expression": "(1d20 + initiative)",
+          "total": 17,
+          "dice": [
+            {
+              "notation": "1d20",
+              "position": 1,
+              "count": 1,
+              "sides": 20,
+              "selector": null,
+              "rolls": [
+                {
+                  "value": 15,
+                  "kept": true
+                }
+              ],
+              "subtotal": 15
+            }
+          ]
+        },
+        "total": 17,
+        "target_number": null,
+        "comparator": "at_least",
+        "success": null,
+        "margin": null,
+        "applied": [],
+        "suppressed": [],
+        "tags": []
+      }
+    }
+  ]
+}

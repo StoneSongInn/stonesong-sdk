@@ -15,4 +15,4 @@ vectors in `spec/conformance/rulesets/`.
 | Ruleset | Status  | Description                                                        |
 |---------|---------|--------------------------------------------------------------------|
 | `core`  | Bundled | Empty: no stats, resources, checks, or hooks. The default, and a root other rulesets may extend |
-| `srd52` | Planned (M5) | Fifth edition rules from the System Reference Document 5.2.1 (CC-BY-4.0); see `LEGAL.md` |
+| `srd52` | Bundled | Fifth edition rules from the System Reference Document 5.2.1 (CC-BY-4.0): template, four hooks, five ready-made monsters; see `spec/srd52.md` and `LEGAL.md` |

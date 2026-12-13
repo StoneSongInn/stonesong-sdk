@@ -52,6 +52,13 @@ All notable changes to this project are documented here. The format follows
   intake pipeline that spends buffer resources first; and ready-made units in
   ruleset documents.
 
+- The fifth edition ruleset `srd52` (SRD 5.2.1, CC-BY-4.0) in Python, Go, and
+  JavaScript: abilities, proficiency, saving throws, all eighteen skills with
+  Expertise, Armor Class, Initiative, hit points and temporary hit points;
+  hooks for advantage and disadvantage, natural 20 and 1 on attack rolls,
+  critical hits, and resistance, vulnerability, and immunity; and five
+  ready-made monsters. New wiki page: Fifth Edition.
+
 ### Changed
 
 - A unit's `pipeline` is now `pipelines` (check, damage, and intake), and a

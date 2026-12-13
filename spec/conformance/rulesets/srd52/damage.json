@@ -1,0 +1,449 @@
+{
+  "description": "Compose srd52 from the default registry. The target is a ready-made unit ({\"ready_made\": name}, created with its name as id) or unit data. Call target.take_damage(instances). Results give the intake result and the current hit_points and temporary_hit_points afterwards. See spec/srd52.md.",
+  "cases": [
+    {
+      "name": "the SRD's worked example",
+      "target": {
+        "id": "target",
+        "tags": [
+          "resistance.all",
+          "vulnerability.fire"
+        ],
+        "stats": {
+          "hit_point_maximum": {
+            "base": 40
+          }
+        },
+        "modifiers": [
+          {
+            "id": "aura",
+            "target": "#damage_taken",
+            "operation": "add",
+            "value": "-5"
+          }
+        ]
+      },
+      "instances": [
+        {
+          "type": "fire",
+          "amount": 28
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "fire",
+              "amount": 28,
+              "adjusted": 22
+            }
+          ],
+          "total": 22,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 40,
+              "after": 18,
+              "requested": -22,
+              "applied": -22
+            }
+          ],
+          "tags": []
+        },
+        "hit_points": 18,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "immunity",
+      "target": {
+        "ready_made": "zombie"
+      },
+      "instances": [
+        {
+          "type": "poison",
+          "amount": 10
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "poison",
+              "amount": 10,
+              "adjusted": 0
+            }
+          ],
+          "total": 0,
+          "changes": [],
+          "tags": []
+        },
+        "hit_points": 15,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "immunity is to one type",
+      "target": {
+        "ready_made": "zombie"
+      },
+      "instances": [
+        {
+          "type": "poison",
+          "amount": 10
+        },
+        {
+          "type": "slashing",
+          "amount": 4
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "poison",
+              "amount": 10,
+              "adjusted": 0
+            },
+            {
+              "type": "slashing",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 4,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 15,
+              "after": 11,
+              "requested": -4,
+              "applied": -4
+            }
+          ],
+          "tags": []
+        },
+        "hit_points": 11,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "vulnerability",
+      "target": {
+        "ready_made": "skeleton"
+      },
+      "instances": [
+        {
+          "type": "bludgeoning",
+          "amount": 5
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "bludgeoning",
+              "amount": 5,
+              "adjusted": 10
+            }
+          ],
+          "total": 10,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 13,
+              "after": 3,
+              "requested": -10,
+              "applied": -10
+            }
+          ],
+          "tags": []
+        },
+        "hit_points": 3,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "resistance rounds down",
+      "target": {
+        "id": "target",
+        "tags": [
+          "resistance.fire"
+        ],
+        "stats": {
+          "hit_point_maximum": {
+            "base": 40
+          }
+        }
+      },
+      "instances": [
+        {
+          "type": "fire",
+          "amount": 7
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "fire",
+              "amount": 7,
+              "adjusted": 3
+            }
+          ],
+          "total": 3,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 40,
+              "after": 37,
+              "requested": -3,
+              "applied": -3
+            }
+          ],
+          "tags": []
+        },
+        "hit_points": 37,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "resistance then vulnerability",
+      "target": {
+        "id": "target",
+        "tags": [
+          "resistance.cold",
+          "vulnerability.cold"
+        ],
+        "stats": {
+          "hit_point_maximum": {
+            "base": 40
+          }
+        }
+      },
+      "instances": [
+        {
+          "type": "cold",
+          "amount": 7
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 7,
+              "adjusted": 6
+            }
+          ],
+          "total": 6,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 40,
+              "after": 34,
+              "requested": -6,
+              "applied": -6
+            }
+          ],
+          "tags": []
+        },
+        "hit_points": 34,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "resistance to all damage",
+      "target": {
+        "id": "target",
+        "tags": [
+          "resistance.all"
+        ],
+        "stats": {
+          "hit_point_maximum": {
+            "base": 40
+          }
+        }
+      },
+      "instances": [
+        {
+          "type": "fire",
+          "amount": 5
+        },
+        {
+          "type": "psychic",
+          "amount": 9
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "fire",
+              "amount": 5,
+              "adjusted": 2
+            },
+            {
+              "type": "psychic",
+              "amount": 9,
+              "adjusted": 4
+            }
+          ],
+          "total": 6,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 40,
+              "after": 34,
+              "requested": -6,
+              "applied": -6
+            }
+          ],
+          "tags": []
+        },
+        "hit_points": 34,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "immunity wins over vulnerability",
+      "target": {
+        "id": "target",
+        "tags": [
+          "immunity.fire",
+          "vulnerability.fire"
+        ],
+        "stats": {
+          "hit_point_maximum": {
+            "base": 40
+          }
+        }
+      },
+      "instances": [
+        {
+          "type": "fire",
+          "amount": 9
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "fire",
+              "amount": 9,
+              "adjusted": 0
+            }
+          ],
+          "total": 0,
+          "changes": [],
+          "tags": []
+        },
+        "hit_points": 40,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "defenses apply before temporary hit points",
+      "target": {
+        "id": "target",
+        "tags": [
+          "resistance.fire"
+        ],
+        "stats": {
+          "hit_point_maximum": {
+            "base": 40
+          }
+        },
+        "resources": {
+          "temporary_hit_points": {
+            "current": 5
+          }
+        }
+      },
+      "instances": [
+        {
+          "type": "fire",
+          "amount": 12
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "fire",
+              "amount": 12,
+              "adjusted": 6
+            }
+          ],
+          "total": 6,
+          "changes": [
+            {
+              "resource": "temporary_hit_points",
+              "before": 5,
+              "after": 0,
+              "requested": -5,
+              "applied": -5
+            },
+            {
+              "resource": "hit_points",
+              "before": 40,
+              "after": 39,
+              "requested": -1,
+              "applied": -1
+            }
+          ],
+          "tags": []
+        },
+        "hit_points": 39,
+        "temporary_hit_points": 0
+      }
+    },
+    {
+      "name": "temporary hit points are lost first",
+      "target": {
+        "id": "target",
+        "tags": [],
+        "stats": {
+          "hit_point_maximum": {
+            "base": 40
+          }
+        },
+        "resources": {
+          "temporary_hit_points": {
+            "current": 8
+          }
+        }
+      },
+      "instances": [
+        {
+          "type": "acid",
+          "amount": 5
+        }
+      ],
+      "result": {
+        "intake": {
+          "instances": [
+            {
+              "type": "acid",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "temporary_hit_points",
+              "before": 8,
+              "after": 3,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": []
+        },
+        "hit_points": 40,
+        "temporary_hit_points": 3
+      }
+    }
+  ]
+}

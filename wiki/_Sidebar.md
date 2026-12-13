@@ -6,6 +6,7 @@
 - [[Dice Notation]]
 - [[Modifiers and Checks]]
 - [[Units and Rulesets]]
+- [[Fifth Edition]]
 - [[Security and Dependencies]]
 - [[Contributing]]
 - [[Roadmap]]

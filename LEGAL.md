@@ -48,13 +48,14 @@ not relicense it.
 | Ruleset | Source | License | Status |
 |---------|--------|---------|--------|
 | `core`  | Original to this project | MIT | Bundled |
-| `srd52` | System Reference Document 5.2.1 ([source](https://www.dndbeyond.com/srd)) | [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/legalcode) | Planned |
+| `srd52` | System Reference Document 5.2.1 ([source](https://www.dndbeyond.com/srd)) | [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/legalcode) | Bundled |
 
 ### `srd52`: System Reference Document 5.2.1
 
-When its content is added, `rulesets/srd52/ATTRIBUTION.md` will carry the
-following statement, verbatim, as the "Legal Information" page of the SRD 5.2.1
-requires:
+`rulesets/srd52/ATTRIBUTION.md` (copied into each package with the ruleset)
+carries the following statement, verbatim, as the "Legal Information" page of
+the SRD 5.2.1 requires, and lists the changes made to the SRD's material, as
+CC-BY-4.0 requires:
 
 > This work includes material from the System Reference Document 5.2.1
 > (“SRD 5.2.1”) by Wizards of the Coast LLC, available at

@@ -1,0 +1,1429 @@
+{
+  "description": "Compose srd52 from the default registry. The actor and target are each a ready-made unit ({\"ready_made\": name}, created with its name as id) or unit data. Call actor.act(name, target, modifiers?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result and target_resources, the target's resolved resources afterwards. See spec/srd52.md.",
+  "cases": [
+    {
+      "name": "a hit",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "scimitar",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 6,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 6,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a miss",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 10,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 10,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -6,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "target_resources": {
+          "hit_points": {
+            "current": 11,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a natural 20 always hits and is a critical hit",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "id": "wall",
+        "stats": {
+          "armor_class": {
+            "base": 30
+          },
+          "hit_point_maximum": {
+            "base": 100
+          }
+        }
+      },
+      "act": {
+        "name": "scimitar"
+      },
+      "seed": 5,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 24,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 20,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 20
+              }
+            ]
+          },
+          "total": 24,
+          "target_number": 30,
+          "comparator": "at_least",
+          "success": true,
+          "margin": -6,
+          "applied": [],
+          "suppressed": [],
+          "tags": [
+            "critical_hit"
+          ]
+        },
+        "damage": {
+          "name": "scimitar",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(2d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(2d6 + ability.dex_mod)",
+                "total": 14,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      },
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 12
+                  }
+                ]
+              },
+              "amount": 14,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 14,
+          "tags": [
+            "critical_hit"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 14,
+              "adjusted": 14
+            }
+          ],
+          "total": 14,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 100,
+              "after": 86,
+              "requested": -14,
+              "applied": -14
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 86,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a natural 1 always misses",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "zombie"
+      },
+      "act": {
+        "name": "scimitar",
+        "modifiers": [
+          {
+            "id": "huge",
+            "target": "#attack_roll",
+            "operation": "add",
+            "value": "100"
+          }
+        ]
+      },
+      "seed": 3,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus) + (100)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus) + (100)",
+            "total": 105,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 1,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 1
+              }
+            ]
+          },
+          "total": 105,
+          "target_number": 8,
+          "comparator": "at_least",
+          "success": false,
+          "margin": 97,
+          "applied": [
+            "huge"
+          ],
+          "suppressed": [],
+          "tags": [
+            "automatic_miss"
+          ]
+        },
+        "damage": null,
+        "intake": null,
+        "target_resources": {
+          "hit_points": {
+            "current": 15,
+            "minimum": 0,
+            "maximum": 15
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "advantage adds the conditional damage",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "scimitar",
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "2d20kh1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_highest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  },
+                  {
+                    "value": 9,
+                    "kept": false
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "adv"
+          ],
+          "suppressed": [],
+          "tags": [
+            "advantage"
+          ]
+        },
+        "damage": {
+          "name": "scimitar",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 8,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 6
+                  }
+                ]
+              },
+              "amount": 8,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "slashing",
+              "expression": "(1d4)",
+              "roll": {
+                "expression": "(1d4)",
+                "total": 3,
+                "dice": [
+                  {
+                    "notation": "1d4",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 11,
+          "tags": [
+            "advantage"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 8,
+              "adjusted": 8
+            },
+            {
+              "type": "slashing",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 11,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 0,
+              "requested": -11,
+              "applied": -11
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "advantage can turn a natural 1 into a critical hit",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "scimitar",
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage"
+          }
+        ]
+      },
+      "seed": 4,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+          "roll": {
+            "expression": "(((2d20kh1 + ability.dex_mod) + proficiency_bonus))",
+            "total": 24,
+            "dice": [
+              {
+                "notation": "2d20kh1",
+                "position": 3,
+                "count": 2,
+                "sides": 20,
+                "selector": {
+                  "mode": "keep_highest",
+                  "count": 1
+                },
+                "rolls": [
+                  {
+                    "value": 1,
+                    "kept": false
+                  },
+                  {
+                    "value": 20,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 20
+              }
+            ]
+          },
+          "total": 24,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 8,
+          "applied": [
+            "adv"
+          ],
+          "suppressed": [],
+          "tags": [
+            "advantage",
+            "critical_hit"
+          ]
+        },
+        "damage": {
+          "name": "scimitar",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(2d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(2d6 + ability.dex_mod)",
+                "total": 10,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 4,
+                        "kept": true
+                      },
+                      {
+                        "value": 4,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 8
+                  }
+                ]
+              },
+              "amount": 10,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "slashing",
+              "expression": "2d4",
+              "roll": {
+                "expression": "2d4",
+                "total": 4,
+                "dice": [
+                  {
+                    "notation": "2d4",
+                    "position": 0,
+                    "count": 2,
+                    "sides": 4,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 4
+                  }
+                ]
+              },
+              "amount": 4,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 14,
+          "tags": [
+            "advantage",
+            "critical_hit"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 10,
+              "adjusted": 10
+            },
+            {
+              "type": "slashing",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 14,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 0,
+              "requested": -14,
+              "applied": -11
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "cancelled advantage adds no conditional damage",
+      "actor": {
+        "ready_made": "goblin_warrior"
+      },
+      "target": {
+        "ready_made": "guard"
+      },
+      "act": {
+        "name": "scimitar",
+        "modifiers": [
+          {
+            "id": "adv",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage"
+          },
+          {
+            "id": "dis",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "disadvantage"
+          }
+        ]
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "scimitar",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 16,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "adv",
+            "dis"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "scimitar",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.dex_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.dex_mod)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 3
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 11,
+              "after": 6,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 6,
+            "minimum": 0,
+            "maximum": 11
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "vulnerability doubles damage",
+      "actor": {
+        "ready_made": "zombie"
+      },
+      "target": {
+        "ready_made": "skeleton"
+      },
+      "act": {
+        "name": "slam"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "slam",
+          "expression": "(1d20 + ability.str_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency_bonus)",
+            "total": 18,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 18,
+          "target_number": 14,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 4,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "slam",
+          "parts": [
+            {
+              "type": "bludgeoning",
+              "expression": "(1d8 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d8 + ability.str_mod)",
+                "total": 2,
+                "dice": [
+                  {
+                    "notation": "1d8",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 8,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 1,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 1
+                  }
+                ]
+              },
+              "amount": 2,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 2,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "bludgeoning",
+              "amount": 2,
+              "adjusted": 4
+            }
+          ],
+          "total": 4,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 13,
+              "after": 9,
+              "requested": -4,
+              "applied": -4
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 9,
+            "minimum": 0,
+            "maximum": 13
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a bonus against undead",
+      "actor": {
+        "ready_made": "guard"
+      },
+      "target": {
+        "ready_made": "skeleton"
+      },
+      "act": {
+        "name": "spear",
+        "modifiers": [
+          {
+            "id": "blessed",
+            "target": "#vs.undead",
+            "operation": "add",
+            "value": "2"
+          }
+        ]
+      },
+      "seed": 7,
+      "result": {
+        "check": {
+          "name": "spear",
+          "expression": "(1d20 + ability.str_mod + proficiency_bonus) + (2)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency_bonus) + (2)",
+            "total": 15,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 10,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 10
+              }
+            ]
+          },
+          "total": 15,
+          "target_number": 14,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 1,
+          "applied": [
+            "blessed"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "spear",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1d6 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod)",
+                "total": 6,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 5,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 5
+                  }
+                ]
+              },
+              "amount": 6,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 6,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 6,
+              "adjusted": 6
+            }
+          ],
+          "total": 6,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 13,
+              "after": 7,
+              "requested": -6,
+              "applied": -6
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 7,
+            "minimum": 0,
+            "maximum": 13
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "the same bonus without an undead target",
+      "actor": {
+        "ready_made": "guard"
+      },
+      "target": {
+        "ready_made": "goblin_warrior"
+      },
+      "act": {
+        "name": "spear",
+        "modifiers": [
+          {
+            "id": "blessed",
+            "target": "#vs.undead",
+            "operation": "add",
+            "value": "2"
+          }
+        ]
+      },
+      "seed": 7,
+      "result": {
+        "check": {
+          "name": "spear",
+          "expression": "(1d20 + ability.str_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency_bonus)",
+            "total": 13,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 10,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 10
+              }
+            ]
+          },
+          "total": 13,
+          "target_number": 15,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -2,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "target_resources": {
+          "hit_points": {
+            "current": 10,
+            "minimum": 0,
+            "maximum": 10
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "an unarmed strike",
+      "actor": {
+        "ready_made": "guard"
+      },
+      "target": {
+        "ready_made": "giant_rat"
+      },
+      "act": {
+        "name": "unarmed_strike"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "unarmed_strike",
+          "expression": "(1d20 + ability.str_mod + proficiency_bonus)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency_bonus)",
+            "total": 18,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 18,
+          "target_number": 13,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 5,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "unarmed_strike",
+          "parts": [
+            {
+              "type": "bludgeoning",
+              "expression": "(1 + ability.str_mod)",
+              "roll": {
+                "expression": "(1 + ability.str_mod)",
+                "total": 2,
+                "dice": []
+              },
+              "amount": 2,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 2,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "bludgeoning",
+              "amount": 2,
+              "adjusted": 2
+            }
+          ],
+          "total": 2,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 7,
+              "after": 5,
+              "requested": -2,
+              "applied": -2
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 5,
+            "minimum": 0,
+            "maximum": 7
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    },
+    {
+      "name": "a critical hit doubles added damage dice too",
+      "actor": {
+        "ready_made": "skeleton"
+      },
+      "target": {
+        "id": "wall",
+        "stats": {
+          "armor_class": {
+            "base": 30
+          },
+          "hit_point_maximum": {
+            "base": 100
+          }
+        }
+      },
+      "act": {
+        "name": "shortsword",
+        "modifiers": [
+          {
+            "id": "smite",
+            "target": "#weapon",
+            "operation": "add",
+            "value": "1d8"
+          }
+        ]
+      },
+      "seed": 5,
+      "result": {
+        "check": {
+          "name": "shortsword",
+          "expression": "(1d20 + ability.dex_mod + proficiency_bonus) + (1d8)",
+          "roll": {
+            "expression": "(1d20 + ability.dex_mod + proficiency_bonus) + (1d8)",
+            "total": 33,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 20,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 20
+              },
+              {
+                "notation": "1d8",
+                "position": 48,
+                "count": 1,
+                "sides": 8,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 8,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 8
+              }
+            ]
+          },
+          "total": 33,
+          "target_number": 30,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 3,
+          "applied": [
+            "smite"
+          ],
+          "suppressed": [],
+          "tags": [
+            "critical_hit"
+          ]
+        },
+        "damage": {
+          "name": "shortsword",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "((2d6 + ability.dex_mod) + 2d8)",
+              "roll": {
+                "expression": "((2d6 + ability.dex_mod) + 2d8)",
+                "total": 21,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 2,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 6,
+                        "kept": true
+                      },
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 8
+                  },
+                  {
+                    "notation": "2d8",
+                    "position": 27,
+                    "count": 2,
+                    "sides": 8,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 8,
+                        "kept": true
+                      },
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 10
+                  }
+                ]
+              },
+              "amount": 21,
+              "applied": [
+                "smite"
+              ],
+              "suppressed": []
+            }
+          ],
+          "total": 21,
+          "tags": [
+            "critical_hit"
+          ]
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 21,
+              "adjusted": 21
+            }
+          ],
+          "total": 21,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 100,
+              "after": 79,
+              "requested": -21,
+              "applied": -21
+            }
+          ],
+          "tags": []
+        },
+        "target_resources": {
+          "hit_points": {
+            "current": 79,
+            "minimum": 0,
+            "maximum": 100
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      }
+    }
+  ]
+}

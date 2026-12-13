@@ -25,6 +25,7 @@ from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import engine_reference as eng  # noqa: E402
 import spec_reference as ref  # noqa: E402
+import srd52_reference as srd  # noqa: E402
 import units_reference as units  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -1468,6 +1469,296 @@ def take_damage_vectors() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# rulesets/srd52/* (spec/srd52.md)
+# ---------------------------------------------------------------------------
+
+ABBRS = ("str", "dex", "con", "int", "wis", "cha")
+
+
+def mods(*values: int) -> dict[str, int]:
+    return {f"ability.{a}_mod": v for a, v in zip(ABBRS, values)}
+
+
+def saves(*values: int) -> dict[str, int]:
+    return {f"save.{a}": v for a, v in zip(ABBRS, values)}
+
+
+def LV(level: int) -> dict[str, Any]:
+    return {"id": "hero", "stats": {"level": {"base": level}}}
+
+
+SRD_TEMPLATE_CASES: list[tuple[str, dict, dict]] = [
+    # name, unit data, expected values of some stats (hand-written from the SRD's tables)
+    ("ability modifiers follow the table",
+     {"id": "hero", "stats": {f"ability.{a}": {"base": v} for a, v in zip(ABBRS, (1, 2, 3, 10, 11, 30))}},
+     mods(-5, -4, -4, 0, 0, 10)),
+    ("odd scores round down", {"id": "hero", "stats": {"ability.str": {"base": 15}, "ability.dex": {"base": 9}}},
+     {"ability.str_mod": 2, "ability.dex_mod": -1}),
+    *[(f"proficiency bonus at level {level}", LV(level), {"proficiency_bonus": pb})
+      for level, pb in ((1, 2), (4, 2), (5, 3), (8, 3), (9, 4), (12, 4), (13, 5), (16, 5), (17, 6), (20, 6))],
+    ("saving throw proficiency adds the proficiency bonus",
+     {"id": "hero", "stats": {"level": {"base": 5}, "ability.dex": {"base": 16}, "proficiency.save.dex": {"base": 1}}},
+     {"save.dex": 6, "save.str": 0}),
+    ("skills use their ability", {"id": "hero", "stats": {f"ability.{a}": {"base": v} for a, v in zip(ABBRS, (12, 14, 10, 8, 16, 6))}},
+     {"skill.athletics": 1, "skill.acrobatics": 2, "skill.arcana": -1, "skill.insight": 3, "skill.persuasion": -2,
+      "skill.sleight_of_hand": 2, "skill.animal_handling": 3}),
+    ("skill proficiency and Expertise",
+     {"id": "hero", "stats": {"level": {"base": 9}, "ability.wis": {"base": 14}, "ability.dex": {"base": 15},
+                              "proficiency.skill.perception": {"base": 1}, "proficiency.skill.stealth": {"base": 2}}},
+     {"skill.perception": 6, "skill.stealth": 10}),
+    ("Armor Class and Initiative from Dexterity", {"id": "hero", "stats": {"ability.dex": {"base": 14}}},
+     {"armor_class": 12, "initiative": 2}),
+]
+
+SRD_UNIT_CASES: list[tuple[str, dict, list[str]]] = [
+    # ready-made unit, expected stat values (from its SRD 5.2.1 stat block), action names
+    ("giant_rat", {**mods(-2, 3, 0, -4, 0, -3), **saves(-2, 5, 0, -4, 0, -3), "skill.perception": 2, "armor_class": 13,
+                   "initiative": 3, "hit_point_maximum": 7, "proficiency_bonus": 2, "xp": 25}, ["bite", "unarmed_strike"]),
+    ("guard", {**mods(1, 1, 1, 0, 0, 0), **saves(1, 1, 1, 0, 0, 0), "skill.perception": 2, "armor_class": 16,
+               "initiative": 1, "hit_point_maximum": 11, "proficiency_bonus": 2, "xp": 25}, ["spear", "spear_thrown", "unarmed_strike"]),
+    ("goblin_warrior", {**mods(-1, 2, 0, 0, -1, -1), **saves(-1, 2, 0, 0, -1, -1), "skill.stealth": 6, "armor_class": 15,
+                        "initiative": 2, "hit_point_maximum": 10, "proficiency_bonus": 2, "xp": 50}, ["scimitar", "shortbow", "unarmed_strike"]),
+    ("zombie", {**mods(1, -2, 3, -4, -2, -3), **saves(1, -2, 3, -4, 0, -3), "armor_class": 8, "initiative": -2,
+                "hit_point_maximum": 15, "proficiency_bonus": 2, "xp": 50}, ["slam", "unarmed_strike"]),
+    ("skeleton", {**mods(0, 3, 2, -2, -1, -3), **saves(0, 3, 2, -2, -1, -3), "armor_class": 14, "initiative": 3,
+                  "hit_point_maximum": 13, "proficiency_bonus": 2, "xp": 50}, ["shortbow", "shortsword", "unarmed_strike"]),
+]
+# Attack and damage bonuses printed in each stat block: (unit, action) -> (attack bonus, damage bonus of the first part)
+SRD_ATTACK_BONUSES = {
+    ("giant_rat", "bite"): (5, 3), ("guard", "spear"): (3, 1), ("guard", "spear_thrown"): (3, 1),
+    ("goblin_warrior", "scimitar"): (4, 2), ("goblin_warrior", "shortbow"): (4, 2), ("zombie", "slam"): (3, 1),
+    ("skeleton", "shortsword"): (5, 3), ("skeleton", "shortbow"): (5, 3),
+}
+
+
+def dice_free_part(text: str, variables: dict[str, int]) -> int:
+    """The value of a sum of terms with its dice left out (total minus dice subtotals)."""
+    result = ref.evaluate(text, 0, variables)
+    return result["total"] - sum(d["subtotal"] for d in result["dice"])
+
+
+def srd_template_vectors() -> dict[str, Any]:
+    cases = []
+    for name, unit, expected in SRD_TEMPLATE_CASES:
+        values = srd.unit(unit).variables()
+        got = {k: values[k] for k in expected}
+        assert got == expected, f"{name}: reference gives {got}, expected {expected}"
+        cases.append({"name": name, "unit": unit, "result": {"variables": expected}})
+    template = srd.composed()["template"]
+    hero = srd.unit({"id": "hero"}).resolve()["resources"]
+    assert hero == {"hit_points": {"current": 1, "minimum": 0, "maximum": 1},
+                    "temporary_hit_points": {"current": 0, "minimum": 0, "maximum": MAX_SAFE}}
+    return {
+        "description": (
+            "Compose srd52 from the default registry and create a unit from the data. Results give the "
+            "resolved values of the listed stats (other stats are not compared). The composed template is "
+            "given for reference. See spec/srd52.md."
+        ),
+        "template": template,
+        "cases": cases,
+    }
+
+
+def srd_unit_vectors() -> dict[str, Any]:
+    cases = []
+    for name, expected, actions in SRD_UNIT_CASES:
+        u = srd.ready_made(name, name)
+        values = u.variables()
+        got = {k: values[k] for k in expected}
+        assert got == expected, f"{name}: reference gives {got}, expected {expected}"
+        assert sorted(u.all_actions()) == actions
+        assert u.resolve()["resources"]["hit_points"]["current"] == expected["hit_point_maximum"]
+        cases.append({"name": name, "result": {"variables": expected, "actions": actions}})
+    for (name, action), (attack, damage) in SRD_ATTACK_BONUSES.items():
+        u = srd.ready_made(name, name)
+        definition = u.all_actions()[action]
+        assert dice_free_part(definition["check"]["roll"], u.variables()) == attack, (name, action)
+        assert dice_free_part(definition["damage"][0]["roll"], u.variables()) == damage, (name, action)
+    return {
+        "description": (
+            "Compose srd52 from the default registry and create each ready-made unit (named by the case) with "
+            "its name as id. Results give the resolved values of the listed stats (other stats are not "
+            "compared) and the unit's action names in name order. See spec/srd52.md."
+        ),
+        "cases": cases,
+    }
+
+
+HERO = {"id": "hero", "stats": {"ability.dex": {"base": 14}, "proficiency.skill.stealth": {"base": 1}}}
+ADV = M("adv", "tag", "advantage", target="#ability_check")
+ADV2 = M("adv2", "tag", "advantage", target="check.skill.stealth")
+DIS = M("dis", "tag", "disadvantage", target="#dexterity")
+SRD_CHECK_CASES: list[tuple[str, dict, int]] = [
+    # name, check call (on HERO), seed; results from the reference, checked below
+    ("a skill check", {"name": "check.skill.stealth", "target_number": 15}, 42),
+    ("advantage keeps the higher of two d20s", {"name": "check.skill.stealth", "target_number": 15, "modifiers": [ADV]}, 42),
+    ("disadvantage keeps the lower", {"name": "check.skill.stealth", "target_number": 15, "modifiers": [DIS]}, 42),
+    ("advantage and disadvantage cancel", {"name": "check.skill.stealth", "target_number": 15, "modifiers": [ADV, DIS]}, 42),
+    ("several sources of advantage count once", {"name": "check.skill.stealth", "modifiers": [ADV, ADV2]}, 42),
+    ("any disadvantage cancels any number of advantages", {"name": "check.skill.stealth", "modifiers": [ADV, ADV2, DIS]}, 42),
+    ("advantage on a saving throw", {"name": "check.save.dex", "modifiers": [M("adv", "tag", "advantage", target="#saving_throw")]}, 7),
+    ("advantage leaves added dice alone", {"name": "check.skill.stealth", "modifiers": [M("bless", "add", "1d4", target="#ability_check"), ADV]}, 42),
+    ("advantage without a d20 changes nothing", {"name": "check.skill.stealth", "modifiers": [M("ten", "set", "10 + skill.stealth", target="check.skill.stealth"), ADV]}, 42),
+    ("a natural 20 on an ability check is not a critical hit", {"name": "check.dex", "target_number": 25}, 5),
+    ("a natural 1 on a saving throw is not an automatic failure", {"name": "check.save.dex", "target_number": 3}, 3),
+    ("initiative", {"name": "check.initiative"}, 42),
+]
+
+
+def srd_check_vectors() -> dict[str, Any]:
+    cases = []
+    for name, call, seed in SRD_CHECK_CASES:
+        result = srd.unit(HERO).check(call["name"], seed, call.get("target_number"), call.get("modifiers"))
+        assert result["roll"]["expression"] == result["expression"]
+        cases.append({"name": name, "unit": HERO, "check": call, "seed": seed, "result": result})
+    by = {c["name"]: c["result"] for c in cases}
+    plain = by["a skill check"]
+    assert (plain["total"], plain["success"], plain["tags"]) == (19, True, [])  # d20 15 + dex 2 + proficiency 2
+    adv = by["advantage keeps the higher of two d20s"]
+    assert adv["expression"] == "((2d20kh1 + skill.stealth))" and adv["total"] == 19 and adv["tags"] == ["advantage"]
+    dis = by["disadvantage keeps the lower"]
+    assert dis["expression"] == "((2d20kl1 + skill.stealth))" and dis["total"] == 13 and dis["success"] is False  # 9 + 4
+    both = by["advantage and disadvantage cancel"]
+    assert (both["expression"], both["total"], both["tags"]) == ("(1d20 + skill.stealth)", 19, [])
+    assert by["several sources of advantage count once"]["expression"] == adv["expression"]
+    assert by["any disadvantage cancels any number of advantages"]["tags"] == []
+    assert by["advantage on a saving throw"]["expression"] == "((2d20kh1 + save.dex))"
+    assert by["advantage leaves added dice alone"]["expression"] == "((2d20kh1 + skill.stealth)) + (1d4)"
+    ten = by["advantage without a d20 changes nothing"]
+    assert (ten["expression"], ten["total"], ten["tags"]) == ("(10 + skill.stealth)", 14, ["advantage"])
+    nat20 = by["a natural 20 on an ability check is not a critical hit"]
+    assert (nat20["total"], nat20["success"], nat20["tags"]) == (22, False, [])
+    nat1 = by["a natural 1 on a saving throw is not an automatic failure"]
+    assert (nat1["total"], nat1["success"], nat1["tags"]) == (3, True, [])
+    return {
+        "description": (
+            "Compose srd52 from the default registry, create a unit from the data, and make the check "
+            "({\"name\", \"target_number\"?, \"modifiers\"?}) through the unit's pipelines with a fresh "
+            "Xoshiro128StarStar generator from seed. Results give the full check result. See spec/srd52.md."
+        ),
+        "cases": cases,
+    }
+
+
+WALL = {"id": "wall", "stats": {"armor_class": {"base": 30}, "hit_point_maximum": {"base": 100}}}
+ADV_ATTACK = M("adv", "tag", "advantage", target="#attack_roll")
+DIS_ATTACK = M("dis", "tag", "disadvantage", target="#attack_roll")
+
+
+def R(name: str) -> dict[str, str]:
+    return {"ready_made": name}
+
+
+SRD_ACTION_CASES: list[tuple[str, dict, dict, dict, int]] = [
+    # name, actor, target, call, seed; results from the reference, checked below
+    ("a hit", R("goblin_warrior"), R("guard"), {"name": "scimitar"}, 42),
+    ("a miss", R("goblin_warrior"), R("guard"), {"name": "scimitar"}, 0),
+    ("a natural 20 always hits and is a critical hit", R("goblin_warrior"), WALL, {"name": "scimitar"}, 5),
+    ("a natural 1 always misses", R("goblin_warrior"), R("zombie"), {"name": "scimitar", "modifiers": [M("huge", "add", "100", target="#attack_roll")]}, 3),
+    ("advantage adds the conditional damage", R("goblin_warrior"), R("guard"), {"name": "scimitar", "modifiers": [ADV_ATTACK]}, 42),
+    ("advantage can turn a natural 1 into a critical hit", R("goblin_warrior"), R("guard"), {"name": "scimitar", "modifiers": [ADV_ATTACK]}, 4),
+    ("cancelled advantage adds no conditional damage", R("goblin_warrior"), R("guard"), {"name": "scimitar", "modifiers": [ADV_ATTACK, DIS_ATTACK]}, 42),
+    ("vulnerability doubles damage", R("zombie"), R("skeleton"), {"name": "slam"}, 42),
+    ("a bonus against undead", R("guard"), R("skeleton"), {"name": "spear", "modifiers": [M("blessed", "add", "2", target="#vs.undead")]}, 7),
+    ("the same bonus without an undead target", R("guard"), R("goblin_warrior"), {"name": "spear", "modifiers": [M("blessed", "add", "2", target="#vs.undead")]}, 7),
+    ("an unarmed strike", R("guard"), R("giant_rat"), {"name": "unarmed_strike"}, 42),
+    ("a critical hit doubles added damage dice too", R("skeleton"), WALL, {"name": "shortsword", "modifiers": [M("smite", "add", "1d8", target="#weapon")]}, 5),
+]
+
+
+def srd_actor(data: dict[str, Any]) -> Any:
+    return srd.ready_made(data["ready_made"], data["ready_made"]) if "ready_made" in data else srd.unit(data)
+
+
+def srd_action_vectors() -> dict[str, Any]:
+    cases = []
+    for name, actor, target, call, seed in SRD_ACTION_CASES:
+        a, t = srd_actor(actor), srd_actor(target)
+        result = a.act(call["name"], t, seed, call.get("modifiers"))
+        result = {**result, "target_resources": t.resolve()["resources"]}
+        if result["intake"] is not None:
+            assert [i["amount"] for i in result["intake"]["instances"]] == [p["amount"] for p in result["damage"]["parts"]]
+        cases.append({"name": name, "actor": actor, "target": target, "act": call, "seed": seed, "result": result})
+    by = {c["name"]: c["result"] for c in cases}
+    hit = by["a hit"]
+    assert (hit["check"]["total"], hit["check"]["target_number"], hit["check"]["success"], hit["check"]["tags"]) == (19, 16, True, [])
+    assert [p["type"] for p in hit["damage"]["parts"]] == ["slashing"]
+    assert by["a miss"]["check"]["success"] is False and by["a miss"]["damage"] is None
+    crit = by["a natural 20 always hits and is a critical hit"]
+    assert crit["check"]["total"] == 24 and crit["check"]["success"] is True and crit["check"]["margin"] == -6
+    assert crit["check"]["tags"] == ["critical_hit"] and crit["damage"]["parts"][0]["expression"] == "(2d6 + ability.dex_mod)"
+    miss = by["a natural 1 always misses"]
+    assert (miss["check"]["total"], miss["check"]["success"], miss["check"]["tags"], miss["damage"]) == (105, False, ["automatic_miss"], None)
+    adv = by["advantage adds the conditional damage"]
+    assert [p["type"] for p in adv["damage"]["parts"]] == ["slashing", "slashing"] and adv["damage"]["tags"] == ["advantage"]
+    turn = by["advantage can turn a natural 1 into a critical hit"]
+    assert [r["value"] for r in turn["check"]["roll"]["dice"][0]["rolls"]] == [1, 20]
+    assert turn["check"]["tags"] == ["advantage", "critical_hit"]
+    assert [p["expression"] for p in turn["damage"]["parts"]] == ["(2d6 + ability.dex_mod)", "2d4"]
+    cancelled = by["cancelled advantage adds no conditional damage"]
+    assert len(cancelled["damage"]["parts"]) == 1 and cancelled["check"]["tags"] == []
+    vuln = by["vulnerability doubles damage"]
+    assert vuln["intake"]["instances"][0]["adjusted"] == 2 * vuln["damage"]["total"]
+    assert vuln["target_resources"]["hit_points"]["current"] == max(0, 13 - 2 * vuln["damage"]["total"])
+    undead, other = by["a bonus against undead"], by["the same bonus without an undead target"]
+    assert undead["check"]["applied"] == ["blessed"] and undead["check"]["success"] is True
+    assert other["check"]["applied"] == [] and other["check"]["success"] is False
+    assert by["an unarmed strike"]["damage"]["total"] == 2  # 1 + Strength modifier 1
+    smite = by["a critical hit doubles added damage dice too"]["damage"]["parts"][0]
+    assert smite["expression"] == "((2d6 + ability.dex_mod) + 2d8)"
+    return {
+        "description": (
+            "Compose srd52 from the default registry. The actor and target are each a ready-made unit "
+            "({\"ready_made\": name}, created with its name as id) or unit data. Call actor.act(name, target, "
+            "modifiers?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result "
+            "and target_resources, the target's resolved resources afterwards. See spec/srd52.md."
+        ),
+        "cases": cases,
+    }
+
+
+def T52(tags: list[str], **fields: Any) -> dict[str, Any]:
+    return {"id": "target", "tags": tags, "stats": {"hit_point_maximum": {"base": 40}}, **fields}
+
+
+SRD_DAMAGE_CASES: list[tuple[str, dict, list, list, int, int]] = [
+    # name, target, instances, expected adjusted amounts, hit points after, temporary hit points after
+    ("the SRD's worked example", T52(["resistance.all", "vulnerability.fire"], modifiers=[M("aura", "add", "-5", target="#damage_taken")]),
+     [IN("fire", 28)], [22], 18, 0),
+    ("immunity", R("zombie"), [IN("poison", 10)], [0], 15, 0),
+    ("immunity is to one type", R("zombie"), [IN("poison", 10), IN("slashing", 4)], [0, 4], 11, 0),
+    ("vulnerability", R("skeleton"), [IN("bludgeoning", 5)], [10], 3, 0),
+    ("resistance rounds down", T52(["resistance.fire"]), [IN("fire", 7)], [3], 37, 0),
+    ("resistance then vulnerability", T52(["resistance.cold", "vulnerability.cold"]), [IN("cold", 7)], [6], 34, 0),
+    ("resistance to all damage", T52(["resistance.all"]), [IN("fire", 5), IN("psychic", 9)], [2, 4], 34, 0),
+    ("immunity wins over vulnerability", T52(["immunity.fire", "vulnerability.fire"]), [IN("fire", 9)], [0], 40, 0),
+    ("defenses apply before temporary hit points", T52(["resistance.fire"], resources={"temporary_hit_points": {"current": 5}}),
+     [IN("fire", 12)], [6], 39, 0),
+    ("temporary hit points are lost first", T52([], resources={"temporary_hit_points": {"current": 8}}), [IN("acid", 5)], [5], 40, 3),
+]
+
+
+def srd_damage_vectors() -> dict[str, Any]:
+    cases = []
+    for name, target, instances, adjusted, hp, thp in SRD_DAMAGE_CASES:
+        u = srd_actor(target)
+        result = u.take_damage(instances)
+        res = u.resolve()["resources"]
+        got = ([i["adjusted"] for i in result["instances"]], res["hit_points"]["current"], res["temporary_hit_points"]["current"])
+        assert got == (adjusted, hp, thp), f"{name}: reference gives {got}, expected {(adjusted, hp, thp)}"
+        cases.append({"name": name, "target": target, "instances": instances,
+                      "result": {"intake": result, "hit_points": hp, "temporary_hit_points": thp}})
+    return {
+        "description": (
+            "Compose srd52 from the default registry. The target is a ready-made unit ({\"ready_made\": name}, "
+            "created with its name as id) or unit data. Call target.take_damage(instances). Results give the "
+            "intake result and the current hit_points and temporary_hit_points afterwards. See spec/srd52.md."
+        ),
+        "cases": cases,
+    }
+
+
+# ---------------------------------------------------------------------------
 
 
 FILES = {
@@ -1489,6 +1780,11 @@ FILES = {
     "rulesets/compose.json": compose_vectors,
     "rulesets/config.json": config_vectors,
     "rulesets/bundled.json": bundled_vectors,
+    "rulesets/srd52/template.json": srd_template_vectors,
+    "rulesets/srd52/units.json": srd_unit_vectors,
+    "rulesets/srd52/checks.json": srd_check_vectors,
+    "rulesets/srd52/actions.json": srd_action_vectors,
+    "rulesets/srd52/damage.json": srd_damage_vectors,
 }
 
 

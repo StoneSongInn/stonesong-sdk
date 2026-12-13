@@ -122,8 +122,15 @@ func TestDefinitionRoundTrips(t *testing.T) {
 }
 
 func TestDefaultRegistryHoldsBundledRulesets(t *testing.T) {
-	if ids := DefaultRegistry().IDs(); !reflect.DeepEqual(ids, []string{"core"}) {
-		t.Errorf("IDs() = %v, want [core]", ids)
+	registry := DefaultRegistry()
+	if ids := registry.IDs(); !reflect.DeepEqual(ids, []string{"core", "srd52"}) {
+		t.Errorf("IDs() = %v, want [core srd52]", ids)
+	}
+	if core, _ := registry.Get("core"); core.Install() != nil {
+		t.Error("core has an installer")
+	}
+	if srd52, _ := registry.Get("srd52"); srd52.Install() == nil {
+		t.Error("srd52 has no installer")
 	}
 }
 

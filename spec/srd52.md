@@ -1,7 +1,7 @@
 # Ruleset `srd52`: fifth edition (SRD 5.2.1)
 
-Status: v0 (draft). Conformance vectors: `conformance/rulesets/srd52/` (to be
-added).
+Status: v0 (draft). Conformance vectors:
+[`conformance/rulesets/srd52/`](conformance/rulesets/srd52/).
 
 The `srd52` ruleset implements rules from the System Reference Document 5.2.1
 (CC-BY-4.0; see `LEGAL.md` and `rulesets/srd52/ATTRIBUTION.md`). It extends
@@ -79,9 +79,9 @@ lightning, necrotic, piercing, poison, psychic, radiant, slashing, thunder.
 
 | # | Pipeline, stage, order | Rule (SRD section) | Behavior |
 |---|------------------------|--------------------|----------|
-| 1 | check, `modify`, 100 | Advantage/Disadvantage | If the resolution has both tags `advantage` and `disadvantage`, remove both (the roll has neither, however many sources). Otherwise, if it has one, replace the first dice term of the base expression that is exactly `1d20` with `2d20kh1` (advantage) or `2d20kl1` (disadvantage); multiple sources don't stack because tags are a set. |
-| 2 | check, `evaluate`, 100 | Rolling 20 or 1 | Only for checks tagged `attack_roll`. Find the first dice term with 20 sides in the roll; its kept die is the natural roll. A natural 20 adds tag `critical_hit` and, if there is a target number, makes the check succeed. A natural 1 adds tag `automatic_miss` and, if there is a target number, makes it fail. Margin is unchanged. |
-| 3 | damage, `modify`, 100 | Critical Hits | If the damage request has tag `critical_hit`, apply `scale_dice(2)` to every part's combined expression (all damage dice, including added ones, are rolled twice; modifiers are not doubled). |
+| 1 | check, `modify`, 100 | Advantage/Disadvantage | If the resolution has both tags `advantage` and `disadvantage`, remove both (the roll has neither, however many sources). Otherwise, if it has one, replace the first dice term of the base expression that is exactly `1d20` (one die, 20 sides, no selector) with `2d20kh1` (advantage) or `2d20kl1` (disadvantage); multiple sources don't stack because tags are a set. |
+| 2 | check, `evaluate`, 100 | Rolling 20 or 1 | Only for checks tagged `attack_roll`. Find the first dice term with 20 sides in the roll; its first kept die is the natural roll (if there is no such term or kept die, nothing happens). A natural 20 adds tag `critical_hit` and, if there is a target number, makes the check succeed. A natural 1 adds tag `automatic_miss` and, if there is a target number, makes it fail. Margin is unchanged. |
+| 3 | damage, `modify`, 100 | Critical Hits | If the damage resolution's tags (initially the request's) include `critical_hit`, apply `scale_dice(2)` to every part's combined expression (all damage dice, including added ones, are rolled twice; modifiers are not doubled). |
 | 4 | intake, `adjust`, 100 | Resistance and Vulnerability; Immunity | For each instance of type `t`: if the unit has tag `immunity.t`, the adjusted amount is 0; otherwise, if it has `resistance.t` or `resistance.all`, halve it (round down); then, if it has `vulnerability.t` or `vulnerability.all`, double it. Runs after the default adjustments ("Order of Application"); multiple instances count once because tags are a set. |
 
 A unit's advantage and disadvantage come from `tag` modifiers (value
@@ -95,29 +95,40 @@ ruleset document, chosen to exercise the rules above:
 | Id | Stat block | Exercises |
 |----|------------|-----------|
 | `giant_rat` | Giant Rat (CR 1/8) | Saving throw proficiency, a simple attack |
-| `guard` | Guard (CR 1/8) | Skills, an attack usable in melee or at range |
+| `guard` | Guard (CR 1/8) | Skills, an attack usable in melee (`spear`) or thrown (`spear_thrown`) |
 | `goblin_warrior` | Goblin Warrior (CR 1/4) | Extra damage only "if the attack roll had Advantage" (`when`) |
 | `zombie` | Zombie (CR 1/4) | Damage immunity |
 | `skeleton` | Skeleton (CR 1/4) | Damage vulnerability and immunity |
 
 A stat block maps to unit data as follows: ability scores to `ability.*` bases;
 AC, HP (the average), and Proficiency Bonus to `armor_class`,
-`hit_point_maximum`, and `proficiency_bonus` bases; saving throws and skills
-that differ from the template's formulas to `save.*` and `skill.*` bases; XP to
-an `xp` stat; creature size, type, and subtypes to tags (`size.small`, `fey`,
-`goblinoid`); resistances, vulnerabilities, and immunities to tags as above;
-attack actions to `actions`. Traits, bonus actions, reactions, senses,
+`hit_point_maximum`, and `proficiency_bonus` bases; saving throw and skill
+proficiencies to `proficiency.*` flags (2 for Expertise), so the template's
+formulas produce the printed bonuses; XP to an `xp` stat; creature size, type,
+and subtypes to tags (`size.small`, `fey`, `goblinoid`); damage resistances,
+vulnerabilities, and immunities to tags as above; attack actions to `actions`,
+whose rolls are formulas over the unit's stats (for example
+`1d20 + ability.dex_mod + proficiency_bonus`) that equal the printed attack
+and damage bonuses. Initiative equals the Dexterity modifier for every included
+creature. Traits, bonus actions, reactions, senses,
 languages, gear, and condition immunities are not modeled in v0 and are
 omitted; `rulesets/srd52/ATTRIBUTION.md` says so, as CC-BY-4.0 requires
 indicating changes.
 
-## Conformance vectors (planned)
+## Hook installers
 
-`conformance/rulesets/srd52/`: the composed template; ability modifiers and
-proficiency bonus across their tables; skill and save bonuses with proficiency
-and Expertise; checks with advantage, disadvantage, both, and several sources;
-attack rolls with natural 20 and natural 1 (seeds chosen to produce them);
-critical damage; damage against resistance, vulnerability, immunity, and
-temporary hit points, including the SRD's own worked example (28 fire damage,
-an aura reducing damage by 5, resistance to all damage, vulnerability to fire:
-22); and each ready-made unit's resolution and attacks.
+Each implementation installs the four hooks with the `srd52` installer
+registered for the bundled ruleset (see [rulesets](rulesets.md#bundled-rulesets)).
+Hooks run after the stage's default (order 100), as listed above.
+
+## Conformance vectors
+
+In `conformance/rulesets/srd52/`, all composed from the default registry:
+
+| File | Cases |
+|------|-------|
+| `template.json` | `unit` data → `variables`, the values of the listed stats (ability modifiers, proficiency bonus by level, saves, skills, Expertise, AC, initiative); the composed `template` for reference |
+| `units.json` | ready-made unit (case `name`) → listed stat values from its stat block, and its action names |
+| `checks.json` | `unit`, `check`, `seed` → check result (advantage, disadvantage, cancelling, natural 20 and 1 outside attacks) |
+| `actions.json` | `actor`, `target` (`{"ready_made": name}` or unit data), `act`, `seed` → action result and `target_resources` (hits, misses, natural 20 and 1, conditional damage, critical damage, defenses, `vs.undead`) |
+| `damage.json` | `target`, `instances` → intake result, `hit_points`, `temporary_hit_points` (immunity, resistance, vulnerability, temporary hit points, and the SRD's worked example: 28 fire damage, an aura reducing damage by 5, resistance to all damage, vulnerability to fire: 22) |

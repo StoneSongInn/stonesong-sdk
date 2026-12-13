@@ -7,10 +7,11 @@ import json
 from importlib import resources
 from typing import Any
 
+from tabletopsdk.rulesets import srd52
 from tabletopsdk.rulesets.documents import Installer
 
 #: Hook installers of bundled rulesets, by id. ``core`` has none.
-INSTALLERS: dict[str, Installer] = {}
+INSTALLERS: dict[str, Installer] = {"srd52": srd52.install}
 
 
 def bundled_documents() -> list[dict[str, Any]]:
