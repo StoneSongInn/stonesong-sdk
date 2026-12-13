@@ -18,7 +18,7 @@ carefully, so new tools can be assembled from them.
 
 - **Everything starts with a roll.** The foundation is a general dice engine
   that knows nothing about any particular game.
-- **Rules are layered on top.** A ruleset such as D&D 5th edition adds its
+- **Rules are layered on top.** A ruleset such as fifth edition adds its
   rules (ability modifiers, advantage, critical hits) on top of the dice
   engine, mostly as data rather than code.
 - **Pick a ruleset with a setting.** Switching rulesets, or adding optional
@@ -39,3 +39,4 @@ carefully, so new tools can be assembled from them.
 | Help build it                            | [[Contributing]]              |
 | See what is planned                      | [[Roadmap]]                   |
 | Look up a term                           | [[Glossary]]                  |
+| Understand licensing and game content    | [[Legal]]                     |

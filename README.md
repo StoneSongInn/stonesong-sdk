@@ -14,7 +14,7 @@ precise references for developers and coding agents.
 
 - **Rolls first.** Everything is built up from a generic, seedable dice engine.
   Game-specific behavior is layered on top, never baked into the core.
-- **Rulesets are configuration.** A ruleset (starting with D&D 5e) is selected
+- **Rulesets are configuration.** A ruleset (starting with fifth edition, via SRD 5.2.1) is selected
   at load time and is defined as much as possible by shared JSON data, so the
   same rules drive every language.
 - **One contract, three languages.** The language-neutral specification in
@@ -29,7 +29,7 @@ L0  rng        seedable random source (identical across languages)
 L1  dice       dice notation -> expression tree -> roll result
 L2  engine     checks, modifiers, stats, resources, resolution pipeline
 L3  units      unit -> creature -> character / monster
-L4  rulesets   ruleset interface, registry, configuration (core, dnd5e)
+L4  rulesets   ruleset interface, registry, configuration (core, srd52)
 L5  overlays   optional and homebrew rules stacked on a ruleset
 ```
 
@@ -63,9 +63,13 @@ make all      # all of the above
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
-## Game content and licensing
+## Legal
 
-The code is released under the [MIT License](LICENSE). Game rules content for
-D&D 5e is limited to the System Reference Document, used under the Creative
-Commons Attribution 4.0 license, with attribution provided alongside that data.
-This project is not affiliated with or endorsed by Wizards of the Coast.
+tabletopsdk makes every reasonable effort to comply fully with the license,
+trademark, and attribution terms of each game system it supports. Game content
+is included only from openly licensed sources (for fifth edition, the System
+Reference Document 5.2.1 under CC-BY-4.0), each ruleset carries its required
+attribution, and ruleset data keeps its source license. The code is released
+under the [MIT License](LICENSE). This project is independent and is not
+affiliated with or endorsed by any game publisher. See [LEGAL.md](LEGAL.md) for
+the full notice.

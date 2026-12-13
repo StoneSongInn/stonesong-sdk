@@ -14,8 +14,13 @@ are made so the history and the cross-language contracts stay clean.
    pull request.
 3. **Rules as data.** Prefer expressing game rules in `rulesets/` JSON over
    code. Code is for behavior that data cannot express.
-4. **SRD content only.** D&D 5e content must come from the System Reference
-   Document (CC-BY-4.0). Do not contribute text from any other published book.
+4. **Openly licensed game content only.** Game content must come from a source
+   whose license permits redistribution (for fifth edition, the System
+   Reference Document 5.2.1 under CC-BY-4.0). Follow each publisher's
+   attribution instructions exactly; publisher trademarks may appear only in
+   `LEGAL.md` and `ATTRIBUTION.md` files. Name the source of every item in the pull request.
+   Do not contribute content from any other published book, even paraphrased.
+   See [LEGAL.md](LEGAL.md).
 
 ## Workflow
 
@@ -34,7 +39,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 ```
 
 - **Types:** `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`
-- **Scopes:** `spec`, `rng`, `dice`, `engine`, `units`, `rulesets`, `dnd5e`,
+- **Scopes:** `spec`, `rng`, `dice`, `engine`, `units`, `rulesets`, `srd52`,
   `python`, `go`, `js`, `web`, `repo`
 
 Examples: `feat(dice): add keep-highest modifier`, `docs(spec): define roll result schema`.

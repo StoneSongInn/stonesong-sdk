@@ -20,12 +20,12 @@ advantage on a check, along with where it came from.
 
 **Overlay.** An optional or house rule stacked on top of a ruleset.
 
-**Ruleset.** A game system's rules, such as D&D 5th edition.
+**Ruleset.** A game system's rules, such as fifth edition.
 
 **Seed.** A starting number for the random generator. The same seed always
 produces the same sequence of rolls.
 
-**SRD (System Reference Document).** The portion of D&D 5th edition rules
+**SRD (System Reference Document).** The portion of the fifth edition rules
 published under an open license.
 
 **Unit.** Any game entity with stats: a player character, a monster, a

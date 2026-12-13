@@ -25,9 +25,10 @@ make all   # policy checks, linters, and tests for every language
 
 ## Game content
 
-Rules text for D&D 5th edition must come from the System Reference Document,
-which is published under the Creative Commons Attribution 4.0 license. Material
-from other books cannot be included.
+Game content must come from a source the publisher has openly licensed. For
+fifth edition, that is the System Reference Document 5.2.1, published under the
+Creative Commons Attribution 4.0 license. Material from other books cannot be
+included, even paraphrased. See [[Legal]].
 
 ## Documentation
 

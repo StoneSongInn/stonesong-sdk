@@ -15,7 +15,7 @@ specific to any game.
 | L1    | `dice`     | Parse dice notation into an expression tree; evaluate it into a `RollResult` that records every die |
 | L2    | `engine`   | `Check`, `Modifier`, `Stat`, `Resource`, `Effect`, and the resolution `Pipeline` |
 | L3    | `units`    | `Unit`, the base for creatures, characters, monsters, and other game entities |
-| L4    | `rulesets` | `Ruleset` interface, registry, and configuration loading; the `core` and `dnd5e` rulesets |
+| L4    | `rulesets` | `Ruleset` interface, registry, and configuration loading; the `core` and `srd52` rulesets |
 | L5    | overlays   | Optional or homebrew rules stacked on a base ruleset                   |
 
 ### Resolution pipeline
@@ -27,18 +27,18 @@ stages:
 build -> modify -> roll -> evaluate -> finalize
 ```
 
-Rulesets and overlays attach hooks to these stages. For example, D&D 5e adds
+Rulesets and overlays attach hooks to these stages. For example, the fifth edition ruleset (`srd52`) adds
 advantage in `modify` and critical hits in `evaluate`. This is how game rules
 are added without changing the core.
 
 ### Selecting a ruleset
 
-Rulesets are passed explicitly where possible (for example, `Ruleset.load("dnd5e")`).
+Rulesets are passed explicitly where possible (for example, `Ruleset.load("srd52")`).
 For convenience, a default can come from the `TABLETOPSDK_RULESET` environment
 variable or a `tabletopsdk.json` configuration file. Overlays stack on a base:
 
 ```json
-{ "ruleset": "dnd5e", "overlays": ["flanking"] }
+{ "ruleset": "srd52", "overlays": ["flanking"] }
 ```
 
 ## Cross-language contracts

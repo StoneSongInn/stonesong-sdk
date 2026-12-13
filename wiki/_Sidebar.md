@@ -6,4 +6,5 @@
 - [[Security and Dependencies]]
 - [[Contributing]]
 - [[Roadmap]]
+- [[Legal]]
 - [[Glossary]]
