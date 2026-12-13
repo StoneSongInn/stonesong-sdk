@@ -4,7 +4,7 @@ A monorepo of computational tools for tabletop role-playing games, with
 matching implementations in **Python**, **Go**, and **JavaScript** (browser and
 Node), plus HTML/CSS components for rendering game data.
 
-> **Status:** early development, version 0.1.0. APIs may change before 1.0.
+> **Status:** early development, version 0.2.0. APIs may change before 1.0.
 
 **Documentation for people is in the [wiki](https://github.com/ashahide/tabletopsdk/wiki):**
 getting started, architecture, and the roadmap. Files in this repository are

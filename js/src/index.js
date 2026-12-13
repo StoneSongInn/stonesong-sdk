@@ -11,7 +11,7 @@
  */
 
 /** The shared tabletopsdk version. Must match the repository VERSION file. */
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 export { ErrorCode, SpecError } from "./errors.js";
 export { MAX_SAFE_INTEGER, RandomSource, SystemRandom, Xoshiro128StarStar } from "./rng/index.js";

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - Save actions: the target makes a saving throw against a DC from the actor's
@@ -87,5 +89,6 @@ All notable changes to this project are documented here. The format follows
   strict Content-Security-Policy, now enforced by `make check`. New wiki page:
   Web Pages.
 
-[Unreleased]: https://github.com/ashahide/tabletopsdk/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ashahide/tabletopsdk/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ashahide/tabletopsdk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ashahide/tabletopsdk/releases/tag/v0.1.0

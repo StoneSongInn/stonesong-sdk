@@ -28,6 +28,7 @@ each. Changes are listed in the
 
 | Version | Date       | Contents |
 |---------|------------|----------|
+| 0.2.0   | 2026-12-13 | M7: saving throws against a DC, conditions, Undead Fortitude, two more monsters |
 | 0.1.0   | 2026-12-13 | M0 to M6: dice, engine, units, rulesets, fifth edition, web |
 
 Before version 1.0, a new minor version (0.2, 0.3, ...) may change how
