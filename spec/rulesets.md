@@ -32,7 +32,7 @@ Each ruleset is a JSON document, `rulesets/<id>/ruleset.json`:
 | `version`   | string         | The ruleset's own version, for display                   |
 | `license`   | string         | SPDX identifier of the content's license (`MIT`, `CC-BY-4.0`) |
 | `extends`   | ruleset id or `null` | The ruleset this one builds on; optional, default `null` |
-| `stats`, `resources`, `checks`, `actions` | | Unit template entries (see [units](units.md)); optional, default `{}` |
+| `stats`, `resources`, `checks`, `actions`, `conditions` | | Unit template entries (see [units](units.md)); optional, default `{}` |
 | `damage`    | object or `null` | The template's damage entry; optional                  |
 | `units`     | map            | Ready-made unit data (for example, monsters), by name, without `id`; optional, default `{}` |
 
@@ -41,8 +41,9 @@ field, an invalid id, or an unknown field is `invalid_definition` with the
 ruleset's id as subject (no subject if the id is not a string); so is a `units`
 key that is not a name or a value that is not an object or has an `id`. The
 template entries are then validated as a unit template, with their own
-subjects, except that a `damage` entry may name resources the document does not
-define (they may be inherited); the composed template checks them. Ready-made unit data is validated against the composed template only
+subjects, except that a `damage` entry may name resources, and a condition's
+`includes` may name conditions, that the document does not define (they may be
+inherited); the composed template checks them. Ready-made unit data is validated against the composed template only
 when a unit is created from it.
 
 ## Composition
@@ -60,8 +61,8 @@ ruleset that reaches itself through `extends` is `circular_dependency`
 (subject: the first id on the cycle that is reached twice).
 
 **Merging.** Starting from an empty template, each component's `stats`,
-`resources`, `checks`, and `actions` entries and `units` are added in component
-order; an entry replaces any earlier entry with the same name, whole. The last
+`resources`, `checks`, `actions`, and `conditions` entries and `units` are
+added in component order; an entry replaces any earlier entry with the same name, whole. The last
 non-null `damage` entry wins. The merged template is
 then validated as a unit template; it is reported in normalized form (see
 [units](units.md)), with `units` in name order.

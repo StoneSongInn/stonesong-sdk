@@ -11,7 +11,7 @@ Work is organized into milestones, each delivered as one pull request.
 | M4 | Units and rulesets | Units, ruleset loading and configuration, a minimal `core` ruleset | Done        |
 | M5 | Fifth edition (SRD 5.2.1) | Abilities, proficiency, skills, saves, attacks, advantage, critical hits, damage types, sample SRD monsters | Done |
 | M6 | Web              | HTML rendering, shared stylesheet, a dice roller and stat block demo  | Done        |
-| M7 | Fifth edition: saves and conditions | Actions that call for a saving throw against a DC (with half damage on a success), conditions such as Poisoned and Prone, and monster traits such as Pack Tactics | Planned |
+| M7 | Fifth edition: saves and conditions | Actions that call for a saving throw against a DC (with half damage on a success), conditions such as Poisoned and Prone, and monster traits such as Undead Fortitude | In progress: design |
 
 Ideas for later milestones, not yet scheduled:
 

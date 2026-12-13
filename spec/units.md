@@ -2,6 +2,8 @@
 
 Status: v0 (draft). Conformance vectors: [`conformance/units/`](conformance/units/).
 
+**Pending implementation (M7, [ADR-0010](../docs/adr/0010-saves-and-conditions.md), proposed):** save actions, action `conditions`, conditions, effective tags and modifiers, incoming modifiers, and `take_damage` tags, random source, and `checks`. These parts have no vectors or implementations yet.
+
 Units are layer 3: the game entities (creatures, characters, monsters,
 vehicles) that own stats, resources, and modifiers and make checks. Like the
 layers below, units know nothing about any particular game, and they do not
@@ -32,7 +34,7 @@ default stats, resource definitions, and check definitions.
 }
 ```
 
-All fields (`stats`, `resources`, `checks`, `actions`, `damage`) are optional;
+All fields (`stats`, `resources`, `checks`, `actions`, `conditions`, `damage`) are optional;
 the maps default to `{}` and `damage` to `null`. Unknown fields are
 `invalid_definition` (no subject).
 
@@ -42,19 +44,26 @@ the maps default to `{}` and `damage` to `null`. Unknown fields are
 | resource definition  | `maximum`: dice-free expression text; `minimum`: dice-free expression text, default `"0"`; `initial`: dice-free expression text, the starting amount (template only), default the maximum |
 | check definition     | `roll`: expression text; `tags`: names, default `[]`; `comparator`: default `"at_least"` |
 | action definition    | See [Actions](#actions)                                         |
+| condition definition | See [Conditions](#conditions)                                   |
 
 `damage` names where damage goes (see [Taking damage](#taking-damage)):
 `{"resource": name, "buffers": [names]}` (`buffers` default `[]`), every name a
 resource of the template (`invalid_definition`, subject `damage`, otherwise).
-Normalized forms: a resource definition includes `initial` only when
-given; an action has `check` (normalized), `against` only when given, and
-`damage` (each part with `type`, `roll`, sorted `tags`, and `when` only when
-given); `damage` has both fields.
+Normalized forms:
+- a resource definition includes `initial` only when given;
+- an action has either `check` (normalized) and `against` only when given, or
+  `save` (both fields) and `on_success`; then `damage` (each part with `type`,
+  `roll`, sorted `tags`, and `when` only when given); and `conditions` only
+  when non-empty;
+- a condition definition has all five fields: modifiers each with all seven
+  fields, and `tags`, `includes`, and `blocked_by` sorted;
+- `damage` has both fields.
 
 A template is validated when it is created, in this order, reporting the first
 error: stats, as an engine stat block; then resource definitions in name order;
 then check definitions in name order; then action definitions in name order; then
-`damage`. For a resource or check definition, an
+condition definitions in name order, then their `includes` (see
+[Conditions](#conditions)); then `damage`. For a resource or check definition, an
 invalid name, a missing required field, a value of the wrong type, invalid tags,
 an unknown comparator, or an unknown field is `invalid_definition` with the
 entry's name as subject. Expression text that does not parse keeps its parse
@@ -101,10 +110,13 @@ A unit is a mutable game entity created from a template and its own data:
 | `stats`     | stat entries          | Added to, or replacing by name, the template's stats; optional |
 | `resources` | resource entries      | See below; optional                                           |
 | `actions`   | action definitions    | Added to the template's, replacing by name; optional, default `{}` |
+| `conditions` | names                | Active conditions, each defined by the template (see [Conditions](#conditions)); optional, default `[]` |
 | `modifiers` | modifiers             | Apply to the unit's stats and checks; optional, default `[]`  |
 
 Unit tags are descriptive: modifiers match stats and checks by *their* tags, not
-the unit's.
+the unit's. A unit's **effective tags** add those of its conditions (see
+[Conditions](#conditions)); hooks and `vs.<tag>` check tags use the effective
+tags.
 
 A **resource entry** has optional `current` (a safe integer), `maximum`, and
 `minimum` (dice-free expression text). Its bounds are the entry's `maximum` and
@@ -120,14 +132,18 @@ field); its stats, merged with the template's, as an engine stat block; its
 resource entries in name order (`invalid_definition`, subject: the resource, for
 unknown fields, a bad `current`, or a missing `maximum`; parse and dice errors
 as in templates); then its actions, as in templates; then its modifiers in listed
-order, as engine modifiers.
+order, as engine modifiers; then its conditions in listed order (a name the
+template does not define is `unknown_condition`, subject: the name). A
+condition given that one of the unit's own tags blocks is kept: blocking
+applies only when a condition is added.
 
 ### Resolution
 
 Resolving a unit computes, in this order, reporting the first error:
 
-1. **Stats**: the merged stat block resolved with the unit's modifiers, as in
-   the engine. Errors are the engine's.
+1. **Stats**: the merged stat block resolved with the unit's effective
+   modifiers (its own, then its conditions'; see [Conditions](#conditions)),
+   as in the engine. Errors are the engine's.
 2. **Resources**, in name order: `minimum`, then `maximum`, evaluated with the
    resolved stat values as variables. An unknown variable or arithmetic error
    keeps its code and position with the resource as subject. A range with
@@ -167,8 +183,11 @@ by resolution is kept even if the operation then fails.
 | `set_resource(name, amount)`               | An engine resource change, after resolution                 |
 | `check(name, target_number?, modifiers?, variables?, rng?)` | A check result                             |
 | `act(name, target, modifiers?, variables?, rng?)` | An action result (see [Actions](#actions))                |
-| `take_damage(instances)`                   | An intake result (see [Taking damage](#taking-damage))      |
+| `take_damage(instances, tags?, rng?)`      | An intake result (see [Taking damage](#taking-damage))      |
 | `add_modifier(modifier)`, `remove_modifier(id)` | Change the unit's modifiers; removal returns whether one was removed, and removes the first with that id |
+| `add_condition(name)`, `remove_condition(name)` | Change the unit's conditions; each returns whether the list changed (see [Conditions](#conditions)) |
+| `active_conditions()`                      | The conditions in effect, including those reached through `includes`, in name order |
+| `effective_tags()`                         | The unit's own tags and its conditions' (see [Conditions](#conditions)), sorted |
 | `to_dict()`                                | The unit's data, as above, without resolving                |
 
 A resource name that is not one of the unit's resources is `unknown_resource`
@@ -185,7 +204,7 @@ through the unit's check pipeline (see [Pipelines](#pipelines)):
 | `name`          | `name`                                                          |
 | `roll`, `tags`, `comparator` | From the template's check definition                |
 | `target_number` | From the call; default `null`                                   |
-| `modifiers`     | The unit's modifiers, then the call's, in that order            |
+| `modifiers`     | The unit's effective modifiers, then the call's, in that order  |
 | `variables`     | The resolved stat values, then the call's variables, which replace stats of the same name |
 
 A name with no check definition is `unknown_check` (subject: the name). Errors
@@ -210,41 +229,92 @@ field (same form) adds to them, replacing by name.
 }
 ```
 
+An action whose roll the *target* makes is a **save action**:
+
+```json
+{
+  "frost_breath": {
+    "save": { "check": "check.save.con", "dc": "8 + ability.con_mod + proficiency_bonus" },
+    "damage": [{ "type": "cold", "roll": "3d4" }],
+    "on_success": "half"
+  },
+  "bite": {
+    "check": { "roll": "1d20 + 4", "tags": ["attack_roll", "melee"] },
+    "against": "armor_class",
+    "damage": [{ "type": "piercing", "roll": "1d4 + 2" }],
+    "conditions": ["poisoned"]
+  }
+}
+```
+
 | Field     | Meaning                                                                |
 |-----------|------------------------------------------------------------------------|
-| `check`   | A check definition: the roll the actor makes                           |
-| `against` | A stat of the target whose value is the check's target number; optional |
-| `damage`  | Damage parts dealt when the action succeeds; optional, default `[]`. A part is an engine damage part plus an optional `when`, a tag: the part is dealt only if the check result has that tag |
+| `check`   | A check definition: the roll the actor makes. Exactly one of `check` and `save` |
+| `against` | A stat of the target whose value is the check's target number; optional; only with `check` |
+| `save`    | `{"check": name, "dc": text}`: the target makes its check of that name, against a target number from `dc`, a dice-free expression over the actor's stats |
+| `on_success` | Only with `save`: `"none"` (default: a successful save takes no damage) or `"half"` (each damage part is halved, rounding down) |
+| `damage`  | Damage parts dealt when the action lands; optional, default `[]`. A part is an engine damage part plus an optional `when`, a tag: the part is dealt only if the check result has that tag |
+| `conditions` | Condition names added to the target when the action lands; optional, default `[]` (sorted, distinct) |
 
-An invalid action (unknown field, missing `check`, invalid `against`, `when`,
-or part) is `invalid_definition` with the action's name as subject; its check
-and part rolls are then parsed in order, keeping their errors with that
-subject.
+An action **lands** when its check does not fail (`success` is `true` or
+`null`), or, for a save action, when the save fails (`success` is `false`).
+
+An invalid action is `invalid_definition` with the action's name as subject:
+an unknown field; neither or both of `check` and `save`; `against` or
+`on_success` with the wrong form; or an invalid `save`, `when`, `conditions`
+entry, or part. Its check, `dc`, and part rolls are then parsed in order,
+keeping their errors with that subject; dice in `dc` are `dice_not_allowed`.
+Condition names are checked against the target's template when the action is
+performed, not when it is defined.
 
 `act(name, target, ...)` performs, in order, reporting the first error:
 
 1. An unknown action name is `unknown_action` (subject: the name).
-2. Resolve the actor, then the target. The check's target number is the
-   target's resolved value of `against` (`unknown_variable`, subject the action,
-   if the target has no such stat), or `null` without `against`.
-3. **Check.** As for `check`, through the actor's check pipeline, with name the
-   action's name, the actor's stats as variables (then the call's), the actor's
-   modifiers then the call's, and tags: the definition's tags plus `vs.<tag>`
-   for each of the target's tags. So a modifier targeting `#vs.undead` applies
-   to actions against undead targets.
-4. **Damage**, if the action has damage parts and the check succeeded (or has
-   no target number): an engine damage request named after the action, with
-   the parts whose `when` is absent or among the check result's tags, the
-   check result's tags as its tags, and the same modifiers and variables,
-   through the actor's damage pipeline with the same random source.
-5. **Intake**: the target takes the damage's parts as instances (below).
+2. Resolve the actor, then the target. Each of the action's `conditions` the
+   target's template does not define is `unknown_condition` (subject: the
+   name).
+3. **Check**, for an action with `check`: as for `check`, through the actor's
+   check pipeline, with name the action's name; the actor's stats as variables
+   (then the call's); modifiers: the actor's effective modifiers, then the
+   target's **incoming** modifiers (see [Conditions](#conditions)), then the
+   call's; tags: the definition's tags plus `vs.<tag>` for each of the target's
+   effective tags; and target number the target's resolved value of `against`
+   (`unknown_variable`, subject the action, if the target has no such stat), or
+   `null` without `against`. So a modifier targeting `#vs.undead` applies to
+   actions against undead targets.
 
-The **action result** is `{ "check", "damage", "intake" }`; `damage` and `intake`
-are `null` when no damage was dealt.
+   **Save**, for an action with `save`: the target number is `dc` evaluated
+   with the actor's stats (then the call's variables) as variables (errors keep
+   their code and position, with the action as subject). The target makes its
+   check named `save.check` (`unknown_check`, subject that name, if it has no
+   such definition) as for `check`, through the target's check pipeline: the
+   target's stats as variables; modifiers: the target's effective modifiers,
+   then the call's; tags: the definition's tags plus `vs.<tag>` for each of
+   the actor's effective tags.
+4. **Damage**, if the action has damage parts and lands, or is a save action
+   whose save succeeded with `on_success` `"half"`: an engine damage request
+   named after the action, with the parts whose `when` is absent or among the
+   check result's tags, the check result's tags as its tags, and the actor's
+   effective modifiers then the call's, with the actor's stats (then the
+   call's variables) as variables, through the actor's damage pipeline with
+   the same random source.
+5. **Intake**: the target takes the damage's parts as instances (below), with
+   the damage result's tags and the same random source. After a successful
+   save with `on_success` `"half"`, each instance's amount is the part's amount
+   halved, rounding down.
+6. **Conditions**: if the action landed, each of its `conditions` is added to
+   the target in name order, as `add_condition` does.
+
+The **action result** is `{ "check", "damage", "intake", "conditions" }`:
+`check` is the actor's check or the target's save; `damage` and `intake` are
+`null` when no damage was dealt; `conditions` lists the conditions added in
+step 6 (those already present or blocked are not listed).
 
 ### Taking damage
 
-`take_damage(instances)` applies damage to the unit. Each instance is exactly
+`take_damage(instances, tags?, rng?)` applies damage to the unit. `tags` (names,
+default `[]`) describe the damage, such as `critical_hit`; `rng` is the random
+source for rolls hooks make (default: a system source). Each instance is exactly
 `{ "type": name, "amount": non-negative safe integer }`; anything else is
 `invalid_amount` (no subject). A unit whose template has no `damage` entry
 cannot take damage (`invalid_definition`, subject: the unit's id, checked
@@ -253,17 +323,83 @@ pipeline**:
 
 | Stage    | Default behavior                                                         | Typical ruleset use |
 |----------|--------------------------------------------------------------------------|---------------------|
-| `adjust` | For each instance, applies the unit's modifiers matching a target named `damage_taken.<type>` with tag `damage_taken` (dice-free, as when applying modifiers to a value, with the resolved stats as variables), then raises the result to at least `0` | Resistance, vulnerability, immunity |
+| `adjust` | For each instance, applies the unit's effective modifiers matching a target named `damage_taken.<type>` with tag `damage_taken` (dice-free, as when applying modifiers to a value, with the resolved stats as variables), then raises the result to at least `0` | Resistance, vulnerability, immunity |
 | `apply`  | Spends the adjusted total: from each buffer in order, as much as it holds above its minimum; the rest from the damage resource, clamped at its minimum | Instant death, concentration |
+
+The intake resolution carries the unit, its resolution, the instances, the
+request `tags`, and `rng`, so hooks can make checks (through the unit's check
+pipeline) and change resources.
 
 The **intake result** is `{ "instances": [{ "type", "amount", "adjusted" }],
 "total", "changes": [{ "resource", "before", "after", "requested", "applied" }],
-"tags" }`. `total` is the sum of adjusted amounts (`overflow`, subject the
+"tags", "checks" }`. `total` is the sum of adjusted amounts (`overflow`, subject the
 unit's id, if outside the safe range). `changes` lists the resources spent from,
 in order, skipping any that gave nothing; `requested` is the negated amount
 asked of that resource. `tags` is the sorted set added by hooks (none by
+default), and `checks` the check results hooks made, in order (none by
 default). So a modifier `add -5` targeting `#damage_taken` reduces every
-instance, and one targeting `damage_taken.fire` only fire.
+instance, and one targeting `damage_taken.fire` only fire. A hook that changes
+a resource after `apply` updates that resource's entry in `changes` (`after`,
+and `applied` as `after - before`).
+
+### Conditions
+
+A condition is a named state a unit can be in, such as being poisoned. A
+template defines conditions by name:
+
+```json
+{
+  "conditions": {
+    "poisoned": {
+      "modifiers": [
+        { "id": "poisoned.attack", "target": "#attack_roll", "operation": "tag", "value": "disadvantage" }
+      ],
+      "blocked_by": ["immunity.condition.poisoned"]
+    },
+    "prone": {
+      "incoming": [
+        { "id": "prone.melee", "target": "#melee", "operation": "tag", "value": "advantage" }
+      ]
+    },
+    "unconscious": { "includes": ["incapacitated", "prone"] }
+  }
+}
+```
+
+| Field        | Meaning                                                              |
+|--------------|----------------------------------------------------------------------|
+| `modifiers`  | Engine modifiers that apply to the unit while the condition is active: to its stats, its checks, and the damage it takes; optional, default `[]` |
+| `incoming`   | Engine modifiers that apply to an actor's check in an action targeting the unit (not to saves); optional, default `[]` |
+| `tags`       | Names added to the unit's effective tags while active; optional, default `[]` |
+| `includes`   | Names of other conditions that are also active while this one is; optional, default `[]` |
+| `blocked_by` | Tags: the condition cannot be added to a unit whose effective tags include any of them; optional, default `[]` |
+
+A condition definition is `invalid_definition` (subject: the condition) for an
+invalid name, an unknown field, or a field of the wrong form; its modifiers are
+then validated as engine modifiers in order (`modifiers`, then `incoming`). An
+`includes` name the template does not define is `unknown_condition` (subject:
+that name). A condition that reaches itself through `includes` is
+`circular_dependency` (subject: the first condition, in name order, on a
+cycle).
+
+A unit's **active conditions** are its `conditions` and, transitively, every
+condition they include. Each active condition counts once, however it is
+reached. In name order of the active conditions:
+
+- **Effective tags** are the unit's own tags, plus, for each active condition,
+  `condition.<name>` and its `tags`.
+- **Effective modifiers** are the unit's own modifiers, then each active
+  condition's `modifiers` in listed order.
+- **Incoming modifiers** are each active condition's `incoming` in listed
+  order.
+
+`add_condition(name)`: an undefined name is `unknown_condition` (subject: the
+name). The condition is not added, and the result is `false`, if the unit
+already has it in `conditions` or if the unit's effective tags include one of
+its `blocked_by` tags. Otherwise it is appended and the result is `true`.
+`remove_condition(name)` removes it from `conditions` and returns whether it
+was there; conditions active only through `includes` cannot be removed on
+their own. Conditions have no duration: callers remove them.
 
 ### Pipelines
 
@@ -274,8 +410,9 @@ rules in all three.
 
 `to_dict()` returns the unit's data: `id`, `name`, `tags`, `stats` (the unit's
 own, normalized as in templates), `resources`, `actions` (the unit's own,
-normalized), and `modifiers` (each with all
-seven fields), with maps in name order. A resource appears if the unit has an
+normalized), `modifiers` (each with all
+seven fields), and `conditions` (the unit's own list, in the order given and
+added), with maps in name order. A resource appears if the unit has an
 entry for it (its given `maximum` and `minimum`) or once its `current` is known;
 `current` is present once it has been set or resolved.
 
@@ -288,6 +425,7 @@ These extend the engine's errors.
 | `unknown_resource` | resource name  | A resource operation names no resource of the unit |
 | `unknown_check`    | check name     | `check` names no check definition             |
 | `unknown_action`   | action name    | `act` names no action definition              |
+| `unknown_condition` | condition name | A unit, an action, an `includes`, or `add_condition` names a condition the template does not define |
 
 ## Conformance vectors
 
@@ -296,3 +434,6 @@ These extend the engine's errors.
 | `units/resolve.json`     | template + unit → resolution result; or error (template, unit, or resolution) |
 | `units/operations.json`  | unit + operations (resolve, variables, resource changes, modifier changes) → each result and the serialized unit; or error |
 | `units/checks.json`      | unit + check call + seed → check result (default pipeline); or error |
+| `units/actions.json`     | actor + target + action call + seed → action result and the target's resources; or error (attacks, save actions with `on_success`, conditions added and blocked, incoming modifiers) |
+| `units/damage.json`      | unit + `take_damage` calls → intake results and resources; or error |
+| `units/conditions.json`  | template with conditions + unit + operations (add, remove, active conditions, effective tags, resolve, check) → each result and the serialized unit; or error (unknown and circular conditions, blocking) |
