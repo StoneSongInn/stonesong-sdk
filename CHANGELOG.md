@@ -17,3 +17,8 @@ All notable changes to this project are documented here. The format follows
   policy checks requiring `ATTRIBUTION.md` in every ruleset folder and keeping
   publisher trademarks out of everything except the legal notices. The fifth
   edition ruleset is `srd52`, based on the System Reference Document 5.2.1.
+- Specification v0: deterministic random generator (`spec/rng.md`), expression
+  language for dice notation and formulas (`spec/expressions.md`, grammar,
+  RollResult schema), and conformance vectors with their generator and
+  reference implementation. ADR-0004 and ADR-0005 record the generator and
+  integer-arithmetic decisions. New wiki page: Dice Notation.

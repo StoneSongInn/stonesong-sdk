@@ -5,7 +5,7 @@ Work is organized into milestones, each delivered as one pull request.
 | #  | Milestone        | Contents                                                              | Status      |
 |----|------------------|-----------------------------------------------------------------------|-------------|
 | M0 | Scaffolding      | Repository structure, CI, policy checks, documentation                | Done        |
-| M1 | Specification v0 | Random generator algorithm, dice notation grammar, roll result format, first shared test cases | Planned |
+| M1 | Specification v0 | Random generator algorithm, dice notation grammar, roll result format, first shared test cases | Done |
 | M2 | Dice             | Random generator and dice engine in Python, Go, and JavaScript        | Planned     |
 | M3 | Engine           | Checks, modifiers, stats, resources, and the resolution steps         | Planned     |
 | M4 | Units and rulesets | Units, ruleset loading and configuration, a minimal `core` ruleset | Planned     |

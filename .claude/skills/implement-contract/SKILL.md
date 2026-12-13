@@ -14,6 +14,10 @@ this order so the implementations cannot drift.
    - conformance vectors in `spec/conformance/<layer>/`: inputs and exact
      expected outputs, including edge cases and errors. Seeded RNG vectors pin
      exact rolls.
+   Vectors are generated, never hand-edited: extend the reference
+   implementation (`tools/spec_reference.py`) and the case lists in
+   `tools/gen_vectors.py`, writing parse expectations by hand there, then run
+   `make vectors`. `make check` fails if vectors are stale.
    If the change is project-wide, record an ADR (`new-adr` skill).
 2. **Implement in each language**, in the matching package
    (`python/src/tabletopsdk/<layer>/`, `go/<layer>/`, `js/src/<layer>/`):

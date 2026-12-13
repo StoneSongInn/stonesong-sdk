@@ -1,0 +1,846 @@
+{
+  "description": "Evaluate each expression with a fresh Xoshiro128StarStar generator from seed and the given variables (none if absent). Successful cases give the full RollResult (spec/schemas/roll-result.schema.json); error cases give the error code and position. See spec/expressions.md.",
+  "cases": [
+    {
+      "expression": "10",
+      "seed": 0,
+      "result": {
+        "expression": "10",
+        "total": 10,
+        "dice": []
+      }
+    },
+    {
+      "expression": "3d1",
+      "seed": 0,
+      "result": {
+        "expression": "3d1",
+        "total": 3,
+        "dice": [
+          {
+            "notation": "3d1",
+            "position": 0,
+            "count": 3,
+            "sides": 1,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 1,
+                "kept": true
+              },
+              {
+                "value": 1,
+                "kept": true
+              },
+              {
+                "value": 1,
+                "kept": true
+              }
+            ],
+            "subtotal": 3
+          }
+        ]
+      }
+    },
+    {
+      "expression": "1d20",
+      "seed": 42,
+      "result": {
+        "expression": "1d20",
+        "total": 15,
+        "dice": [
+          {
+            "notation": "1d20",
+            "position": 0,
+            "count": 1,
+            "sides": 20,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 15,
+                "kept": true
+              }
+            ],
+            "subtotal": 15
+          }
+        ]
+      }
+    },
+    {
+      "expression": "2d6+3",
+      "seed": 1,
+      "result": {
+        "expression": "2d6+3",
+        "total": 14,
+        "dice": [
+          {
+            "notation": "2d6",
+            "position": 0,
+            "count": 2,
+            "sides": 6,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 5,
+                "kept": true
+              },
+              {
+                "value": 6,
+                "kept": true
+              }
+            ],
+            "subtotal": 11
+          }
+        ]
+      }
+    },
+    {
+      "expression": "d%",
+      "seed": 99,
+      "result": {
+        "expression": "d%",
+        "total": 96,
+        "dice": [
+          {
+            "notation": "1d100",
+            "position": 0,
+            "count": 1,
+            "sides": 100,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 96,
+                "kept": true
+              }
+            ],
+            "subtotal": 96
+          }
+        ]
+      }
+    },
+    {
+      "expression": "1d6 + 1d8 + 1d10",
+      "seed": 5,
+      "result": {
+        "expression": "1d6 + 1d8 + 1d10",
+        "total": 24,
+        "dice": [
+          {
+            "notation": "1d6",
+            "position": 0,
+            "count": 1,
+            "sides": 6,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 6,
+                "kept": true
+              }
+            ],
+            "subtotal": 6
+          },
+          {
+            "notation": "1d8",
+            "position": 6,
+            "count": 1,
+            "sides": 8,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 8,
+                "kept": true
+              }
+            ],
+            "subtotal": 8
+          },
+          {
+            "notation": "1d10",
+            "position": 12,
+            "count": 1,
+            "sides": 10,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 10,
+                "kept": true
+              }
+            ],
+            "subtotal": 10
+          }
+        ]
+      }
+    },
+    {
+      "expression": "4d6kh3",
+      "seed": 7,
+      "result": {
+        "expression": "4d6kh3",
+        "total": 14,
+        "dice": [
+          {
+            "notation": "4d6kh3",
+            "position": 0,
+            "count": 4,
+            "sides": 6,
+            "selector": {
+              "mode": "keep_highest",
+              "count": 3
+            },
+            "rolls": [
+              {
+                "value": 6,
+                "kept": true
+              },
+              {
+                "value": 5,
+                "kept": true
+              },
+              {
+                "value": 3,
+                "kept": true
+              },
+              {
+                "value": 3,
+                "kept": false
+              }
+            ],
+            "subtotal": 14
+          }
+        ]
+      }
+    },
+    {
+      "expression": "4d6dl1",
+      "seed": 7,
+      "result": {
+        "expression": "4d6dl1",
+        "total": 14,
+        "dice": [
+          {
+            "notation": "4d6dl1",
+            "position": 0,
+            "count": 4,
+            "sides": 6,
+            "selector": {
+              "mode": "drop_lowest",
+              "count": 1
+            },
+            "rolls": [
+              {
+                "value": 6,
+                "kept": true
+              },
+              {
+                "value": 5,
+                "kept": true
+              },
+              {
+                "value": 3,
+                "kept": true
+              },
+              {
+                "value": 3,
+                "kept": false
+              }
+            ],
+            "subtotal": 14
+          }
+        ]
+      }
+    },
+    {
+      "expression": "2d20kh1",
+      "seed": 3,
+      "result": {
+        "expression": "2d20kh1",
+        "total": 18,
+        "dice": [
+          {
+            "notation": "2d20kh1",
+            "position": 0,
+            "count": 2,
+            "sides": 20,
+            "selector": {
+              "mode": "keep_highest",
+              "count": 1
+            },
+            "rolls": [
+              {
+                "value": 1,
+                "kept": false
+              },
+              {
+                "value": 18,
+                "kept": true
+              }
+            ],
+            "subtotal": 18
+          }
+        ]
+      }
+    },
+    {
+      "expression": "2d20kl1",
+      "seed": 3,
+      "result": {
+        "expression": "2d20kl1",
+        "total": 1,
+        "dice": [
+          {
+            "notation": "2d20kl1",
+            "position": 0,
+            "count": 2,
+            "sides": 20,
+            "selector": {
+              "mode": "keep_lowest",
+              "count": 1
+            },
+            "rolls": [
+              {
+                "value": 1,
+                "kept": true
+              },
+              {
+                "value": 18,
+                "kept": false
+              }
+            ],
+            "subtotal": 1
+          }
+        ]
+      }
+    },
+    {
+      "expression": "4d2kh2",
+      "seed": 1,
+      "result": {
+        "expression": "4d2kh2",
+        "total": 4,
+        "dice": [
+          {
+            "notation": "4d2kh2",
+            "position": 0,
+            "count": 4,
+            "sides": 2,
+            "selector": {
+              "mode": "keep_highest",
+              "count": 2
+            },
+            "rolls": [
+              {
+                "value": 1,
+                "kept": false
+              },
+              {
+                "value": 2,
+                "kept": true
+              },
+              {
+                "value": 2,
+                "kept": true
+              },
+              {
+                "value": 2,
+                "kept": false
+              }
+            ],
+            "subtotal": 4
+          }
+        ]
+      }
+    },
+    {
+      "expression": "5d3kl2",
+      "seed": 4,
+      "result": {
+        "expression": "5d3kl2",
+        "total": 2,
+        "dice": [
+          {
+            "notation": "5d3kl2",
+            "position": 0,
+            "count": 5,
+            "sides": 3,
+            "selector": {
+              "mode": "keep_lowest",
+              "count": 2
+            },
+            "rolls": [
+              {
+                "value": 3,
+                "kept": false
+              },
+              {
+                "value": 2,
+                "kept": false
+              },
+              {
+                "value": 1,
+                "kept": true
+              },
+              {
+                "value": 1,
+                "kept": true
+              },
+              {
+                "value": 1,
+                "kept": false
+              }
+            ],
+            "subtotal": 2
+          }
+        ]
+      }
+    },
+    {
+      "expression": "6d4dh2",
+      "seed": 8,
+      "result": {
+        "expression": "6d4dh2",
+        "total": 10,
+        "dice": [
+          {
+            "notation": "6d4dh2",
+            "position": 0,
+            "count": 6,
+            "sides": 4,
+            "selector": {
+              "mode": "drop_highest",
+              "count": 2
+            },
+            "rolls": [
+              {
+                "value": 4,
+                "kept": true
+              },
+              {
+                "value": 1,
+                "kept": true
+              },
+              {
+                "value": 4,
+                "kept": false
+              },
+              {
+                "value": 2,
+                "kept": true
+              },
+              {
+                "value": 3,
+                "kept": true
+              },
+              {
+                "value": 4,
+                "kept": false
+              }
+            ],
+            "subtotal": 10
+          }
+        ]
+      }
+    },
+    {
+      "expression": "8d6dh2 * 2",
+      "seed": 2024,
+      "result": {
+        "expression": "8d6dh2 * 2",
+        "total": 36,
+        "dice": [
+          {
+            "notation": "8d6dh2",
+            "position": 0,
+            "count": 8,
+            "sides": 6,
+            "selector": {
+              "mode": "drop_highest",
+              "count": 2
+            },
+            "rolls": [
+              {
+                "value": 5,
+                "kept": false
+              },
+              {
+                "value": 4,
+                "kept": true
+              },
+              {
+                "value": 5,
+                "kept": false
+              },
+              {
+                "value": 4,
+                "kept": true
+              },
+              {
+                "value": 3,
+                "kept": true
+              },
+              {
+                "value": 3,
+                "kept": true
+              },
+              {
+                "value": 2,
+                "kept": true
+              },
+              {
+                "value": 2,
+                "kept": true
+              }
+            ],
+            "subtotal": 18
+          }
+        ]
+      }
+    },
+    {
+      "expression": "abs(1d6 - 1d6)",
+      "seed": 11,
+      "result": {
+        "expression": "abs(1d6 - 1d6)",
+        "total": 2,
+        "dice": [
+          {
+            "notation": "1d6",
+            "position": 4,
+            "count": 1,
+            "sides": 6,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 1,
+                "kept": true
+              }
+            ],
+            "subtotal": 1
+          },
+          {
+            "notation": "1d6",
+            "position": 10,
+            "count": 1,
+            "sides": 6,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 3,
+                "kept": true
+              }
+            ],
+            "subtotal": 3
+          }
+        ]
+      }
+    },
+    {
+      "expression": "max(1d6, 1d8, 2)",
+      "seed": 13,
+      "result": {
+        "expression": "max(1d6, 1d8, 2)",
+        "total": 2,
+        "dice": [
+          {
+            "notation": "1d6",
+            "position": 4,
+            "count": 1,
+            "sides": 6,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 2,
+                "kept": true
+              }
+            ],
+            "subtotal": 2
+          },
+          {
+            "notation": "1d8",
+            "position": 9,
+            "count": 1,
+            "sides": 8,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 1,
+                "kept": true
+              }
+            ],
+            "subtotal": 1
+          }
+        ]
+      }
+    },
+    {
+      "expression": "-2d6 + 3*4",
+      "seed": 21,
+      "result": {
+        "expression": "-2d6 + 3*4",
+        "total": 4,
+        "dice": [
+          {
+            "notation": "2d6",
+            "position": 1,
+            "count": 2,
+            "sides": 6,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 5,
+                "kept": true
+              },
+              {
+                "value": 3,
+                "kept": true
+              }
+            ],
+            "subtotal": 8
+          }
+        ]
+      }
+    },
+    {
+      "expression": "(score - 10) / 2",
+      "seed": 0,
+      "variables": {
+        "score": 15
+      },
+      "result": {
+        "expression": "(score - 10) / 2",
+        "total": 2,
+        "dice": []
+      }
+    },
+    {
+      "expression": "(score - 10) / 2",
+      "seed": 0,
+      "variables": {
+        "score": 10
+      },
+      "result": {
+        "expression": "(score - 10) / 2",
+        "total": 0,
+        "dice": []
+      }
+    },
+    {
+      "expression": "(score - 10) / 2",
+      "seed": 0,
+      "variables": {
+        "score": 8
+      },
+      "result": {
+        "expression": "(score - 10) / 2",
+        "total": -1,
+        "dice": []
+      }
+    },
+    {
+      "expression": "(score - 10) / 2",
+      "seed": 0,
+      "variables": {
+        "score": 1
+      },
+      "result": {
+        "expression": "(score - 10) / 2",
+        "total": -5,
+        "dice": []
+      }
+    },
+    {
+      "expression": "7 / 2",
+      "seed": 0,
+      "result": {
+        "expression": "7 / 2",
+        "total": 3,
+        "dice": []
+      }
+    },
+    {
+      "expression": "-7 / 2",
+      "seed": 0,
+      "result": {
+        "expression": "-7 / 2",
+        "total": -4,
+        "dice": []
+      }
+    },
+    {
+      "expression": "7 / -2",
+      "seed": 0,
+      "result": {
+        "expression": "7 / -2",
+        "total": -4,
+        "dice": []
+      }
+    },
+    {
+      "expression": "-7 / -2",
+      "seed": 0,
+      "result": {
+        "expression": "-7 / -2",
+        "total": 3,
+        "dice": []
+      }
+    },
+    {
+      "expression": "max(1, level / 2)",
+      "seed": 0,
+      "variables": {
+        "level": 1
+      },
+      "result": {
+        "expression": "max(1, level / 2)",
+        "total": 1,
+        "dice": []
+      }
+    },
+    {
+      "expression": "max(1, level / 2)",
+      "seed": 0,
+      "variables": {
+        "level": 9
+      },
+      "result": {
+        "expression": "max(1, level / 2)",
+        "total": 4,
+        "dice": []
+      }
+    },
+    {
+      "expression": "clamp(x, 0, 10)",
+      "seed": 0,
+      "variables": {
+        "x": 15
+      },
+      "result": {
+        "expression": "clamp(x, 0, 10)",
+        "total": 10,
+        "dice": []
+      }
+    },
+    {
+      "expression": "clamp(x, 0, 10)",
+      "seed": 0,
+      "variables": {
+        "x": -3
+      },
+      "result": {
+        "expression": "clamp(x, 0, 10)",
+        "total": 0,
+        "dice": []
+      }
+    },
+    {
+      "expression": "ability.str + 1d20",
+      "seed": 6,
+      "variables": {
+        "ability.str": 3
+      },
+      "result": {
+        "expression": "ability.str + 1d20",
+        "total": 9,
+        "dice": [
+          {
+            "notation": "1d20",
+            "position": 14,
+            "count": 1,
+            "sides": 20,
+            "selector": null,
+            "rolls": [
+              {
+                "value": 6,
+                "kept": true
+              }
+            ],
+            "subtotal": 6
+          }
+        ]
+      }
+    },
+    {
+      "expression": "9007199254740991 + 0",
+      "seed": 0,
+      "result": {
+        "expression": "9007199254740991 + 0",
+        "total": 9007199254740991,
+        "dice": []
+      }
+    },
+    {
+      "expression": "-9007199254740991",
+      "seed": 0,
+      "result": {
+        "expression": "-9007199254740991",
+        "total": -9007199254740991,
+        "dice": []
+      }
+    },
+    {
+      "expression": "1 / 0",
+      "seed": 0,
+      "error": {
+        "code": "division_by_zero",
+        "position": 2
+      }
+    },
+    {
+      "expression": "1d6 / (2 - 2)",
+      "seed": 1,
+      "error": {
+        "code": "division_by_zero",
+        "position": 4
+      }
+    },
+    {
+      "expression": "x + 1",
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "position": 0
+      }
+    },
+    {
+      "expression": "1d6 + y",
+      "seed": 0,
+      "variables": {
+        "x": 1
+      },
+      "error": {
+        "code": "unknown_variable",
+        "position": 6
+      }
+    },
+    {
+      "expression": "9007199254740991 + 1",
+      "seed": 0,
+      "error": {
+        "code": "overflow",
+        "position": 17
+      }
+    },
+    {
+      "expression": "9007199254740991 * 2",
+      "seed": 0,
+      "error": {
+        "code": "overflow",
+        "position": 17
+      }
+    },
+    {
+      "expression": "-9007199254740991 - 1",
+      "seed": 0,
+      "error": {
+        "code": "overflow",
+        "position": 18
+      }
+    },
+    {
+      "expression": "max(9007199254740991 + 1, 0)",
+      "seed": 0,
+      "error": {
+        "code": "overflow",
+        "position": 21
+      }
+    }
+  ]
+}
