@@ -1,7 +1,7 @@
 """Hooks of the ``srd52`` ruleset (fifth edition, SRD 5.2.1). See ``spec/srd52.md``.
 
-The ruleset's data is bundled; :func:`install` adds its four hooks, each after
-its stage's default (order 100). It is registered for ``srd52`` in the default
+The ruleset's data (including its conditions) is bundled; :func:`install`
+adds its seven hooks, each after its stage's default (order 100 and up). It is registered for ``srd52`` in the default
 registry.
 
     >>> from tabletopsdk.engine import Modifier, ModifierTarget, Operation
@@ -17,14 +17,32 @@ registry.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from tabletopsdk.dice import Expression
 from tabletopsdk.engine import DamageResolution, Resolution, Stage
-from tabletopsdk.units import IntakeResolution, IntakeStage, Pipelines
+from tabletopsdk.units import IntakeResolution, IntakeStage, Pipelines, ResourceSpend
 
-__all__ = ["HOOK_ORDER", "advantage", "critical_damage", "damage_defenses", "install", "natural_results"]
+__all__ = [
+    "AUTOMATIC_CRITICAL_ORDER",
+    "AUTOMATIC_FAILURE_ORDER",
+    "HOOK_ORDER",
+    "advantage",
+    "automatic_critical",
+    "automatic_failure",
+    "critical_damage",
+    "damage_defenses",
+    "install",
+    "natural_results",
+    "undead_fortitude",
+]
 
-#: Order of every srd52 hook: after the stage's default.
+#: Order of the srd52 hooks that run first in their stage: after the stage's default.
 HOOK_ORDER = 100
+#: Order of :func:`automatic_failure`: after :func:`natural_results`.
+AUTOMATIC_FAILURE_ORDER = 110
+#: Order of :func:`automatic_critical`: after :func:`automatic_failure`.
+AUTOMATIC_CRITICAL_ORDER = 120
 
 
 def advantage(resolution: Resolution) -> None:
@@ -70,6 +88,22 @@ def natural_results(resolution: Resolution) -> None:
             resolution.success = False
 
 
+def automatic_failure(resolution: Resolution) -> None:
+    """Check ``evaluate``: a check tagged ``automatic_failure`` (Paralyzed,
+    Petrified, Stunned, and Unconscious Strength and Dexterity saves) fails
+    when it has a target number."""
+    if "automatic_failure" in resolution.tags and resolution.request.target_number is not None:
+        resolution.success = False
+
+
+def automatic_critical(resolution: Resolution) -> None:
+    """Check ``evaluate``: a successful attack roll tagged ``critical_on_hit``
+    (melee against a Paralyzed or Unconscious target) is a critical hit."""
+    tags = resolution.tags
+    if "attack_roll" in resolution.request.tags and "critical_on_hit" in tags and resolution.success is True:
+        tags.add("critical_hit")
+
+
 def critical_damage(resolution: DamageResolution) -> None:
     """Damage ``modify``: Critical Hits roll every damage die twice."""
     if "critical_hit" in resolution.tags:
@@ -80,8 +114,8 @@ def critical_damage(resolution: DamageResolution) -> None:
 def damage_defenses(resolution: IntakeResolution) -> None:
     """Intake ``adjust``: Immunity, then Resistance (halve, rounding down), then
     Vulnerability (double), from the unit's tags (``immunity.fire``,
-    ``resistance.all``, ...)."""
-    tags = resolution.unit.tags
+    ``resistance.all``, ...), read from its effective tags."""
+    tags = set(resolution.unit.effective_tags())
     for instance in resolution.instances:
         kind = instance.type
         if f"immunity.{kind}" in tags:
@@ -93,9 +127,45 @@ def damage_defenses(resolution: IntakeResolution) -> None:
             instance.adjusted *= 2
 
 
+def undead_fortitude(resolution: IntakeResolution) -> None:
+    """Intake ``apply``: Undead Fortitude, for units with the effective tag
+    ``trait.undead_fortitude``.
+
+    When damage drops the unit from above 0 hit points to 0, and it is neither
+    radiant (adjusted above 0) nor from a critical hit, the unit makes its
+    ``check.save.con`` with target number 5 plus the damage taken. On a success
+    it drops to 1 hit point instead, and the intake gains the tag
+    ``undead_fortitude``.
+    """
+    unit = resolution.unit
+    if "trait.undead_fortitude" not in unit.effective_tags():
+        return
+    index = next((i for i, c in enumerate(resolution.changes) if c.resource == "hit_points"), None)
+    if index is None:
+        return
+    change = resolution.changes[index].change
+    if not (change.before > 0 and change.after == 0):
+        return
+    if "critical_hit" in resolution.request_tags:
+        return
+    if any(i.type == "radiant" and i.adjusted > 0 for i in resolution.instances):
+        return
+    check = unit.check("check.save.con", target_number=5 + resolution.total, rng=resolution.rng)
+    resolution.checks.append(check)
+    if check.success:
+        after = unit.set_resource("hit_points", 1).after
+        resolution.changes[index] = ResourceSpend(
+            "hit_points", replace(change, after=after, applied=after - change.before)
+        )
+        resolution.tags.add("undead_fortitude")
+
+
 def install(pipelines: Pipelines) -> None:
-    """Add the four srd52 hooks to pipelines."""
+    """Add the seven srd52 hooks to pipelines."""
     pipelines.check.add_hook(Stage.MODIFY, advantage, HOOK_ORDER)
     pipelines.check.add_hook(Stage.EVALUATE, natural_results, HOOK_ORDER)
+    pipelines.check.add_hook(Stage.EVALUATE, automatic_failure, AUTOMATIC_FAILURE_ORDER)
+    pipelines.check.add_hook(Stage.EVALUATE, automatic_critical, AUTOMATIC_CRITICAL_ORDER)
     pipelines.damage.add_hook(Stage.MODIFY, critical_damage, HOOK_ORDER)
     pipelines.intake.add_hook(IntakeStage.ADJUST, damage_defenses, HOOK_ORDER)
+    pipelines.intake.add_hook(IntakeStage.APPLY, undead_fortitude, HOOK_ORDER)

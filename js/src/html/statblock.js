@@ -44,6 +44,7 @@ import { humanize, signed, summarizeRoll } from "./format.js";
  * @property {"tags"} kind
  * @property {string} label
  * @property {string} prefix
+ * @property {readonly string[]} [exclude] Skip tags starting with any of these prefixes.
  *
  * @typedef {object} ActionsSection The unit's actions; omitted when there are none.
  * @property {"actions"} kind
@@ -54,6 +55,11 @@ import { humanize, signed, summarizeRoll } from "./format.js";
  * @property {readonly string[]} [exclude] Action names not to show.
  * @property {string} [damageLabel] Before damage; default `Damage`.
  * @property {Readonly<Record<string, string>>} [whenLabels] `when` tag → condition text; default `if <tag>`.
+ * @property {Readonly<Record<string, string>>} [saveLabels] Save actions: the target's check name → label; default `Save`.
+ *   Shown as `<label>: DC <n>`, the DC evaluated with the unit's stats.
+ * @property {string} [saveDamageLabel] Before a save action's damage; default `damageLabel`.
+ * @property {string} [halfLabel] After the damage of a save action with half damage on a success; default `half on a success`.
+ * @property {string} [conditionsLabel] Before the conditions an action adds; default `Conditions`.
  */
 
 /** @typedef {PropertiesSection | TableSection | ListSection | TagsSection | ActionsSection} LayoutSection */
@@ -176,7 +182,10 @@ function renderSection(section, context) {
       );
     }
     case "tags": {
-      const names = context.unit.tags.filter((tag) => tag.startsWith(section.prefix));
+      const exclude = section.exclude ?? [];
+      const names = context.unit.tags.filter(
+        (tag) => tag.startsWith(section.prefix) && !exclude.some((prefix) => tag.startsWith(prefix)),
+      );
       if (names.length === 0) return null;
       return h(
         "p",
@@ -200,6 +209,7 @@ function renderSection(section, context) {
  */
 function renderActions(section, context) {
   const { bonusDie, checkLabels = {}, againstLabel = "vs", damageLabel = "Damage", whenLabels = {}, exclude = [] } = section;
+  const { saveLabels = {}, saveDamageLabel = damageLabel, halfLabel = "half on a success", conditionsLabel = "Conditions" } = section;
   const actions = [...context.unit.actions.values()].filter((action) => !exclude.includes(action.name));
   if (actions.length === 0) return null;
   return h(
@@ -210,9 +220,23 @@ function renderActions(section, context) {
       "dl",
       null,
       actions.map((action) => {
-        const check = summarizeRoll(action.check.roll, context.stats);
-        const bonus = bonusDie !== undefined && check.text.split(" ")[0] === bonusDie && !/d/.test(check.text.slice(bonusDie.length));
-        const checkLabel = action.check.tags.map((tag) => checkLabels[tag]).find((text) => text !== undefined) ?? "Check";
+        let roll;
+        if (action.check !== null) {
+          const check = summarizeRoll(action.check.roll, context.stats);
+          const bonus = bonusDie !== undefined && check.text.split(" ")[0] === bonusDie && !/d/.test(check.text.slice(bonusDie.length));
+          const checkLabel = action.check.tags.map((tag) => checkLabels[tag]).find((text) => text !== undefined) ?? "Check";
+          roll = h(
+            "span",
+            { class: "tt-action-check" },
+            `${checkLabel}: ${bonus ? signed(check.constant) : check.text}`,
+            action.against === null || againstLabel === null ? null : ` ${againstLabel} ${humanize(action.against)}`,
+          );
+        } else {
+          const save = /** @type {import("../units/templates.js").ActionSave} */ (action.save);
+          const dc = summarizeRoll(save.dc, context.stats).text;
+          roll = h("span", { class: "tt-action-save", "data-check": save.check }, `${saveLabels[save.check] ?? "Save"}: DC ${dc}`);
+        }
+        const half = action.onSuccess === "half" ? ` (${halfLabel})` : null;
         const parts = action.damage.map((part, i) => {
           const summary = summarizeRoll(part.roll, context.stats);
           const amount = summary.average === null || summary.text === String(summary.constant) ? summary.text : `${summary.average} (${summary.text})`;
@@ -231,13 +255,13 @@ function renderActions(section, context) {
           h(
             "dd",
             null,
-            h(
-              "span",
-              { class: "tt-action-check" },
-              `${checkLabel}: ${bonus ? signed(check.constant) : check.text}`,
-              action.against === null || againstLabel === null ? null : ` ${againstLabel} ${humanize(action.against)}`,
-            ),
-            parts.length === 0 ? null : [". ", h("span", { class: "tt-action-hit" }, `${damageLabel}: `, parts)],
+            roll,
+            parts.length === 0
+              ? null
+              : [". ", h("span", { class: "tt-action-hit" }, `${action.check === null ? saveDamageLabel : damageLabel}: `, parts, half)],
+            action.conditions.length === 0
+              ? null
+              : [". ", h("span", { class: "tt-action-conditions" }, `${conditionsLabel}: ${action.conditions.map(humanize).join(", ")}`)],
           ),
         );
       }),

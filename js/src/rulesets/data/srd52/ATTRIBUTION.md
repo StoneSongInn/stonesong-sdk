@@ -14,12 +14,21 @@ does not reproduce the SRD's text. Specifically:
   restated as formulas, data, and hooks. See `spec/srd52.md`.
 - The Proficiency Bonus is computed by a formula for levels 1 to 20; creatures
   set it directly from their stat blocks.
-- The ready-made units Giant Rat, Guard, Goblin Warrior, Zombie, and Skeleton
-  are adapted from the SRD 5.2.1's stat blocks. Only ability scores, Armor
-  Class, average Hit Points, Proficiency Bonus, experience points, saving throw
-  and skill proficiencies, creature size and type, damage vulnerabilities and
-  immunities, and attack actions are included. Traits (such as Pack Tactics
-  and Undead Fortitude), bonus actions, speeds, senses, languages, gear,
-  alignment, condition immunities, attack reach and range, and Challenge
-  Rating are omitted. The Guard's spear is split into a melee and a thrown
-  action.
+- The conditions Blinded, Charmed, Deafened, Frightened, Grappled,
+  Incapacitated, Invisible, Paralyzed, Petrified, Poisoned, Prone, Restrained,
+  Stunned, and Unconscious are restated as data: only their effects on D20
+  Tests, attacks against the creature, automatic failures and critical hits,
+  resistance, and condition immunity are included. Effects on movement,
+  speed, actions and reactions, senses, concentration, and the source of an
+  effect are omitted; "within 5 feet" is approximated as a melee attack.
+  Exhaustion is not included.
+- The ready-made units Giant Rat, Guard, Goblin Warrior, Zombie, Skeleton,
+  Giant Centipede, and Ice Mephit are adapted from the SRD 5.2.1's stat blocks.
+  Only ability scores, Armor Class, average Hit Points, Proficiency Bonus,
+  experience points, saving throw and skill proficiencies, creature size and
+  type, damage vulnerabilities and immunities, condition immunities, attack
+  and saving throw actions, and the Zombie's Undead Fortitude are included.
+  Other traits (such as Pack Tactics and the Ice Mephit's Death Burst), bonus
+  actions, recharge, speeds, senses, languages, gear, alignment, attack reach
+  and range, areas of effect, and Challenge Rating are omitted. The Guard's
+  spear is split into a melee and a thrown action.

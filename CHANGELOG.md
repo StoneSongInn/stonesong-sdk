@@ -6,6 +6,26 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Save actions: the target makes a saving throw against a DC from the actor's
+  stats, taking full damage on a failure and half or none on a success.
+- Conditions as ruleset data, with included conditions, blocking tags,
+  modifiers on the unit, and incoming modifiers on attacks against it; units
+  gain `add_condition`, `remove_condition`, `active_conditions`, and
+  `effective_tags`. Actions can add conditions when they land.
+- `take_damage` accepts tags and a random source; intake hooks can make checks,
+  listed in the intake result's `checks`.
+- `srd52` 0.2.0: the fourteen SRD conditions (Exhaustion excepted), automatic
+  failures and automatic critical hits, condition immunities, Undead
+  Fortitude, and the Giant Centipede and Ice Mephit.
+- The `unknown_condition` error code.
+
+### Changed
+
+- The intake result has `checks`, the action result `conditions`, and
+  normalized templates and serialized units `conditions`.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

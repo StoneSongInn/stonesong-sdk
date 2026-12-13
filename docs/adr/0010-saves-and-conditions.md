@@ -1,6 +1,6 @@
 # ADR-0010: Saving-throw actions, conditions, and rolls during damage intake
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-13
 
 ## Context

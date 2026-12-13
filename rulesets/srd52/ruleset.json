@@ -1,7 +1,7 @@
 {
   "id": "srd52",
   "name": "Fifth edition (SRD 5.2.1)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "CC-BY-4.0",
   "extends": "core",
   "stats": {
@@ -484,6 +484,313 @@
       ]
     }
   },
+  "conditions": {
+    "blinded": {
+      "modifiers": [
+        {
+          "id": "blinded.attack_roll",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "disadvantage"
+        }
+      ],
+      "incoming": [
+        {
+          "id": "blinded.attacked",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "advantage"
+        }
+      ],
+      "blocked_by": [
+        "immunity.condition.blinded"
+      ]
+    },
+    "charmed": {
+      "blocked_by": [
+        "immunity.condition.charmed"
+      ]
+    },
+    "deafened": {
+      "blocked_by": [
+        "immunity.condition.deafened"
+      ]
+    },
+    "frightened": {
+      "modifiers": [
+        {
+          "id": "frightened.ability_check",
+          "target": "#ability_check",
+          "operation": "tag",
+          "value": "disadvantage"
+        },
+        {
+          "id": "frightened.attack_roll",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "disadvantage"
+        }
+      ],
+      "blocked_by": [
+        "immunity.condition.frightened"
+      ]
+    },
+    "grappled": {
+      "blocked_by": [
+        "immunity.condition.grappled"
+      ]
+    },
+    "incapacitated": {
+      "modifiers": [
+        {
+          "id": "incapacitated.initiative",
+          "target": "#initiative",
+          "operation": "tag",
+          "value": "disadvantage"
+        }
+      ],
+      "blocked_by": [
+        "immunity.condition.incapacitated"
+      ]
+    },
+    "invisible": {
+      "modifiers": [
+        {
+          "id": "invisible.attack_roll",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "advantage"
+        },
+        {
+          "id": "invisible.initiative",
+          "target": "#initiative",
+          "operation": "tag",
+          "value": "advantage"
+        }
+      ],
+      "incoming": [
+        {
+          "id": "invisible.attacked",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "disadvantage"
+        }
+      ],
+      "blocked_by": [
+        "immunity.condition.invisible"
+      ]
+    },
+    "paralyzed": {
+      "modifiers": [
+        {
+          "id": "paralyzed.save_str",
+          "target": "check.save.str",
+          "operation": "tag",
+          "value": "automatic_failure"
+        },
+        {
+          "id": "paralyzed.save_dex",
+          "target": "check.save.dex",
+          "operation": "tag",
+          "value": "automatic_failure"
+        }
+      ],
+      "incoming": [
+        {
+          "id": "paralyzed.attacked",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "advantage"
+        },
+        {
+          "id": "paralyzed.critical",
+          "target": "#melee",
+          "operation": "tag",
+          "value": "critical_on_hit"
+        }
+      ],
+      "includes": [
+        "incapacitated"
+      ],
+      "blocked_by": [
+        "immunity.condition.paralyzed"
+      ]
+    },
+    "petrified": {
+      "modifiers": [
+        {
+          "id": "petrified.save_str",
+          "target": "check.save.str",
+          "operation": "tag",
+          "value": "automatic_failure"
+        },
+        {
+          "id": "petrified.save_dex",
+          "target": "check.save.dex",
+          "operation": "tag",
+          "value": "automatic_failure"
+        }
+      ],
+      "incoming": [
+        {
+          "id": "petrified.attacked",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "advantage"
+        }
+      ],
+      "tags": [
+        "immunity.condition.poisoned",
+        "resistance.all"
+      ],
+      "includes": [
+        "incapacitated"
+      ],
+      "blocked_by": [
+        "immunity.condition.petrified"
+      ]
+    },
+    "poisoned": {
+      "modifiers": [
+        {
+          "id": "poisoned.attack_roll",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "disadvantage"
+        },
+        {
+          "id": "poisoned.ability_check",
+          "target": "#ability_check",
+          "operation": "tag",
+          "value": "disadvantage"
+        }
+      ],
+      "blocked_by": [
+        "immunity.condition.poisoned"
+      ]
+    },
+    "prone": {
+      "modifiers": [
+        {
+          "id": "prone.attack_roll",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "disadvantage"
+        }
+      ],
+      "incoming": [
+        {
+          "id": "prone.attacked_melee",
+          "target": "#melee",
+          "operation": "tag",
+          "value": "advantage"
+        },
+        {
+          "id": "prone.attacked_ranged",
+          "target": "#ranged",
+          "operation": "tag",
+          "value": "disadvantage"
+        }
+      ],
+      "blocked_by": [
+        "immunity.condition.prone"
+      ]
+    },
+    "restrained": {
+      "modifiers": [
+        {
+          "id": "restrained.attack_roll",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "disadvantage"
+        },
+        {
+          "id": "restrained.save_dex",
+          "target": "check.save.dex",
+          "operation": "tag",
+          "value": "disadvantage"
+        }
+      ],
+      "incoming": [
+        {
+          "id": "restrained.attacked",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "advantage"
+        }
+      ],
+      "blocked_by": [
+        "immunity.condition.restrained"
+      ]
+    },
+    "stunned": {
+      "modifiers": [
+        {
+          "id": "stunned.save_str",
+          "target": "check.save.str",
+          "operation": "tag",
+          "value": "automatic_failure"
+        },
+        {
+          "id": "stunned.save_dex",
+          "target": "check.save.dex",
+          "operation": "tag",
+          "value": "automatic_failure"
+        }
+      ],
+      "incoming": [
+        {
+          "id": "stunned.attacked",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "advantage"
+        }
+      ],
+      "includes": [
+        "incapacitated"
+      ],
+      "blocked_by": [
+        "immunity.condition.stunned"
+      ]
+    },
+    "unconscious": {
+      "modifiers": [
+        {
+          "id": "unconscious.save_str",
+          "target": "check.save.str",
+          "operation": "tag",
+          "value": "automatic_failure"
+        },
+        {
+          "id": "unconscious.save_dex",
+          "target": "check.save.dex",
+          "operation": "tag",
+          "value": "automatic_failure"
+        }
+      ],
+      "incoming": [
+        {
+          "id": "unconscious.attacked",
+          "target": "#attack_roll",
+          "operation": "tag",
+          "value": "advantage"
+        },
+        {
+          "id": "unconscious.critical",
+          "target": "#melee",
+          "operation": "tag",
+          "value": "critical_on_hit"
+        }
+      ],
+      "includes": [
+        "incapacitated",
+        "prone"
+      ],
+      "blocked_by": [
+        "immunity.condition.unconscious"
+      ]
+    }
+  },
   "damage": {
     "resource": "hit_points",
     "buffers": [
@@ -491,6 +798,70 @@
     ]
   },
   "units": {
+    "giant_centipede": {
+      "name": "Giant Centipede",
+      "tags": [
+        "beast",
+        "size.small"
+      ],
+      "stats": {
+        "ability.str": {
+          "base": 5
+        },
+        "ability.dex": {
+          "base": 14
+        },
+        "ability.con": {
+          "base": 12
+        },
+        "ability.int": {
+          "base": 1
+        },
+        "ability.wis": {
+          "base": 7
+        },
+        "ability.cha": {
+          "base": 3
+        },
+        "armor_class": {
+          "base": 14
+        },
+        "hit_point_maximum": {
+          "base": 9
+        },
+        "proficiency_bonus": {
+          "base": 2
+        },
+        "xp": {
+          "base": 50
+        }
+      },
+      "actions": {
+        "bite": {
+          "check": {
+            "roll": "1d20 + ability.dex_mod + proficiency_bonus",
+            "tags": [
+              "attack_roll",
+              "melee",
+              "weapon"
+            ]
+          },
+          "against": "armor_class",
+          "damage": [
+            {
+              "type": "piercing",
+              "roll": "1d4 + ability.dex_mod",
+              "tags": [
+                "weapon"
+              ]
+            }
+          ],
+          "conditions": [
+            "poisoned"
+          ]
+        }
+      }
+    },
     "giant_rat": {
       "name": "Giant Rat",
       "tags": [
@@ -550,90 +921,6 @@
             {
               "type": "piercing",
               "roll": "1d4 + ability.dex_mod",
-              "tags": [
-                "weapon"
-              ]
-            }
-          ]
-        }
-      }
-    },
-    "guard": {
-      "name": "Guard",
-      "tags": [
-        "humanoid",
-        "size.medium"
-      ],
-      "stats": {
-        "ability.str": {
-          "base": 13
-        },
-        "ability.dex": {
-          "base": 12
-        },
-        "ability.con": {
-          "base": 12
-        },
-        "ability.int": {
-          "base": 10
-        },
-        "ability.wis": {
-          "base": 11
-        },
-        "ability.cha": {
-          "base": 10
-        },
-        "armor_class": {
-          "base": 16
-        },
-        "hit_point_maximum": {
-          "base": 11
-        },
-        "proficiency_bonus": {
-          "base": 2
-        },
-        "xp": {
-          "base": 25
-        },
-        "proficiency.skill.perception": {
-          "base": 1
-        }
-      },
-      "actions": {
-        "spear": {
-          "check": {
-            "roll": "1d20 + ability.str_mod + proficiency_bonus",
-            "tags": [
-              "attack_roll",
-              "melee",
-              "weapon"
-            ]
-          },
-          "against": "armor_class",
-          "damage": [
-            {
-              "type": "piercing",
-              "roll": "1d6 + ability.str_mod",
-              "tags": [
-                "weapon"
-              ]
-            }
-          ]
-        },
-        "spear_thrown": {
-          "check": {
-            "roll": "1d20 + ability.str_mod + proficiency_bonus",
-            "tags": [
-              "attack_roll",
-              "ranged",
-              "weapon"
-            ]
-          },
-          "against": "armor_class",
-          "damage": [
-            {
-              "type": "piercing",
-              "roll": "1d6 + ability.str_mod",
               "tags": [
                 "weapon"
               ]
@@ -737,50 +1024,49 @@
         }
       }
     },
-    "zombie": {
-      "name": "Zombie",
+    "guard": {
+      "name": "Guard",
       "tags": [
-        "immunity.poison",
-        "size.medium",
-        "undead"
+        "humanoid",
+        "size.medium"
       ],
       "stats": {
         "ability.str": {
           "base": 13
         },
         "ability.dex": {
-          "base": 6
+          "base": 12
         },
         "ability.con": {
-          "base": 16
+          "base": 12
         },
         "ability.int": {
-          "base": 3
+          "base": 10
         },
         "ability.wis": {
-          "base": 6
+          "base": 11
         },
         "ability.cha": {
-          "base": 5
+          "base": 10
         },
         "armor_class": {
-          "base": 8
+          "base": 16
         },
         "hit_point_maximum": {
-          "base": 15
+          "base": 11
         },
         "proficiency_bonus": {
           "base": 2
         },
         "xp": {
-          "base": 50
+          "base": 25
         },
-        "proficiency.save.wis": {
+        "proficiency.skill.perception": {
           "base": 1
         }
       },
       "actions": {
-        "slam": {
+        "spear": {
           "check": {
             "roll": "1d20 + ability.str_mod + proficiency_bonus",
             "tags": [
@@ -792,8 +1078,28 @@
           "against": "armor_class",
           "damage": [
             {
-              "type": "bludgeoning",
-              "roll": "1d8 + ability.str_mod",
+              "type": "piercing",
+              "roll": "1d6 + ability.str_mod",
+              "tags": [
+                "weapon"
+              ]
+            }
+          ]
+        },
+        "spear_thrown": {
+          "check": {
+            "roll": "1d20 + ability.str_mod + proficiency_bonus",
+            "tags": [
+              "attack_roll",
+              "ranged",
+              "weapon"
+            ]
+          },
+          "against": "armor_class",
+          "damage": [
+            {
+              "type": "piercing",
+              "roll": "1d6 + ability.str_mod",
               "tags": [
                 "weapon"
               ]
@@ -802,9 +1108,100 @@
         }
       }
     },
+    "ice_mephit": {
+      "name": "Ice Mephit",
+      "tags": [
+        "elemental",
+        "immunity.cold",
+        "immunity.condition.exhaustion",
+        "immunity.condition.poisoned",
+        "immunity.poison",
+        "size.small",
+        "vulnerability.fire"
+      ],
+      "stats": {
+        "ability.str": {
+          "base": 7
+        },
+        "ability.dex": {
+          "base": 13
+        },
+        "ability.con": {
+          "base": 10
+        },
+        "ability.int": {
+          "base": 9
+        },
+        "ability.wis": {
+          "base": 11
+        },
+        "ability.cha": {
+          "base": 12
+        },
+        "armor_class": {
+          "base": 11
+        },
+        "hit_point_maximum": {
+          "base": 21
+        },
+        "proficiency_bonus": {
+          "base": 2
+        },
+        "xp": {
+          "base": 100
+        },
+        "proficiency.skill.perception": {
+          "base": 1
+        },
+        "proficiency.skill.stealth": {
+          "base": 1
+        }
+      },
+      "actions": {
+        "claw": {
+          "check": {
+            "roll": "1d20 + ability.dex_mod + proficiency_bonus",
+            "tags": [
+              "attack_roll",
+              "melee",
+              "weapon"
+            ]
+          },
+          "against": "armor_class",
+          "damage": [
+            {
+              "type": "slashing",
+              "roll": "1d4 + ability.dex_mod",
+              "tags": [
+                "weapon"
+              ]
+            },
+            {
+              "type": "cold",
+              "roll": "1d4"
+            }
+          ]
+        },
+        "frost_breath": {
+          "save": {
+            "check": "check.save.con",
+            "dc": "8 + ability.con_mod + proficiency_bonus"
+          },
+          "on_success": "half",
+          "damage": [
+            {
+              "type": "cold",
+              "roll": "3d4"
+            }
+          ]
+        }
+      }
+    },
     "skeleton": {
       "name": "Skeleton",
       "tags": [
+        "immunity.condition.exhaustion",
+        "immunity.condition.poisoned",
         "immunity.poison",
         "size.medium",
         "undead",
@@ -877,6 +1274,74 @@
             {
               "type": "piercing",
               "roll": "1d6 + ability.dex_mod",
+              "tags": [
+                "weapon"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "zombie": {
+      "name": "Zombie",
+      "tags": [
+        "immunity.condition.exhaustion",
+        "immunity.condition.poisoned",
+        "immunity.poison",
+        "size.medium",
+        "trait.undead_fortitude",
+        "undead"
+      ],
+      "stats": {
+        "ability.str": {
+          "base": 13
+        },
+        "ability.dex": {
+          "base": 6
+        },
+        "ability.con": {
+          "base": 16
+        },
+        "ability.int": {
+          "base": 3
+        },
+        "ability.wis": {
+          "base": 6
+        },
+        "ability.cha": {
+          "base": 5
+        },
+        "armor_class": {
+          "base": 8
+        },
+        "hit_point_maximum": {
+          "base": 15
+        },
+        "proficiency_bonus": {
+          "base": 2
+        },
+        "xp": {
+          "base": 50
+        },
+        "proficiency.save.wis": {
+          "base": 1
+        }
+      },
+      "actions": {
+        "slam": {
+          "check": {
+            "roll": "1d20 + ability.str_mod + proficiency_bonus",
+            "tags": [
+              "attack_roll",
+              "melee",
+              "weapon"
+            ]
+          },
+          "against": "armor_class",
+          "damage": [
+            {
+              "type": "bludgeoning",
+              "roll": "1d8 + ability.str_mod",
               "tags": [
                 "weapon"
               ]

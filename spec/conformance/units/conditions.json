@@ -1,0 +1,922 @@
+{
+  "description": "Create a unit from the template below (or the case's own template), then run the operations in order: add_condition / remove_condition (name) give whether the list changed; active_conditions and effective_tags give sorted names; variables gives resolved stat values; check (check, seed) gives a check result. Results give each operation's result and the serialized unit. See spec/units.md (Conditions).",
+  "template": {
+    "stats": {
+      "ability.str": {
+        "base": 14
+      },
+      "ability.str_mod": {
+        "formula": "(ability.str - 10) / 2"
+      },
+      "proficiency": {
+        "base": 2
+      },
+      "armor_class": {
+        "base": 12
+      },
+      "hit_point_maximum": {
+        "base": 20
+      },
+      "save_bonus": {
+        "base": 1
+      }
+    },
+    "resources": {
+      "hit_points": {
+        "maximum": "hit_point_maximum"
+      },
+      "temporary_hit_points": {
+        "maximum": "1000",
+        "initial": "0"
+      }
+    },
+    "checks": {
+      "save.con": {
+        "roll": "1d20 + save_bonus",
+        "tags": [
+          "saving_throw"
+        ]
+      }
+    },
+    "actions": {
+      "strike": {
+        "check": {
+          "roll": "1d20 + ability.str_mod + proficiency",
+          "tags": [
+            "attack",
+            "melee"
+          ]
+        },
+        "against": "armor_class",
+        "damage": [
+          {
+            "type": "slashing",
+            "roll": "1d6 + ability.str_mod",
+            "tags": [
+              "weapon"
+            ]
+          },
+          {
+            "type": "fire",
+            "roll": "1d4",
+            "when": "flaming"
+          }
+        ]
+      },
+      "shove": {
+        "check": {
+          "roll": "1d20 + ability.str_mod"
+        },
+        "against": "armor_class"
+      },
+      "bolt": {
+        "check": {
+          "roll": "1d20"
+        },
+        "damage": [
+          {
+            "type": "force",
+            "roll": "2d4"
+          }
+        ]
+      },
+      "gaze": {
+        "check": {
+          "roll": "1d20"
+        },
+        "against": "willpower",
+        "damage": [
+          {
+            "type": "psychic",
+            "roll": "1"
+          }
+        ]
+      },
+      "breath": {
+        "save": {
+          "check": "save.con",
+          "dc": "10 + proficiency"
+        },
+        "on_success": "half",
+        "damage": [
+          {
+            "type": "cold",
+            "roll": "4d6"
+          },
+          {
+            "type": "acid",
+            "roll": "3"
+          }
+        ]
+      },
+      "freeze": {
+        "save": {
+          "check": "save.con",
+          "dc": "10 + proficiency"
+        },
+        "damage": [
+          {
+            "type": "cold",
+            "roll": "2d6"
+          }
+        ]
+      },
+      "glare": {
+        "save": {
+          "check": "save.con",
+          "dc": "10 + proficiency"
+        },
+        "conditions": [
+          "dazed"
+        ]
+      },
+      "sting": {
+        "check": {
+          "roll": "1d20 + ability.str_mod + proficiency",
+          "tags": [
+            "attack",
+            "melee"
+          ]
+        },
+        "against": "armor_class",
+        "damage": [
+          {
+            "type": "piercing",
+            "roll": "1"
+          }
+        ],
+        "conditions": [
+          "sleepy",
+          "dazed"
+        ]
+      },
+      "curse": {
+        "save": {
+          "check": "save.wis",
+          "dc": "12"
+        },
+        "conditions": [
+          "dazed"
+        ]
+      },
+      "hex": {
+        "check": {
+          "roll": "1d20"
+        },
+        "conditions": [
+          "missing"
+        ]
+      },
+      "bad_dc": {
+        "save": {
+          "check": "save.con",
+          "dc": "nope"
+        }
+      }
+    },
+    "conditions": {
+      "dazed": {
+        "modifiers": [
+          {
+            "id": "dazed.armor",
+            "target": "armor_class",
+            "operation": "add",
+            "value": "-2"
+          },
+          {
+            "id": "dazed.slow",
+            "target": "#saving_throw",
+            "operation": "add",
+            "value": "-3"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "dazed.exposed",
+            "target": "#attack",
+            "operation": "add",
+            "value": "5"
+          }
+        ],
+        "blocked_by": [
+          "steady"
+        ]
+      },
+      "sleepy": {
+        "includes": [
+          "dazed"
+        ],
+        "tags": [
+          "drowsy"
+        ]
+      },
+      "marked": {
+        "incoming": [
+          {
+            "id": "marked.attack",
+            "target": "#attack",
+            "operation": "add",
+            "value": "1"
+          },
+          {
+            "id": "marked.save",
+            "target": "save.con",
+            "operation": "add",
+            "value": "50"
+          }
+        ]
+      },
+      "warded": {
+        "tags": [
+          "steady"
+        ],
+        "modifiers": [
+          {
+            "id": "warded.soak",
+            "target": "#damage_taken",
+            "operation": "add",
+            "value": "-1"
+          }
+        ]
+      }
+    },
+    "damage": {
+      "resource": "hit_points",
+      "buffers": [
+        "temporary_hit_points"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "adding and removing",
+      "unit": {
+        "id": "target"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "dazed"
+        },
+        {
+          "op": "add_condition",
+          "name": "dazed"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        },
+        {
+          "op": "remove_condition",
+          "name": "dazed"
+        },
+        {
+          "op": "remove_condition",
+          "name": "dazed"
+        },
+        {
+          "op": "active_conditions"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          false,
+          [
+            "dazed"
+          ],
+          [
+            "condition.dazed"
+          ],
+          true,
+          false,
+          []
+        ],
+        "unit": {
+          "id": "target",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {},
+          "actions": {},
+          "modifiers": [],
+          "conditions": []
+        }
+      }
+    },
+    {
+      "name": "included conditions are active and tagged",
+      "unit": {
+        "id": "target",
+        "tags": [
+          "brave"
+        ]
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "sleepy"
+        },
+        {
+          "op": "active_conditions"
+        },
+        {
+          "op": "effective_tags"
+        },
+        {
+          "op": "remove_condition",
+          "name": "dazed"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          [
+            "dazed",
+            "sleepy"
+          ],
+          [
+            "brave",
+            "condition.dazed",
+            "condition.sleepy",
+            "drowsy"
+          ],
+          false
+        ],
+        "unit": {
+          "id": "target",
+          "name": "",
+          "tags": [
+            "brave"
+          ],
+          "stats": {},
+          "resources": {},
+          "actions": {},
+          "modifiers": [],
+          "conditions": [
+            "sleepy"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a condition counts once however it is reached",
+      "unit": {
+        "id": "target"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "dazed"
+        },
+        {
+          "op": "add_condition",
+          "name": "sleepy"
+        },
+        {
+          "op": "variables"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          true,
+          {
+            "ability.str": 14,
+            "ability.str_mod": 2,
+            "armor_class": 10,
+            "hit_point_maximum": 20,
+            "proficiency": 2,
+            "save_bonus": 1
+          }
+        ],
+        "unit": {
+          "id": "target",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {
+            "hit_points": {
+              "current": 20
+            },
+            "temporary_hit_points": {
+              "current": 0
+            }
+          },
+          "actions": {},
+          "modifiers": [],
+          "conditions": [
+            "dazed",
+            "sleepy"
+          ]
+        }
+      }
+    },
+    {
+      "name": "condition modifiers apply to checks",
+      "unit": {
+        "id": "target"
+      },
+      "operations": [
+        {
+          "op": "check",
+          "check": "save.con",
+          "seed": 42
+        },
+        {
+          "op": "add_condition",
+          "name": "dazed"
+        },
+        {
+          "op": "check",
+          "check": "save.con",
+          "seed": 42
+        }
+      ],
+      "result": {
+        "results": [
+          {
+            "name": "save.con",
+            "expression": "(1d20 + save_bonus)",
+            "roll": {
+              "expression": "(1d20 + save_bonus)",
+              "total": 16,
+              "dice": [
+                {
+                  "notation": "1d20",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 20,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 15,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 15
+                }
+              ]
+            },
+            "total": 16,
+            "target_number": null,
+            "comparator": "at_least",
+            "success": null,
+            "margin": null,
+            "applied": [],
+            "suppressed": [],
+            "tags": []
+          },
+          true,
+          {
+            "name": "save.con",
+            "expression": "(1d20 + save_bonus) + (-3)",
+            "roll": {
+              "expression": "(1d20 + save_bonus) + (-3)",
+              "total": 13,
+              "dice": [
+                {
+                  "notation": "1d20",
+                  "position": 1,
+                  "count": 1,
+                  "sides": 20,
+                  "selector": null,
+                  "rolls": [
+                    {
+                      "value": 15,
+                      "kept": true
+                    }
+                  ],
+                  "subtotal": 15
+                }
+              ]
+            },
+            "total": 13,
+            "target_number": null,
+            "comparator": "at_least",
+            "success": null,
+            "margin": null,
+            "applied": [
+              "dazed.slow"
+            ],
+            "suppressed": [],
+            "tags": []
+          }
+        ],
+        "unit": {
+          "id": "target",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {
+            "hit_points": {
+              "current": 20
+            },
+            "temporary_hit_points": {
+              "current": 0
+            }
+          },
+          "actions": {},
+          "modifiers": [],
+          "conditions": [
+            "dazed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "blocked by the unit's own tags",
+      "unit": {
+        "id": "target",
+        "tags": [
+          "steady"
+        ]
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "dazed"
+        }
+      ],
+      "result": {
+        "results": [
+          false
+        ],
+        "unit": {
+          "id": "target",
+          "name": "",
+          "tags": [
+            "steady"
+          ],
+          "stats": {},
+          "resources": {},
+          "actions": {},
+          "modifiers": [],
+          "conditions": []
+        }
+      }
+    },
+    {
+      "name": "blocked by another condition's tags",
+      "unit": {
+        "id": "target"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "warded"
+        },
+        {
+          "op": "add_condition",
+          "name": "dazed"
+        },
+        {
+          "op": "effective_tags"
+        }
+      ],
+      "result": {
+        "results": [
+          true,
+          false,
+          [
+            "condition.warded",
+            "steady"
+          ]
+        ],
+        "unit": {
+          "id": "target",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {},
+          "actions": {},
+          "modifiers": [],
+          "conditions": [
+            "warded"
+          ]
+        }
+      }
+    },
+    {
+      "name": "conditions given in unit data, duplicates dropped",
+      "unit": {
+        "id": "target",
+        "conditions": [
+          "sleepy",
+          "marked",
+          "sleepy"
+        ]
+      },
+      "operations": [
+        {
+          "op": "active_conditions"
+        }
+      ],
+      "result": {
+        "results": [
+          [
+            "dazed",
+            "marked",
+            "sleepy"
+          ]
+        ],
+        "unit": {
+          "id": "target",
+          "name": "",
+          "tags": [],
+          "stats": {},
+          "resources": {},
+          "actions": {},
+          "modifiers": [],
+          "conditions": [
+            "sleepy",
+            "marked"
+          ]
+        }
+      }
+    },
+    {
+      "name": "a blocked condition given in unit data is kept",
+      "unit": {
+        "id": "target",
+        "tags": [
+          "steady"
+        ],
+        "conditions": [
+          "dazed"
+        ]
+      },
+      "operations": [
+        {
+          "op": "active_conditions"
+        }
+      ],
+      "result": {
+        "results": [
+          [
+            "dazed"
+          ]
+        ],
+        "unit": {
+          "id": "target",
+          "name": "",
+          "tags": [
+            "steady"
+          ],
+          "stats": {},
+          "resources": {},
+          "actions": {},
+          "modifiers": [],
+          "conditions": [
+            "dazed"
+          ]
+        }
+      }
+    },
+    {
+      "name": "unknown condition in unit data",
+      "unit": {
+        "id": "target",
+        "conditions": [
+          "cursed"
+        ]
+      },
+      "operations": [],
+      "error": {
+        "code": "unknown_condition",
+        "subject": "cursed"
+      }
+    },
+    {
+      "name": "unit conditions not names",
+      "unit": {
+        "id": "target",
+        "conditions": [
+          "Dazed"
+        ]
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "target"
+      }
+    },
+    {
+      "name": "adding an unknown condition",
+      "unit": {
+        "id": "target"
+      },
+      "operations": [
+        {
+          "op": "add_condition",
+          "name": "cursed"
+        }
+      ],
+      "error": {
+        "code": "unknown_condition",
+        "subject": "cursed"
+      }
+    },
+    {
+      "name": "an include the template lacks",
+      "template": {
+        "stats": {},
+        "resources": {},
+        "conditions": {
+          "a": {
+            "includes": [
+              "b"
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "operations": [],
+      "error": {
+        "code": "unknown_condition",
+        "subject": "b"
+      }
+    },
+    {
+      "name": "circular includes",
+      "template": {
+        "stats": {},
+        "resources": {},
+        "conditions": {
+          "b": {
+            "includes": [
+              "a"
+            ]
+          },
+          "a": {
+            "includes": [
+              "c"
+            ]
+          },
+          "c": {
+            "includes": [
+              "b"
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "operations": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "a condition that includes itself",
+      "template": {
+        "stats": {},
+        "resources": {},
+        "conditions": {
+          "z": {},
+          "y": {
+            "includes": [
+              "y"
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "operations": [],
+      "error": {
+        "code": "circular_dependency",
+        "subject": "y"
+      }
+    },
+    {
+      "name": "condition unknown field",
+      "template": {
+        "stats": {},
+        "resources": {},
+        "conditions": {
+          "a": {
+            "duration": 1
+          }
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "condition tags not names",
+      "template": {
+        "stats": {},
+        "resources": {},
+        "conditions": {
+          "a": {
+            "tags": [
+              "Bad"
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    },
+    {
+      "name": "condition name not a name",
+      "template": {
+        "stats": {},
+        "resources": {},
+        "conditions": {
+          "A": {}
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "A"
+      }
+    },
+    {
+      "name": "condition modifiers are validated, modifiers before incoming",
+      "template": {
+        "stats": {},
+        "resources": {},
+        "conditions": {
+          "a": {
+            "modifiers": [
+              {
+                "id": "m",
+                "target": "x",
+                "operation": "triple",
+                "value": "1"
+              }
+            ],
+            "incoming": [
+              {
+                "id": "Bad",
+                "target": "x",
+                "operation": "add",
+                "value": "1"
+              }
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_modifier",
+        "subject": "m"
+      }
+    },
+    {
+      "name": "conditions are validated in name order",
+      "template": {
+        "stats": {},
+        "resources": {},
+        "conditions": {
+          "b": {
+            "tags": [
+              "X"
+            ]
+          },
+          "a": {
+            "tags": [
+              "Y"
+            ]
+          }
+        }
+      },
+      "unit": {
+        "id": "target"
+      },
+      "operations": [],
+      "error": {
+        "code": "invalid_definition",
+        "subject": "a"
+      }
+    }
+  ]
+}

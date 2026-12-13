@@ -3,8 +3,6 @@
 Status: v0 (draft). Conformance vectors:
 [`conformance/rulesets/srd52/`](conformance/rulesets/srd52/).
 
-**Pending implementation (M7, [ADR-0010](../docs/adr/0010-saves-and-conditions.md), proposed):** conditions, hooks 5 to 7, condition immunities and traits, the Giant Centipede and Ice Mephit, and the vector cases they add. These parts have no vectors or implementations yet.
-
 The `srd52` ruleset implements rules from the System Reference Document 5.2.1
 (CC-BY-4.0; see `LEGAL.md` and `rulesets/srd52/ATTRIBUTION.md`). It extends
 `core`. Its data is `rulesets/srd52/ruleset.json`; its hooks are code in each
@@ -124,7 +122,7 @@ lightning, necrotic, piercing, poison, psychic, radiant, slashing, thunder.
 | 4 | intake, `adjust`, 100 | Resistance and Vulnerability; Immunity | For each instance of type `t`: if the unit has tag `immunity.t`, the adjusted amount is 0; otherwise, if it has `resistance.t` or `resistance.all`, halve it (round down); then, if it has `vulnerability.t` or `vulnerability.all`, double it. Runs after the default adjustments ("Order of Application"); multiple instances count once because tags are a set. |
 | 5 | check, `evaluate`, 110 | Saving Throws Affected (Paralyzed, Petrified, Stunned, Unconscious) | If the resolution has tag `automatic_failure` and a target number, the check fails (after hook 2). |
 | 6 | check, `evaluate`, 120 | Automatic Critical Hits (Paralyzed, Unconscious) | For checks tagged `attack_roll` that succeed and have tag `critical_on_hit`, add tag `critical_hit` (so hook 3 doubles the damage dice). |
-| 7 | intake, `apply`, 100 | Undead Fortitude (Zombie) | If the unit has tag `trait.undead_fortitude`; its `hit_points` went from above 0 to 0 in this intake; no instance of type `radiant` has an adjusted amount above 0; and the intake's request tags do not include `critical_hit`: the unit makes its check `check.save.con` (through its check pipeline, with the intake's random source) against target number 5 plus the intake's `total`. The check result is appended to `checks`. On a success, `hit_points` is set to 1 (updating its `changes` entry) and tag `undead_fortitude` is added. |
+| 7 | intake, `apply`, 100 | Undead Fortitude (Zombie) | If the unit has tag `trait.undead_fortitude`; its `hit_points` went from above 0 to 0 in this intake; no instance of type `radiant` has an adjusted amount above 0; and the intake's request tags do not include `critical_hit`: the unit makes its check `check.save.con` (through its check pipeline, with the intake's random source) against target number 5 plus the intake's `total`. The check result is appended to `checks`. On a success, `hit_points` is set to 1, clamped to its bounds (updating its `changes` entry) and tag `undead_fortitude` is added. |
 
 Hooks read a unit's effective tags (see [units](units.md#conditions)), so hook 4
 sees `resistance.all` from Petrified.

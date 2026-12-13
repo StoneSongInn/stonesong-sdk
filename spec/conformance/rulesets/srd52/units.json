@@ -146,6 +146,65 @@
           "unarmed_strike"
         ]
       }
+    },
+    {
+      "name": "giant_centipede",
+      "result": {
+        "variables": {
+          "ability.str_mod": -3,
+          "ability.dex_mod": 2,
+          "ability.con_mod": 1,
+          "ability.int_mod": -5,
+          "ability.wis_mod": -2,
+          "ability.cha_mod": -4,
+          "save.str": -3,
+          "save.dex": 2,
+          "save.con": 1,
+          "save.int": -5,
+          "save.wis": -2,
+          "save.cha": -4,
+          "armor_class": 14,
+          "initiative": 2,
+          "hit_point_maximum": 9,
+          "proficiency_bonus": 2,
+          "xp": 50
+        },
+        "actions": [
+          "bite",
+          "unarmed_strike"
+        ]
+      }
+    },
+    {
+      "name": "ice_mephit",
+      "result": {
+        "variables": {
+          "ability.str_mod": -2,
+          "ability.dex_mod": 1,
+          "ability.con_mod": 0,
+          "ability.int_mod": -1,
+          "ability.wis_mod": 0,
+          "ability.cha_mod": 1,
+          "save.str": -2,
+          "save.dex": 1,
+          "save.con": 0,
+          "save.int": -1,
+          "save.wis": 0,
+          "save.cha": 1,
+          "skill.perception": 2,
+          "skill.stealth": 3,
+          "armor_class": 11,
+          "initiative": 1,
+          "hit_point_maximum": 21,
+          "proficiency_bonus": 2,
+          "xp": 100
+        },
+        "actions": [
+          "claw",
+          "frost_breath",
+          "unarmed_strike"
+        ]
+      }
     }
   ]
 }

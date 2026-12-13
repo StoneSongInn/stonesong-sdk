@@ -112,6 +112,9 @@ type UnitOptions struct {
 	Actions []*ActionDefinition
 	// Modifiers apply to the unit's stats, checks, actions, and damage.
 	Modifiers []*engine.Modifier
+	// Conditions are the unit's active conditions, each defined by the
+	// template; duplicates are dropped, keeping the first.
+	Conditions []string
 	// Pipelines resolve the unit's checks, damage, and damage taken; nil
 	// means NewPipelines().
 	Pipelines *Pipelines
@@ -121,25 +124,27 @@ type UnitOptions struct {
 // mutable and not safe for concurrent use. Every operation resolves the unit
 // first, so it sees current stats and resource bounds.
 type Unit struct {
-	id        string
-	name      string
-	tags      []string
-	template  *UnitTemplate
-	own       map[string]*engine.Stat
-	block     *engine.StatBlock
-	entries   map[string]*ResourceEntry
-	resources []string
-	current   map[string]int64
-	actions   map[string]*ActionDefinition
-	modifiers []*engine.Modifier
-	pipelines *Pipelines
+	id         string
+	name       string
+	tags       []string
+	template   *UnitTemplate
+	own        map[string]*engine.Stat
+	block      *engine.StatBlock
+	entries    map[string]*ResourceEntry
+	resources  []string
+	current    map[string]int64
+	actions    map[string]*ActionDefinition
+	modifiers  []*engine.Modifier
+	conditions []string
+	pipelines  *Pipelines
 }
 
 var emptyTemplate = &UnitTemplate{
-	stats:     map[string]*engine.Stat{},
-	resources: map[string]*ResourceDefinition{},
-	checks:    map[string]*CheckDefinition{},
-	actions:   map[string]*ActionDefinition{},
+	stats:      map[string]*engine.Stat{},
+	resources:  map[string]*ResourceDefinition{},
+	checks:     map[string]*CheckDefinition{},
+	actions:    map[string]*ActionDefinition{},
+	conditions: map[string]*ConditionDefinition{},
 }
 
 // NewUnit creates a unit, validating in the order spec/units.md defines: the
@@ -148,7 +153,10 @@ var emptyTemplate = &UnitTemplate{
 // repeated entry, or an entry without a maximum and without a template
 // definition, is specerr.InvalidDefinition with the resource as subject),
 // then its actions (a repeated name is specerr.InvalidDefinition with that
-// name as subject).
+// name as subject), then its conditions in order (a name the template does
+// not define is specerr.UnknownCondition with that name as subject;
+// duplicates are dropped, keeping the first). A condition one of the unit's
+// own tags blocks is kept: blocking applies only in AddCondition.
 func NewUnit(id string, opts UnitOptions) (*Unit, error) {
 	tags, ok := tagSet(append([]string{}, opts.Tags...))
 	if !engine.IsName(id) || !ok {
@@ -200,6 +208,17 @@ func NewUnit(id string, opts UnitOptions) (*Unit, error) {
 			return nil, errNil
 		}
 	}
+	conditions := []string{}
+	seen := map[string]bool{}
+	for _, condition := range opts.Conditions {
+		if _, defined := template.conditions[condition]; !defined {
+			return nil, unknownCondition(condition)
+		}
+		if !seen[condition] {
+			seen[condition] = true
+			conditions = append(conditions, condition)
+		}
+	}
 
 	pipelines := opts.Pipelines
 	if pipelines == nil {
@@ -217,23 +236,24 @@ func NewUnit(id string, opts UnitOptions) (*Unit, error) {
 		}
 	}
 	return &Unit{
-		id:        id,
-		name:      opts.Name,
-		tags:      tags,
-		template:  template,
-		own:       own,
-		block:     block,
-		entries:   entries,
-		resources: sortedKeys(names),
-		current:   current,
-		actions:   actions,
-		modifiers: append([]*engine.Modifier{}, opts.Modifiers...),
-		pipelines: pipelines,
+		id:         id,
+		name:       opts.Name,
+		tags:       tags,
+		template:   template,
+		own:        own,
+		block:      block,
+		entries:    entries,
+		resources:  sortedKeys(names),
+		current:    current,
+		actions:    actions,
+		modifiers:  append([]*engine.Modifier{}, opts.Modifiers...),
+		conditions: conditions,
+		pipelines:  pipelines,
 	}, nil
 }
 
 var (
-	unitFields  = []string{"id", "name", "tags", "stats", "resources", "actions", "modifiers"}
+	unitFields  = []string{"id", "name", "tags", "stats", "resources", "actions", "modifiers", "conditions"}
 	entryFields = []string{"current", "maximum", "minimum"}
 )
 
@@ -276,7 +296,11 @@ func UnitFromMap(m map[string]any, template *UnitTemplate, pipelines *Pipelines)
 			modifiersOK = false
 		}
 	}
-	if !nameOK || !tagsOK || !statsOK || !resourcesOK || !actionsOK || !modifiersOK {
+	conditions, conditionsOK := []string{}, true
+	if raw, present := m["conditions"]; present {
+		conditions, conditionsOK = nameList(raw)
+	}
+	if !nameOK || !tagsOK || !statsOK || !resourcesOK || !actionsOK || !modifiersOK || !conditionsOK {
 		return nil, invalid(id)
 	}
 
@@ -336,14 +360,15 @@ func UnitFromMap(m map[string]any, template *UnitTemplate, pipelines *Pipelines)
 		modifiers = append(modifiers, modifier)
 	}
 	return NewUnit(id, UnitOptions{
-		Template:  template,
-		Name:      name,
-		Tags:      tagList,
-		Stats:     own,
-		Resources: entries,
-		Actions:   actionList,
-		Modifiers: modifiers,
-		Pipelines: pipelines,
+		Template:   template,
+		Name:       name,
+		Tags:       tagList,
+		Stats:      own,
+		Resources:  entries,
+		Actions:    actionList,
+		Modifiers:  modifiers,
+		Conditions: conditions,
+		Pipelines:  pipelines,
 	})
 }
 
@@ -421,7 +446,7 @@ func (u *Unit) bounds(res string) (minimum, maximum *dice.Expression) {
 // amount was never set starts at its template definition's initial amount,
 // or its maximum if it has none. A failed resolution changes nothing.
 func (u *Unit) Resolve() (*UnitResolution, error) {
-	outcomes, err := u.block.Resolve(u.modifiers)
+	outcomes, err := u.block.Resolve(u.effectiveModifiers())
 	if err != nil {
 		return nil, err
 	}
@@ -535,8 +560,8 @@ type CheckCallOptions struct {
 // Check makes the template's check called name through the unit's check
 // pipeline.
 // The unit's resolved stats are the check's variables, replaced by
-// opts.Variables of the same name; the unit's modifiers come before
-// opts.Modifiers. A name with no check definition is specerr.UnknownCheck;
+// opts.Variables of the same name; the unit's effective modifiers (its own,
+// then its active conditions') come before opts.Modifiers. A name with no check definition is specerr.UnknownCheck;
 // errors from resolving the unit or the check are returned as they are.
 func (u *Unit) Check(name string, opts CheckCallOptions) (*engine.CheckResult, error) {
 	definition, ok := u.template.checks[name]
@@ -550,7 +575,7 @@ func (u *Unit) Check(name string, opts CheckCallOptions) (*engine.CheckResult, e
 	for key, value := range opts.Variables {
 		variables[key] = value
 	}
-	modifiers := append(append([]*engine.Modifier{}, u.modifiers...), opts.Modifiers...)
+	modifiers := append(u.effectiveModifiers(), opts.Modifiers...)
 	request, err := engine.NewCheckRequest(name, definition.roll.Text(), engine.CheckOptions{
 		Tags:         definition.tags,
 		TargetNumber: opts.TargetNumber,
@@ -588,8 +613,8 @@ func (u *Unit) RemoveModifier(id string) bool {
 
 // ToMap returns the unit's own data, as spec/units.md defines, without
 // resolving: "id", "name", "tags", "stats" (the unit's own, normalized),
-// "resources", "actions" (the unit's own, normalized), and "modifiers" (each
-// with all seven fields). A resource
+// "resources", "actions" (the unit's own, normalized), "modifiers" (each
+// with all seven fields), and "conditions" (the unit's own). A resource
 // appears if the unit has an entry for it or once its amount is known.
 func (u *Unit) ToMap() map[string]any {
 	resources := map[string]any{}
@@ -621,12 +646,32 @@ func (u *Unit) ToMap() map[string]any {
 		modifiers[i] = m.ToMap()
 	}
 	return map[string]any{
-		"id":        u.id,
-		"name":      u.name,
-		"tags":      u.Tags(),
-		"stats":     stats,
-		"resources": resources,
-		"actions":   actionMaps(u.actions),
-		"modifiers": modifiers,
+		"id":         u.id,
+		"name":       u.name,
+		"tags":       u.Tags(),
+		"stats":      stats,
+		"resources":  resources,
+		"actions":    actionMaps(u.actions),
+		"modifiers":  modifiers,
+		"conditions": u.Conditions(),
 	}
+}
+
+// nameList converts a list of names, as []string or a decoded JSON array,
+// keeping order and duplicates.
+func nameList(v any) ([]string, bool) {
+	if _, ok := tagSet(v); !ok {
+		return nil, false
+	}
+	switch x := v.(type) {
+	case []string:
+		return append([]string{}, x...), true
+	case []any:
+		out := make([]string, len(x))
+		for i, item := range x {
+			out[i] = item.(string)
+		}
+		return out, true
+	}
+	return nil, false
 }

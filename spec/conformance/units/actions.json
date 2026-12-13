@@ -1,5 +1,5 @@
 {
-  "description": "Create an actor and a target from the template below, then call actor.act(name, target, modifiers?, variables?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result ({check, damage, intake}) and target_resources, the target's resolved resources afterwards. See spec/units.md.",
+  "description": "Create an actor and a target from the template below, then call actor.act(name, target, modifiers?, variables?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result ({check, damage, intake, conditions}) and target_resources, the target's resolved resources afterwards. See spec/units.md.",
   "template": {
     "stats": {
       "ability.str": {
@@ -16,6 +16,9 @@
       },
       "hit_point_maximum": {
         "base": 20
+      },
+      "save_bonus": {
+        "base": 1
       }
     },
     "resources": {
@@ -25,6 +28,14 @@
       "temporary_hit_points": {
         "maximum": "1000",
         "initial": "0"
+      }
+    },
+    "checks": {
+      "save.con": {
+        "roll": "1d20 + save_bonus",
+        "tags": [
+          "saving_throw"
+        ]
       }
     },
     "actions": {
@@ -78,6 +89,153 @@
           {
             "type": "psychic",
             "roll": "1"
+          }
+        ]
+      },
+      "breath": {
+        "save": {
+          "check": "save.con",
+          "dc": "10 + proficiency"
+        },
+        "on_success": "half",
+        "damage": [
+          {
+            "type": "cold",
+            "roll": "4d6"
+          },
+          {
+            "type": "acid",
+            "roll": "3"
+          }
+        ]
+      },
+      "freeze": {
+        "save": {
+          "check": "save.con",
+          "dc": "10 + proficiency"
+        },
+        "damage": [
+          {
+            "type": "cold",
+            "roll": "2d6"
+          }
+        ]
+      },
+      "glare": {
+        "save": {
+          "check": "save.con",
+          "dc": "10 + proficiency"
+        },
+        "conditions": [
+          "dazed"
+        ]
+      },
+      "sting": {
+        "check": {
+          "roll": "1d20 + ability.str_mod + proficiency",
+          "tags": [
+            "attack",
+            "melee"
+          ]
+        },
+        "against": "armor_class",
+        "damage": [
+          {
+            "type": "piercing",
+            "roll": "1"
+          }
+        ],
+        "conditions": [
+          "sleepy",
+          "dazed"
+        ]
+      },
+      "curse": {
+        "save": {
+          "check": "save.wis",
+          "dc": "12"
+        },
+        "conditions": [
+          "dazed"
+        ]
+      },
+      "hex": {
+        "check": {
+          "roll": "1d20"
+        },
+        "conditions": [
+          "missing"
+        ]
+      },
+      "bad_dc": {
+        "save": {
+          "check": "save.con",
+          "dc": "nope"
+        }
+      }
+    },
+    "conditions": {
+      "dazed": {
+        "modifiers": [
+          {
+            "id": "dazed.armor",
+            "target": "armor_class",
+            "operation": "add",
+            "value": "-2"
+          },
+          {
+            "id": "dazed.slow",
+            "target": "#saving_throw",
+            "operation": "add",
+            "value": "-3"
+          }
+        ],
+        "incoming": [
+          {
+            "id": "dazed.exposed",
+            "target": "#attack",
+            "operation": "add",
+            "value": "5"
+          }
+        ],
+        "blocked_by": [
+          "steady"
+        ]
+      },
+      "sleepy": {
+        "includes": [
+          "dazed"
+        ],
+        "tags": [
+          "drowsy"
+        ]
+      },
+      "marked": {
+        "incoming": [
+          {
+            "id": "marked.attack",
+            "target": "#attack",
+            "operation": "add",
+            "value": "1"
+          },
+          {
+            "id": "marked.save",
+            "target": "save.con",
+            "operation": "add",
+            "value": "50"
+          }
+        ]
+      },
+      "warded": {
+        "tags": [
+          "steady"
+        ],
+        "modifiers": [
+          {
+            "id": "warded.soak",
+            "target": "#damage_taken",
+            "operation": "add",
+            "value": "-1"
           }
         ]
       }
@@ -187,8 +345,10 @@
               "applied": -5
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 15,
@@ -250,6 +410,7 @@
         },
         "damage": null,
         "intake": null,
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 20,
@@ -365,8 +526,10 @@
               "applied": -5
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 15,
@@ -428,6 +591,7 @@
         },
         "damage": null,
         "intake": null,
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 20,
@@ -585,8 +749,10 @@
               "applied": -9
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 11,
@@ -711,8 +877,10 @@
               "applied": -4
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 16,
@@ -782,6 +950,7 @@
         },
         "damage": null,
         "intake": null,
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 20,
@@ -903,8 +1072,10 @@
               "applied": -7
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 13,
@@ -1024,8 +1195,10 @@
               "applied": -2
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 18,
@@ -1149,8 +1322,10 @@
               "applied": -2
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 18,
@@ -1217,6 +1392,7 @@
         },
         "damage": null,
         "intake": null,
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 20,
@@ -1311,8 +1487,10 @@
               "applied": -5
             }
           ],
-          "tags": []
+          "tags": [],
+          "checks": []
         },
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 15,
@@ -1377,6 +1555,7 @@
         },
         "damage": null,
         "intake": null,
+        "conditions": [],
         "target_resources": {
           "hit_points": {
             "current": 20,
@@ -1457,6 +1636,1998 @@
         "code": "unknown_variable",
         "position": 0,
         "subject": "bad"
+      }
+    },
+    {
+      "name": "a failed save takes full damage",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "breath"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 7,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 7,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -5,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "breath",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(4d6)",
+              "roll": {
+                "expression": "(4d6)",
+                "total": 10,
+                "dice": [
+                  {
+                    "notation": "4d6",
+                    "position": 1,
+                    "count": 4,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      },
+                      {
+                        "value": 4,
+                        "kept": true
+                      },
+                      {
+                        "value": 1,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 10
+                  }
+                ]
+              },
+              "amount": 10,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "acid",
+              "expression": "(3)",
+              "roll": {
+                "expression": "(3)",
+                "total": 3,
+                "dice": []
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 13,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 10,
+              "adjusted": 10
+            },
+            {
+              "type": "acid",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 13,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 7,
+              "requested": -13,
+              "applied": -13
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 7,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "a successful save takes half damage",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "breath"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 16,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 16,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 4,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "breath",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(4d6)",
+              "roll": {
+                "expression": "(4d6)",
+                "total": 18,
+                "dice": [
+                  {
+                    "notation": "4d6",
+                    "position": 1,
+                    "count": 4,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      },
+                      {
+                        "value": 6,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      },
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 18
+                  }
+                ]
+              },
+              "amount": 18,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "acid",
+              "expression": "(3)",
+              "roll": {
+                "expression": "(3)",
+                "total": 3,
+                "dice": []
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 21,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 9,
+              "adjusted": 9
+            },
+            {
+              "type": "acid",
+              "amount": 1,
+              "adjusted": 1
+            }
+          ],
+          "total": 10,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 10,
+              "requested": -10,
+              "applied": -10
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 10,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "a successful save takes no damage by default",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "freeze"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 16,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 16,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 4,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "a failed save without on_success takes full damage",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "freeze"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 7,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 7,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -5,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "freeze",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(2d6)",
+              "roll": {
+                "expression": "(2d6)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 5
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 15,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 15,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "the dc uses the actor's stats",
+      "actor": {
+        "id": "actor",
+        "stats": {
+          "proficiency": {
+            "base": 20
+          }
+        }
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "breath"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 16,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 16,
+          "target_number": 30,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -14,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "breath",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(4d6)",
+              "roll": {
+                "expression": "(4d6)",
+                "total": 18,
+                "dice": [
+                  {
+                    "notation": "4d6",
+                    "position": 1,
+                    "count": 4,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 3,
+                        "kept": true
+                      },
+                      {
+                        "value": 6,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      },
+                      {
+                        "value": 6,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 18
+                  }
+                ]
+              },
+              "amount": 18,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "acid",
+              "expression": "(3)",
+              "roll": {
+                "expression": "(3)",
+                "total": 3,
+                "dice": []
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 21,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 18,
+              "adjusted": 18
+            },
+            {
+              "type": "acid",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 21,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 0,
+              "requested": -21,
+              "applied": -20
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "call variables reach the dc",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "breath",
+        "variables": {
+          "proficiency": 0
+        }
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 7,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 7,
+          "target_number": 10,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -3,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "breath",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(4d6)",
+              "roll": {
+                "expression": "(4d6)",
+                "total": 10,
+                "dice": [
+                  {
+                    "notation": "4d6",
+                    "position": 1,
+                    "count": 4,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      },
+                      {
+                        "value": 4,
+                        "kept": true
+                      },
+                      {
+                        "value": 1,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 10
+                  }
+                ]
+              },
+              "amount": 10,
+              "applied": [],
+              "suppressed": []
+            },
+            {
+              "type": "acid",
+              "expression": "(3)",
+              "roll": {
+                "expression": "(3)",
+                "total": 3,
+                "dice": []
+              },
+              "amount": 3,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 13,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 10,
+              "adjusted": 10
+            },
+            {
+              "type": "acid",
+              "amount": 3,
+              "adjusted": 3
+            }
+          ],
+          "total": 13,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 7,
+              "requested": -13,
+              "applied": -13
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 7,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "the target's modifiers apply to its save",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "modifiers": [
+          {
+            "id": "grit",
+            "target": "save.con",
+            "operation": "add",
+            "value": "10"
+          }
+        ]
+      },
+      "act": {
+        "name": "freeze"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus) + (10)",
+          "roll": {
+            "expression": "(1d20 + save_bonus) + (10)",
+            "total": 17,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 17,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 5,
+          "applied": [
+            "grit"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "call modifiers apply to the save",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "freeze",
+        "modifiers": [
+          {
+            "id": "luck",
+            "target": "#saving_throw",
+            "operation": "add",
+            "value": "10"
+          }
+        ]
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus) + (10)",
+          "roll": {
+            "expression": "(1d20 + save_bonus) + (10)",
+            "total": 17,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 17,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 5,
+          "applied": [
+            "luck"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "actor tags become vs tags on the save",
+      "actor": {
+        "id": "actor",
+        "tags": [
+          "dragon"
+        ]
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "freeze",
+        "modifiers": [
+          {
+            "id": "ward",
+            "target": "#vs.dragon",
+            "operation": "add",
+            "value": "10"
+          }
+        ]
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus) + (10)",
+          "roll": {
+            "expression": "(1d20 + save_bonus) + (10)",
+            "total": 17,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 17,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 5,
+          "applied": [
+            "ward"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "the actor's condition tags become vs tags on the save",
+      "actor": {
+        "id": "actor",
+        "conditions": [
+          "sleepy"
+        ]
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "freeze",
+        "modifiers": [
+          {
+            "id": "ward",
+            "target": "#vs.drowsy",
+            "operation": "add",
+            "value": "10"
+          }
+        ]
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus) + (10)",
+          "roll": {
+            "expression": "(1d20 + save_bonus) + (10)",
+            "total": 17,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 17,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 5,
+          "applied": [
+            "ward"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "a failed save adds conditions",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "glare"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 7,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 7,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -5,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [
+          "dazed"
+        ],
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "a successful save adds none",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "glare"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 16,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 16,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 4,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "an attack that lands adds conditions",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "sting"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "sting",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 7,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "sting",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1)",
+              "roll": {
+                "expression": "(1)",
+                "total": 1,
+                "dice": []
+              },
+              "amount": 1,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 1,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 1,
+              "adjusted": 1
+            }
+          ],
+          "total": 1,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 19,
+              "requested": -1,
+              "applied": -1
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [
+          "dazed",
+          "sleepy"
+        ],
+        "target_resources": {
+          "hit_points": {
+            "current": 19,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "an attack that misses adds none",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "sting"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "sting",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 10,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 10,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -2,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": null,
+        "intake": null,
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 20,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "blocked conditions are not added",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "tags": [
+          "steady"
+        ]
+      },
+      "act": {
+        "name": "sting"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "sting",
+          "expression": "(1d20 + ability.str_mod + proficiency)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency)",
+            "total": 19,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 19,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 7,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "sting",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1)",
+              "roll": {
+                "expression": "(1)",
+                "total": 1,
+                "dice": []
+              },
+              "amount": 1,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 1,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 1,
+              "adjusted": 1
+            }
+          ],
+          "total": 1,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 19,
+              "requested": -1,
+              "applied": -1
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [
+          "sleepy"
+        ],
+        "target_resources": {
+          "hit_points": {
+            "current": 19,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "conditions already present are not listed",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "conditions": [
+          "dazed"
+        ]
+      },
+      "act": {
+        "name": "sting"
+      },
+      "seed": 42,
+      "result": {
+        "check": {
+          "name": "sting",
+          "expression": "(1d20 + ability.str_mod + proficiency) + (5)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency) + (5)",
+            "total": 24,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 15,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 15
+              }
+            ]
+          },
+          "total": 24,
+          "target_number": 10,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 14,
+          "applied": [
+            "dazed.exposed"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "sting",
+          "parts": [
+            {
+              "type": "piercing",
+              "expression": "(1)",
+              "roll": {
+                "expression": "(1)",
+                "total": 1,
+                "dice": []
+              },
+              "amount": 1,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 1,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "piercing",
+              "amount": 1,
+              "adjusted": 1
+            }
+          ],
+          "total": 1,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 19,
+              "requested": -1,
+              "applied": -1
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [
+          "sleepy"
+        ],
+        "target_resources": {
+          "hit_points": {
+            "current": 19,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "incoming modifiers apply to attacks against the unit",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "conditions": [
+          "dazed"
+        ]
+      },
+      "act": {
+        "name": "strike"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency) + (5)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency) + (5)",
+            "total": 15,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 15,
+          "target_number": 10,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 5,
+          "applied": [
+            "dazed.exposed"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod)",
+                "total": 4,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 2
+                  }
+                ]
+              },
+              "amount": 4,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 4,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 4,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 16,
+              "requested": -4,
+              "applied": -4
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 16,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "incoming modifiers do not apply to saves",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "conditions": [
+          "marked"
+        ]
+      },
+      "act": {
+        "name": "freeze"
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "save.con",
+          "expression": "(1d20 + save_bonus)",
+          "roll": {
+            "expression": "(1d20 + save_bonus)",
+            "total": 7,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 7,
+          "target_number": 12,
+          "comparator": "at_least",
+          "success": false,
+          "margin": -5,
+          "applied": [],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "freeze",
+          "parts": [
+            {
+              "type": "cold",
+              "expression": "(2d6)",
+              "roll": {
+                "expression": "(2d6)",
+                "total": 5,
+                "dice": [
+                  {
+                    "notation": "2d6",
+                    "position": 1,
+                    "count": 2,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      },
+                      {
+                        "value": 3,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 5
+                  }
+                ]
+              },
+              "amount": 5,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 5,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "cold",
+              "amount": 5,
+              "adjusted": 5
+            }
+          ],
+          "total": 5,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 15,
+              "requested": -5,
+              "applied": -5
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 15,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "the target's condition tags become vs tags",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target",
+        "conditions": [
+          "sleepy"
+        ]
+      },
+      "act": {
+        "name": "strike",
+        "modifiers": [
+          {
+            "id": "prey",
+            "target": "#vs.drowsy",
+            "operation": "add",
+            "value": "1"
+          },
+          {
+            "id": "prey2",
+            "target": "#vs.condition.dazed",
+            "operation": "add",
+            "value": "1"
+          }
+        ]
+      },
+      "seed": 0,
+      "result": {
+        "check": {
+          "name": "strike",
+          "expression": "(1d20 + ability.str_mod + proficiency) + (5) + (1) + (1)",
+          "roll": {
+            "expression": "(1d20 + ability.str_mod + proficiency) + (5) + (1) + (1)",
+            "total": 17,
+            "dice": [
+              {
+                "notation": "1d20",
+                "position": 1,
+                "count": 1,
+                "sides": 20,
+                "selector": null,
+                "rolls": [
+                  {
+                    "value": 6,
+                    "kept": true
+                  }
+                ],
+                "subtotal": 6
+              }
+            ]
+          },
+          "total": 17,
+          "target_number": 10,
+          "comparator": "at_least",
+          "success": true,
+          "margin": 7,
+          "applied": [
+            "dazed.exposed",
+            "prey",
+            "prey2"
+          ],
+          "suppressed": [],
+          "tags": []
+        },
+        "damage": {
+          "name": "strike",
+          "parts": [
+            {
+              "type": "slashing",
+              "expression": "(1d6 + ability.str_mod)",
+              "roll": {
+                "expression": "(1d6 + ability.str_mod)",
+                "total": 4,
+                "dice": [
+                  {
+                    "notation": "1d6",
+                    "position": 1,
+                    "count": 1,
+                    "sides": 6,
+                    "selector": null,
+                    "rolls": [
+                      {
+                        "value": 2,
+                        "kept": true
+                      }
+                    ],
+                    "subtotal": 2
+                  }
+                ]
+              },
+              "amount": 4,
+              "applied": [],
+              "suppressed": []
+            }
+          ],
+          "total": 4,
+          "tags": []
+        },
+        "intake": {
+          "instances": [
+            {
+              "type": "slashing",
+              "amount": 4,
+              "adjusted": 4
+            }
+          ],
+          "total": 4,
+          "changes": [
+            {
+              "resource": "hit_points",
+              "before": 20,
+              "after": 16,
+              "requested": -4,
+              "applied": -4
+            }
+          ],
+          "tags": [],
+          "checks": []
+        },
+        "conditions": [],
+        "target_resources": {
+          "hit_points": {
+            "current": 16,
+            "minimum": 0,
+            "maximum": 20
+          },
+          "temporary_hit_points": {
+            "current": 0,
+            "minimum": 0,
+            "maximum": 1000
+          }
+        }
+      }
+    },
+    {
+      "name": "a save the target cannot make",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "curse"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_check",
+        "subject": "save.wis"
+      }
+    },
+    {
+      "name": "a condition the target's template lacks",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "hex"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_condition",
+        "subject": "missing"
+      }
+    },
+    {
+      "name": "a dc that cannot be evaluated",
+      "actor": {
+        "id": "actor"
+      },
+      "target": {
+        "id": "target"
+      },
+      "act": {
+        "name": "bad_dc"
+      },
+      "seed": 0,
+      "error": {
+        "code": "unknown_variable",
+        "position": 0,
+        "subject": "bad_dc"
       }
     }
   ]

@@ -52,9 +52,10 @@ const (
 	CircularDependency Code = "circular_dependency"
 
 	// Units.
-	UnknownResource Code = "unknown_resource"
-	UnknownCheck    Code = "unknown_check"
-	UnknownAction   Code = "unknown_action"
+	UnknownResource  Code = "unknown_resource"
+	UnknownCheck     Code = "unknown_check"
+	UnknownAction    Code = "unknown_action"
+	UnknownCondition Code = "unknown_condition"
 
 	// Rulesets.
 	UnknownRuleset Code = "unknown_ruleset"

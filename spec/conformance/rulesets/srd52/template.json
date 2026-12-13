@@ -516,6 +516,435 @@
         ]
       }
     },
+    "conditions": {
+      "blinded": {
+        "modifiers": [
+          {
+            "id": "blinded.attack_roll",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [
+          {
+            "id": "blinded.attacked",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.blinded"
+        ]
+      },
+      "charmed": {
+        "modifiers": [],
+        "incoming": [],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.charmed"
+        ]
+      },
+      "deafened": {
+        "modifiers": [],
+        "incoming": [],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.deafened"
+        ]
+      },
+      "frightened": {
+        "modifiers": [
+          {
+            "id": "frightened.ability_check",
+            "source": "",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "frightened.attack_roll",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.frightened"
+        ]
+      },
+      "grappled": {
+        "modifiers": [],
+        "incoming": [],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.grappled"
+        ]
+      },
+      "incapacitated": {
+        "modifiers": [
+          {
+            "id": "incapacitated.initiative",
+            "source": "",
+            "target": "#initiative",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.incapacitated"
+        ]
+      },
+      "invisible": {
+        "modifiers": [
+          {
+            "id": "invisible.attack_roll",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "invisible.initiative",
+            "source": "",
+            "target": "#initiative",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [
+          {
+            "id": "invisible.attacked",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.invisible"
+        ]
+      },
+      "paralyzed": {
+        "modifiers": [
+          {
+            "id": "paralyzed.save_str",
+            "source": "",
+            "target": "check.save.str",
+            "operation": "tag",
+            "value": "automatic_failure",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "paralyzed.save_dex",
+            "source": "",
+            "target": "check.save.dex",
+            "operation": "tag",
+            "value": "automatic_failure",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [
+          {
+            "id": "paralyzed.attacked",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "paralyzed.critical",
+            "source": "",
+            "target": "#melee",
+            "operation": "tag",
+            "value": "critical_on_hit",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "tags": [],
+        "includes": [
+          "incapacitated"
+        ],
+        "blocked_by": [
+          "immunity.condition.paralyzed"
+        ]
+      },
+      "petrified": {
+        "modifiers": [
+          {
+            "id": "petrified.save_str",
+            "source": "",
+            "target": "check.save.str",
+            "operation": "tag",
+            "value": "automatic_failure",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "petrified.save_dex",
+            "source": "",
+            "target": "check.save.dex",
+            "operation": "tag",
+            "value": "automatic_failure",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [
+          {
+            "id": "petrified.attacked",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "tags": [
+          "immunity.condition.poisoned",
+          "resistance.all"
+        ],
+        "includes": [
+          "incapacitated"
+        ],
+        "blocked_by": [
+          "immunity.condition.petrified"
+        ]
+      },
+      "poisoned": {
+        "modifiers": [
+          {
+            "id": "poisoned.attack_roll",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "poisoned.ability_check",
+            "source": "",
+            "target": "#ability_check",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.poisoned"
+        ]
+      },
+      "prone": {
+        "modifiers": [
+          {
+            "id": "prone.attack_roll",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [
+          {
+            "id": "prone.attacked_melee",
+            "source": "",
+            "target": "#melee",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "prone.attacked_ranged",
+            "source": "",
+            "target": "#ranged",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.prone"
+        ]
+      },
+      "restrained": {
+        "modifiers": [
+          {
+            "id": "restrained.attack_roll",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "restrained.save_dex",
+            "source": "",
+            "target": "check.save.dex",
+            "operation": "tag",
+            "value": "disadvantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [
+          {
+            "id": "restrained.attacked",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "tags": [],
+        "includes": [],
+        "blocked_by": [
+          "immunity.condition.restrained"
+        ]
+      },
+      "stunned": {
+        "modifiers": [
+          {
+            "id": "stunned.save_str",
+            "source": "",
+            "target": "check.save.str",
+            "operation": "tag",
+            "value": "automatic_failure",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "stunned.save_dex",
+            "source": "",
+            "target": "check.save.dex",
+            "operation": "tag",
+            "value": "automatic_failure",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [
+          {
+            "id": "stunned.attacked",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "tags": [],
+        "includes": [
+          "incapacitated"
+        ],
+        "blocked_by": [
+          "immunity.condition.stunned"
+        ]
+      },
+      "unconscious": {
+        "modifiers": [
+          {
+            "id": "unconscious.save_str",
+            "source": "",
+            "target": "check.save.str",
+            "operation": "tag",
+            "value": "automatic_failure",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "unconscious.save_dex",
+            "source": "",
+            "target": "check.save.dex",
+            "operation": "tag",
+            "value": "automatic_failure",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "incoming": [
+          {
+            "id": "unconscious.attacked",
+            "source": "",
+            "target": "#attack_roll",
+            "operation": "tag",
+            "value": "advantage",
+            "priority": 0,
+            "group": null
+          },
+          {
+            "id": "unconscious.critical",
+            "source": "",
+            "target": "#melee",
+            "operation": "tag",
+            "value": "critical_on_hit",
+            "priority": 0,
+            "group": null
+          }
+        ],
+        "tags": [],
+        "includes": [
+          "incapacitated",
+          "prone"
+        ],
+        "blocked_by": [
+          "immunity.condition.unconscious"
+        ]
+      }
+    },
     "damage": {
       "resource": "hit_points",
       "buffers": [

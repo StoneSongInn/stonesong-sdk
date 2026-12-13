@@ -17,8 +17,8 @@ __all__ = ["Installer", "Registry", "Ruleset", "RulesetDefinition", "is_ruleset_
 Installer = Callable[[Pipelines], None]
 
 _ID = re.compile(r"[a-z][a-z0-9_]*")
-_TEMPLATE_FIELDS = ("stats", "resources", "checks", "actions", "damage")
-_MAP_FIELDS = ("stats", "resources", "checks", "actions")
+_TEMPLATE_FIELDS = ("stats", "resources", "checks", "actions", "conditions", "damage")
+_MAP_FIELDS = ("stats", "resources", "checks", "actions", "conditions")
 _FIELDS = frozenset({"id", "name", "version", "license", "extends", "units", *_TEMPLATE_FIELDS})
 
 

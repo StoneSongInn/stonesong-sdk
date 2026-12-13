@@ -27,5 +27,15 @@ export {
   Pipelines,
   ResourceSpend,
 } from "./intake.js";
-export { ActionDefinition, ActionPart, CheckDefinition, DamageEntry, ResourceDefinition, UnitTemplate } from "./templates.js";
+export {
+  ActionDefinition,
+  ActionPart,
+  ActionSave,
+  CheckDefinition,
+  ConditionDefinition,
+  DamageEntry,
+  OnSuccess,
+  ResourceDefinition,
+  UnitTemplate,
+} from "./templates.js";
 export { ActionResult, ResourceEntry, ResourceState, Unit, UnitResolution } from "./unit.js";

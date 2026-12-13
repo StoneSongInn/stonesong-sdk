@@ -95,7 +95,8 @@
             }
           },
           "actions": {},
-          "modifiers": []
+          "modifiers": [],
+          "conditions": []
         }
       }
     },
@@ -195,7 +196,8 @@
             }
           },
           "actions": {},
-          "modifiers": []
+          "modifiers": [],
+          "conditions": []
         }
       }
     },
@@ -251,7 +253,8 @@
               "priority": 0,
               "group": null
             }
-          ]
+          ],
+          "conditions": []
         }
       }
     },
@@ -277,7 +280,8 @@
           "stats": {},
           "resources": {},
           "actions": {},
-          "modifiers": []
+          "modifiers": [],
+          "conditions": []
         }
       }
     },
@@ -339,7 +343,8 @@
               "priority": 0,
               "group": null
             }
-          ]
+          ],
+          "conditions": []
         }
       }
     },
@@ -410,7 +415,8 @@
             }
           },
           "actions": {},
-          "modifiers": []
+          "modifiers": [],
+          "conditions": []
         }
       }
     },
@@ -438,7 +444,8 @@
             }
           },
           "actions": {},
-          "modifiers": []
+          "modifiers": [],
+          "conditions": []
         }
       }
     },

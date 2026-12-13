@@ -22,6 +22,7 @@
           "resources": {},
           "checks": {},
           "actions": {},
+          "conditions": {},
           "damage": null
         },
         "units": {}
@@ -98,6 +99,7 @@
             }
           },
           "actions": {},
+          "conditions": {},
           "damage": null
         },
         "units": {}
@@ -174,6 +176,7 @@
             }
           },
           "actions": {},
+          "conditions": {},
           "damage": null
         },
         "units": {}
@@ -293,6 +296,7 @@
             }
           },
           "actions": {},
+          "conditions": {},
           "damage": null
         },
         "units": {}
@@ -409,6 +413,7 @@
             }
           },
           "actions": {},
+          "conditions": {},
           "damage": null
         },
         "units": {}
@@ -530,6 +535,7 @@
             }
           },
           "actions": {},
+          "conditions": {},
           "damage": null
         },
         "units": {}
@@ -650,6 +656,7 @@
             }
           },
           "actions": {},
+          "conditions": {},
           "damage": null
         },
         "units": {}
@@ -1233,6 +1240,7 @@
               ]
             }
           },
+          "conditions": {},
           "damage": {
             "resource": "health",
             "buffers": []
@@ -1370,6 +1378,7 @@
               ]
             }
           },
+          "conditions": {},
           "damage": {
             "resource": "health",
             "buffers": [
@@ -1439,6 +1448,130 @@
       "error": {
         "code": "invalid_definition",
         "subject": "damage"
+      }
+    },
+    {
+      "name": "conditions merge and may include inherited ones",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "cond_base",
+          "name": "Cond_Base",
+          "version": "1.0.0",
+          "license": "MIT",
+          "extends": "core",
+          "conditions": {
+            "dazed": {
+              "tags": [
+                "slow"
+              ]
+            },
+            "prone": {}
+          }
+        },
+        {
+          "id": "cond_more",
+          "name": "Cond_More",
+          "version": "1.0.0",
+          "license": "MIT",
+          "conditions": {
+            "dazed": {
+              "tags": [
+                "dizzy"
+              ]
+            },
+            "stunned": {
+              "includes": [
+                "dazed",
+                "prone"
+              ]
+            }
+          }
+        }
+      ],
+      "base": "cond_base",
+      "overlays": [
+        "cond_more"
+      ],
+      "result": {
+        "components": [
+          "core",
+          "cond_base",
+          "cond_more"
+        ],
+        "template": {
+          "stats": {},
+          "resources": {},
+          "checks": {},
+          "actions": {},
+          "conditions": {
+            "dazed": {
+              "modifiers": [],
+              "incoming": [],
+              "tags": [
+                "dizzy"
+              ],
+              "includes": [],
+              "blocked_by": []
+            },
+            "prone": {
+              "modifiers": [],
+              "incoming": [],
+              "tags": [],
+              "includes": [],
+              "blocked_by": []
+            },
+            "stunned": {
+              "modifiers": [],
+              "incoming": [],
+              "tags": [],
+              "includes": [
+                "dazed",
+                "prone"
+              ],
+              "blocked_by": []
+            }
+          },
+          "damage": null
+        },
+        "units": {}
+      }
+    },
+    {
+      "name": "a composed include must be defined",
+      "documents": [
+        {
+          "id": "core",
+          "name": "Core",
+          "version": "0.1.0",
+          "license": "MIT"
+        },
+        {
+          "id": "cond_more",
+          "name": "Cond_More",
+          "version": "1.0.0",
+          "license": "MIT",
+          "conditions": {
+            "stunned": {
+              "includes": [
+                "dazed"
+              ]
+            }
+          }
+        }
+      ],
+      "base": "core",
+      "overlays": [
+        "cond_more"
+      ],
+      "error": {
+        "code": "unknown_condition",
+        "subject": "dazed"
       }
     },
     {
@@ -1531,6 +1664,7 @@
           "resources": {},
           "checks": {},
           "actions": {},
+          "conditions": {},
           "damage": null
         },
         "units": {

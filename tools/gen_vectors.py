@@ -772,6 +772,16 @@ RESOLVE_CASES: list[tuple[str, dict, dict, Any]] = [
     ("template action part without type", T(actions={"hit": {"check": {"roll": "1d20"}, "damage": [{"roll": "1"}]}}), U, ("invalid_definition", None, "hit")),
     ("template action check roll does not parse", T(actions={"hit": {"check": {"roll": "1d20 +"}, "damage": [{"type": "fire", "roll": "1 +"}]}}), U, ("unexpected_end", 6, "hit")),
     ("template action part roll does not parse", T(actions={"hit": {"check": {"roll": "1d20"}, "damage": [{"type": "fire", "roll": "1 +"}]}}), U, ("unexpected_end", 3, "hit")),
+    ("template action with a null save", T(actions={"hit": {"save": None}}), U, ("invalid_definition", None, "hit")),
+    ("template action with both check and save", T(actions={"hit": {"check": {"roll": "1d20"}, "save": {"check": "s", "dc": "10"}}}), U, ("invalid_definition", None, "hit")),
+    ("save action with against", T(actions={"hit": {"save": {"check": "s", "dc": "10"}, "against": "ac"}}), U, ("invalid_definition", None, "hit")),
+    ("save without a dc", T(actions={"hit": {"save": {"check": "s"}}}), U, ("invalid_definition", None, "hit")),
+    ("save check not a name", T(actions={"hit": {"save": {"check": "Save", "dc": "10"}}}), U, ("invalid_definition", None, "hit")),
+    ("on_success without a save", T(actions={"hit": {"check": {"roll": "1d20"}, "on_success": "half"}}), U, ("invalid_definition", None, "hit")),
+    ("unknown on_success", T(actions={"hit": {"save": {"check": "s", "dc": "10"}, "on_success": "quarter"}}), U, ("invalid_definition", None, "hit")),
+    ("action conditions not names", T(actions={"hit": {"check": {"roll": "1d20"}, "conditions": ["Dazed"]}}), U, ("invalid_definition", None, "hit")),
+    ("dice in a dc", T(actions={"hit": {"save": {"check": "s", "dc": "10 + 1d4"}}}), U, ("dice_not_allowed", 5, "hit")),
+    ("a dc that does not parse", T(actions={"hit": {"save": {"check": "s", "dc": "10 +"}}}), U, ("unexpected_end", 4, "hit")),
     ("template checks before actions", T(checks={"c": {}}, actions={"a": {}}), U, ("invalid_definition", None, "c")),
     ("damage entry names an unknown resource", T(damage={"resource": "health"}), U, ("invalid_definition", None, "damage")),
     ("damage entry names an unknown buffer", T(damage={"resource": "hit_points", "buffers": ["shield"]}), U, ("invalid_definition", None, "damage")),
@@ -810,7 +820,7 @@ def CH(before: int, after: int, requested: int) -> dict[str, int]:
 
 
 def unit_json(resources: dict[str, Any], modifiers: list[dict] | None = None, **fields: Any) -> dict[str, Any]:
-    base = {"id": "u", "name": "", "tags": [], "stats": {}, "resources": resources, "actions": {}, "modifiers": modifiers or []}
+    base = {"id": "u", "name": "", "tags": [], "stats": {}, "resources": resources, "actions": {}, "modifiers": modifiers or [], "conditions": []}
     return {**base, **fields}
 
 
@@ -971,12 +981,13 @@ DOC_HEROIC = {
 }
 DOC_GRITTY = {"id": "gritty", "name": "Gritty", "version": "1.0.0", "license": "MIT", "extends": "basic",
               "resources": {"health": {"maximum": "5 + level"}}}
-EMPTY = {"stats": {}, "resources": {}, "checks": {}, "actions": {}, "damage": None}
+EMPTY = {"stats": {}, "resources": {}, "checks": {}, "actions": {}, "conditions": {}, "damage": None}
 BASIC_TEMPLATE = {
     "stats": {"level": {"base": 1}, "might": {"base": 10, "tags": ["ability"]}},
     "resources": {"health": {"maximum": "10 + level", "minimum": "0"}},
     "checks": {"test": {"roll": "1d20 + might / 2", "tags": [], "comparator": "at_least"}},
     "actions": {},
+    "conditions": {},
     "damage": None,
 }
 HEROIC_TEMPLATE = {
@@ -984,6 +995,7 @@ HEROIC_TEMPLATE = {
     "resources": {"health": {"maximum": "10 + level", "minimum": "0"}, "luck": {"maximum": "3", "minimum": "0"}},
     "checks": {"test": {"roll": "2d20kh1 + might / 2", "tags": ["heroic"], "comparator": "at_least"}},
     "actions": {},
+    "conditions": {},
     "damage": None,
 }
 ALL_DOCS = [DOC_CORE, DOC_BASIC, DOC_HEROIC, DOC_GRITTY]
@@ -1010,6 +1022,7 @@ BEASTS_TEMPLATE = {
     "resources": {"health": {"maximum": "10", "minimum": "0"}, "shield": {"maximum": "5", "minimum": "0", "initial": "0"}},
     "checks": {},
     "actions": {"bite": {**BITE_NORMAL, "damage": [{"type": "piercing", "roll": "1d6", "tags": [], "when": "critical_hit"}]}},
+    "conditions": {},
     "damage": {"resource": "health", "buffers": []},
 }
 
@@ -1050,6 +1063,17 @@ COMPOSE_CASES: list[tuple[str, list, str, list, Any]] = [
      (["core", "beasts", "plain"], {**BEASTS_TEMPLATE, "actions": {"bite": BITE_NORMAL},
                                    "damage": {"resource": "health", "buffers": ["shield"]}}, BEASTS_UNITS)),
     ("a composed damage entry must name its resources", [DOC_CORE, DOC_MORE_BEASTS], "core", ["more_beasts"], ("invalid_definition", None, "damage")),
+    ("conditions merge and may include inherited ones",
+     [DOC_CORE, doc("cond_base", extends="core", conditions={"dazed": {"tags": ["slow"]}, "prone": {}}),
+      doc("cond_more", conditions={"dazed": {"tags": ["dizzy"]}, "stunned": {"includes": ["dazed", "prone"]}})],
+     "cond_base", ["cond_more"],
+     (["core", "cond_base", "cond_more"],
+      {**EMPTY, "conditions": {
+          "dazed": {"modifiers": [], "incoming": [], "tags": ["dizzy"], "includes": [], "blocked_by": []},
+          "prone": {"modifiers": [], "incoming": [], "tags": [], "includes": [], "blocked_by": []},
+          "stunned": {"modifiers": [], "incoming": [], "tags": [], "includes": ["dazed", "prone"], "blocked_by": []}}})),
+    ("a composed include must be defined", [DOC_CORE, doc("cond_more", conditions={"stunned": {"includes": ["dazed"]}})],
+     "core", ["cond_more"], ("unknown_condition", None, "dazed")),
     ("unit data with an id", [doc("x", units={"rat": {"id": "rat"}})], "x", [], ("invalid_definition", None, "x")),
     ("unit key not a name", [doc("x", units={"Rat": {}})], "x", [], ("invalid_definition", None, "x")),
     ("unit data not an object", [doc("x", units={"rat": []})], "x", [], ("invalid_definition", None, "x")),
@@ -1283,11 +1307,13 @@ COMBAT_TEMPLATE = {
         "proficiency": {"base": 2},
         "armor_class": {"base": 12},
         "hit_point_maximum": {"base": 20},
+        "save_bonus": {"base": 1},
     },
     "resources": {
         "hit_points": {"maximum": "hit_point_maximum"},
         "temporary_hit_points": {"maximum": "1000", "initial": "0"},
     },
+    "checks": {"save.con": {"roll": "1d20 + save_bonus", "tags": ["saving_throw"]}},
     "actions": {
         "strike": {
             "check": {"roll": "1d20 + ability.str_mod + proficiency", "tags": ["attack", "melee"]},
@@ -1300,6 +1326,22 @@ COMBAT_TEMPLATE = {
         "shove": {"check": {"roll": "1d20 + ability.str_mod"}, "against": "armor_class"},
         "bolt": {"check": {"roll": "1d20"}, "damage": [{"type": "force", "roll": "2d4"}]},
         "gaze": {"check": {"roll": "1d20"}, "against": "willpower", "damage": [{"type": "psychic", "roll": "1"}]},
+        "breath": {"save": {"check": "save.con", "dc": "10 + proficiency"}, "on_success": "half",
+                   "damage": [{"type": "cold", "roll": "4d6"}, {"type": "acid", "roll": "3"}]},
+        "freeze": {"save": {"check": "save.con", "dc": "10 + proficiency"}, "damage": [{"type": "cold", "roll": "2d6"}]},
+        "glare": {"save": {"check": "save.con", "dc": "10 + proficiency"}, "conditions": ["dazed"]},
+        "sting": {"check": {"roll": "1d20 + ability.str_mod + proficiency", "tags": ["attack", "melee"]}, "against": "armor_class",
+                  "damage": [{"type": "piercing", "roll": "1"}], "conditions": ["sleepy", "dazed"]},
+        "curse": {"save": {"check": "save.wis", "dc": "12"}, "conditions": ["dazed"]},
+        "hex": {"check": {"roll": "1d20"}, "conditions": ["missing"]},
+        "bad_dc": {"save": {"check": "save.con", "dc": "nope"}},
+    },
+    "conditions": {
+        "dazed": {"modifiers": [M("dazed.armor", "add", "-2", target="armor_class"), M("dazed.slow", "add", "-3", target="#saving_throw")],
+                  "incoming": [M("dazed.exposed", "add", "5", target="#attack")], "blocked_by": ["steady"]},
+        "sleepy": {"includes": ["dazed"], "tags": ["drowsy"]},
+        "marked": {"incoming": [M("marked.attack", "add", "1", target="#attack"), M("marked.save", "add", "50", target="save.con")]},
+        "warded": {"tags": ["steady"], "modifiers": [M("warded.soak", "add", "-1", target="#damage_taken")]},
     },
     "damage": {"resource": "hit_points", "buffers": ["temporary_hit_points"]},
 }
@@ -1327,6 +1369,31 @@ ACTION_CASES: list[tuple[str, dict, dict, dict, int, Any]] = [
     ("target without the against stat", A, TGT, {"name": "gaze"}, 0, ("unknown_variable", None, "gaze")),
     ("the actor is resolved before the target", {"id": "actor", "modifiers": [M("bad", "add", "x", target="proficiency")]},
      {"id": "target", "modifiers": [M("worse", "add", "y", target="armor_class")]}, {"name": "strike"}, 0, ("unknown_variable", 0, "bad")),
+    ("a failed save takes full damage", A, TGT, {"name": "breath"}, 0, None),
+    ("a successful save takes half damage", A, TGT, {"name": "breath"}, 42, None),
+    ("a successful save takes no damage by default", A, TGT, {"name": "freeze"}, 42, None),
+    ("a failed save without on_success takes full damage", A, TGT, {"name": "freeze"}, 0, None),
+    ("the dc uses the actor's stats", {"id": "actor", "stats": {"proficiency": {"base": 20}}}, TGT, {"name": "breath"}, 42, None),
+    ("call variables reach the dc", A, TGT, {"name": "breath", "variables": {"proficiency": 0}}, 0, None),
+    ("the target's modifiers apply to its save", A, {"id": "target", "modifiers": [M("grit", "add", "10", target="save.con")]}, {"name": "freeze"}, 0, None),
+    ("call modifiers apply to the save", A, TGT, {"name": "freeze", "modifiers": [M("luck", "add", "10", target="#saving_throw")]}, 0, None),
+    ("actor tags become vs tags on the save", {"id": "actor", "tags": ["dragon"]}, TGT,
+     {"name": "freeze", "modifiers": [M("ward", "add", "10", target="#vs.dragon")]}, 0, None),
+    ("the actor's condition tags become vs tags on the save", {"id": "actor", "conditions": ["sleepy"]}, TGT,
+     {"name": "freeze", "modifiers": [M("ward", "add", "10", target="#vs.drowsy")]}, 0, None),
+    ("a failed save adds conditions", A, TGT, {"name": "glare"}, 0, None),
+    ("a successful save adds none", A, TGT, {"name": "glare"}, 42, None),
+    ("an attack that lands adds conditions", A, TGT, {"name": "sting"}, 42, None),
+    ("an attack that misses adds none", A, TGT, {"name": "sting"}, 0, None),
+    ("blocked conditions are not added", A, {"id": "target", "tags": ["steady"]}, {"name": "sting"}, 42, None),
+    ("conditions already present are not listed", A, {"id": "target", "conditions": ["dazed"]}, {"name": "sting"}, 42, None),
+    ("incoming modifiers apply to attacks against the unit", A, {"id": "target", "conditions": ["dazed"]}, {"name": "strike"}, 0, None),
+    ("incoming modifiers do not apply to saves", A, {"id": "target", "conditions": ["marked"]}, {"name": "freeze"}, 0, None),
+    ("the target's condition tags become vs tags", A, {"id": "target", "conditions": ["sleepy"]},
+     {"name": "strike", "modifiers": [M("prey", "add", "1", target="#vs.drowsy"), M("prey2", "add", "1", target="#vs.condition.dazed")]}, 0, None),
+    ("a save the target cannot make", A, TGT, {"name": "curse"}, 0, ("unknown_check", None, "save.wis")),
+    ("a condition the target's template lacks", A, TGT, {"name": "hex"}, 0, ("unknown_condition", None, "missing")),
+    ("a dc that cannot be evaluated", A, TGT, {"name": "bad_dc"}, 0, ("unknown_variable", 0, "bad_dc")),
 ]
 
 
@@ -1345,8 +1412,10 @@ def action_vectors() -> dict[str, Any]:
         else:
             result = run()
             assert (result["damage"] is None) == (result["intake"] is None)
+            halved = "save" in COMBAT_TEMPLATE["actions"][call["name"]] and result["check"]["success"] is True
             if result["intake"] is not None:
-                assert [i["amount"] for i in result["intake"]["instances"]] == [p["amount"] for p in result["damage"]["parts"]]
+                assert [i["amount"] for i in result["intake"]["instances"]] == [
+                    p["amount"] // 2 if halved else p["amount"] for p in result["damage"]["parts"]]
             case["result"] = result
         cases.append(case)
     by = {c["name"]: c["result"] for c in cases if "result" in c}
@@ -1372,12 +1441,117 @@ def action_vectors() -> dict[str, Any]:
     own = by["unit actions replace template actions"]
     assert (own["check"]["total"], own["damage"]["total"], own["target_resources"]["hit_points"]["current"]) == (20, 5, 15)
     assert by["call variables replace stats"]["check"]["total"] == 106  # 1d20 (6) + 100
+    # Saves: the target rolls 1d20 + 1 against 10 + proficiency (12); seed 0 rolls 6, seed 42 rolls 15.
+    fail, half = by["a failed save takes full damage"], by["a successful save takes half damage"]
+    assert (fail["check"]["name"], fail["check"]["total"], fail["check"]["target_number"], fail["check"]["success"]) == ("save.con", 7, 12, False)
+    assert (half["check"]["total"], half["check"]["success"]) == (16, True)
+    assert [i["amount"] for i in half["intake"]["instances"]] == [half["damage"]["parts"][0]["amount"] // 2, 1]  # acid 3 halves to 1
+    assert half["target_resources"]["hit_points"]["current"] == 20 - half["intake"]["total"]
+    assert fail["intake"]["instances"][1]["amount"] == 3 and fail["conditions"] == []
+    assert by["a successful save takes no damage by default"]["damage"] is None
+    assert by["a failed save without on_success takes full damage"]["damage"] is not None
+    assert by["the dc uses the actor's stats"]["check"]["target_number"] == 30
+    assert by["call variables reach the dc"]["check"]["target_number"] == 10
+    for case in ("the target's modifiers apply to its save", "call modifiers apply to the save", "actor tags become vs tags on the save"):
+        assert by[case]["check"]["total"] == 17 and by[case]["check"]["success"] is True and by[case]["damage"] is None, case
+    assert by["actor tags become vs tags on the save"]["check"]["applied"] == ["ward"]
+    assert by["the actor's condition tags become vs tags on the save"]["check"]["applied"] == ["ward"]
+    assert by["a failed save adds conditions"]["conditions"] == ["dazed"] and by["a successful save adds none"]["conditions"] == []
+    assert by["an attack that lands adds conditions"]["conditions"] == ["dazed", "sleepy"]
+    assert by["an attack that misses adds none"]["conditions"] == []
+    assert by["blocked conditions are not added"]["conditions"] == ["sleepy"]  # dazed is blocked, sleepy (which includes it) is not
+    assert by["conditions already present are not listed"]["conditions"] == ["sleepy"]
+    exposed = by["incoming modifiers apply to attacks against the unit"]["check"]
+    assert (exposed["total"], exposed["target_number"], exposed["applied"], exposed["success"]) == (15, 10, ["dazed.exposed"], True)  # 6 + 4 + 5 vs 12 - 2
+    marked = by["incoming modifiers do not apply to saves"]["check"]
+    assert marked["applied"] == [] and marked["success"] is False
+    prey = by["the target's condition tags become vs tags"]["check"]
+    assert prey["applied"] == ["dazed.exposed", "prey", "prey2"] and prey["total"] == 17
     return {
         "description": (
             "Create an actor and a target from the template below, then call actor.act(name, target, modifiers?, "
             "variables?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result "
-            "({check, damage, intake}) and target_resources, the target's resolved resources afterwards. "
+            "({check, damage, intake, conditions}) and target_resources, the target's resolved resources afterwards. "
             "See spec/units.md."
+        ),
+        "template": COMBAT_TEMPLATE,
+        "cases": cases,
+    }
+
+
+CONDITION_CASES: list[tuple[str, Any, dict, list, Any]] = [
+    # name, template (None: the file's), unit, operations, expected (results, final unit conditions) or error tuple
+    ("adding and removing", None, TGT,
+     [{"op": "add_condition", "name": "dazed"}, {"op": "add_condition", "name": "dazed"}, {"op": "active_conditions"},
+      {"op": "effective_tags"}, {"op": "remove_condition", "name": "dazed"}, {"op": "remove_condition", "name": "dazed"},
+      {"op": "active_conditions"}],
+     ([True, False, ["dazed"], ["condition.dazed"], True, False, []], [])),
+    ("included conditions are active and tagged", None, {"id": "target", "tags": ["brave"]},
+     [{"op": "add_condition", "name": "sleepy"}, {"op": "active_conditions"}, {"op": "effective_tags"},
+      {"op": "remove_condition", "name": "dazed"}],
+     ([True, ["dazed", "sleepy"], ["brave", "condition.dazed", "condition.sleepy", "drowsy"], False], ["sleepy"])),
+    ("a condition counts once however it is reached", None, TGT,
+     [{"op": "add_condition", "name": "dazed"}, {"op": "add_condition", "name": "sleepy"}, {"op": "variables"}],
+     ([True, True, {"ability.str": 14, "ability.str_mod": 2, "armor_class": 10, "hit_point_maximum": 20, "proficiency": 2, "save_bonus": 1}],
+      ["dazed", "sleepy"])),
+    ("condition modifiers apply to checks", None, TGT,
+     [{"op": "check", "check": "save.con", "seed": 42}, {"op": "add_condition", "name": "dazed"}, {"op": "check", "check": "save.con", "seed": 42}],
+     None),
+    ("blocked by the unit's own tags", None, {"id": "target", "tags": ["steady"]}, [{"op": "add_condition", "name": "dazed"}], ([False], [])),
+    ("blocked by another condition's tags", None, TGT,
+     [{"op": "add_condition", "name": "warded"}, {"op": "add_condition", "name": "dazed"}, {"op": "effective_tags"}],
+     ([True, False, ["condition.warded", "steady"]], ["warded"])),
+    ("conditions given in unit data, duplicates dropped", None, {"id": "target", "conditions": ["sleepy", "marked", "sleepy"]},
+     [{"op": "active_conditions"}], ([["dazed", "marked", "sleepy"]], ["sleepy", "marked"])),
+    ("a blocked condition given in unit data is kept", None, {"id": "target", "tags": ["steady"], "conditions": ["dazed"]},
+     [{"op": "active_conditions"}], ([["dazed"]], ["dazed"])),
+    ("unknown condition in unit data", None, {"id": "target", "conditions": ["cursed"]}, [], ("unknown_condition", None, "cursed")),
+    ("unit conditions not names", None, {"id": "target", "conditions": ["Dazed"]}, [], ("invalid_definition", None, "target")),
+    ("adding an unknown condition", None, TGT, [{"op": "add_condition", "name": "cursed"}], ("unknown_condition", None, "cursed")),
+    ("an include the template lacks", {"conditions": {"a": {"includes": ["b"]}}}, TGT, [], ("unknown_condition", None, "b")),
+    ("circular includes", {"conditions": {"b": {"includes": ["a"]}, "a": {"includes": ["c"]}, "c": {"includes": ["b"]}}}, TGT, [],
+     ("circular_dependency", None, "a")),
+    ("a condition that includes itself", {"conditions": {"z": {}, "y": {"includes": ["y"]}}}, TGT, [], ("circular_dependency", None, "y")),
+    ("condition unknown field", {"conditions": {"a": {"duration": 1}}}, TGT, [], ("invalid_definition", None, "a")),
+    ("condition tags not names", {"conditions": {"a": {"tags": ["Bad"]}}}, TGT, [], ("invalid_definition", None, "a")),
+    ("condition name not a name", {"conditions": {"A": {}}}, TGT, [], ("invalid_definition", None, "A")),
+    ("condition modifiers are validated, modifiers before incoming", {"conditions": {"a": {"modifiers": [M("m", "triple", "1")], "incoming": [M("Bad", "add", "1")]}}},
+     TGT, [], ("invalid_modifier", None, "m")),
+    ("conditions are validated in name order", {"conditions": {"b": {"tags": ["X"]}, "a": {"tags": ["Y"]}}}, TGT, [], ("invalid_definition", None, "a")),
+]
+
+
+def condition_vectors() -> dict[str, Any]:
+    cases = []
+    for name, template_changes, unit, operations, expected in CONDITION_CASES:
+        template = COMBAT_TEMPLATE if template_changes is None else {"stats": {}, "resources": {}, **template_changes}
+        case: dict[str, Any] = {"name": name}
+        if template_changes is not None:
+            case["template"] = template
+        case.update({"unit": unit, "operations": operations})
+
+        def run(template: dict = template, unit: dict = unit, operations: list = operations) -> tuple[list, dict]:
+            u = units.Unit(template, unit)
+            return units.run_operations(u, operations), u.to_dict()
+
+        if isinstance(expected, tuple) and isinstance(expected[0], str):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            results, final = run()
+            if expected is not None:
+                assert (results, final["conditions"]) == expected, f"{name}: reference gives {results}, {final['conditions']}"
+            case["result"] = {"results": results, "unit": final}
+        cases.append(case)
+    by = {c["name"]: c["result"] for c in cases if "result" in c}
+    before, _, after = by["condition modifiers apply to checks"]["results"]
+    assert (before["total"], after["total"], after["applied"]) == (16, 13, ["dazed.slow"])
+    return {
+        "description": (
+            "Create a unit from the template below (or the case's own template), then run the operations in order: "
+            "add_condition / remove_condition (name) give whether the list changed; active_conditions and "
+            "effective_tags give sorted names; variables gives resolved stat values; check (check, seed) gives a "
+            "check result. Results give each operation's result and the serialized unit. See spec/units.md "
+            "(Conditions)."
         ),
         "template": COMBAT_TEMPLATE,
         "cases": cases,
@@ -1397,7 +1571,7 @@ def RC(resource: str, before: int, after: int, requested: int) -> dict[str, Any]
 
 
 def INTAKE(instances: list, changes: list) -> dict[str, Any]:
-    return {"instances": instances, "total": sum(i["adjusted"] for i in instances), "changes": changes, "tags": []}
+    return {"instances": instances, "total": sum(i["adjusted"] for i in instances), "changes": changes, "tags": [], "checks": []}
 
 
 TAKE_CASES: list[tuple[str, dict, list, Any]] = [
@@ -1426,6 +1600,11 @@ TAKE_CASES: list[tuple[str, dict, list, Any]] = [
     ("tag modifiers are ignored", {"id": "target", "modifiers": [M("t", "tag", "brave", target="#damage_taken")]}, [[IN("fire", 2)]],
      ([INTAKE([ADJ("fire", 2)], [RC("hit_points", 20, 18, -2)])], 18, 0)),
     ("dice in a damage-taken modifier", {"id": "target", "modifiers": [M("d", "add", "-1d4", target="#damage_taken")]}, [[IN("fire", 2)]], ("dice_not_allowed", 1, "d")),
+    ("tags describe the damage", TGT, [{"instances": [IN("fire", 2)], "tags": ["critical_hit", "magic"]}],
+     ([INTAKE([ADJ("fire", 2)], [RC("hit_points", 20, 18, -2)])], 18, 0)),
+    ("condition modifiers apply to damage taken", {"id": "target", "conditions": ["warded"]},
+     [[IN("fire", 3)]], ([INTAKE([ADJ("fire", 3, 2)], [RC("hit_points", 20, 18, -2)])], 18, 0)),
+    ("tags that are not names", TGT, [{"instances": [IN("fire", 1)], "tags": ["Bad"]}], ("invalid_definition", None, "target")),
     ("negative amount", TGT, [[IN("fire", -1)]], ("invalid_amount", None, None)),
     ("amount not an integer", TGT, [[IN("fire", 1.5)]], ("invalid_amount", None, None)),
     ("type not a name", TGT, [[IN("Fire", 1)]], ("invalid_amount", None, None)),
@@ -1443,7 +1622,7 @@ def take_damage_vectors() -> dict[str, Any]:
 
         def run(unit: dict = unit, calls: list = calls) -> tuple[list, int, int]:
             u = units.Unit(COMBAT_TEMPLATE, unit)
-            results = [u.take_damage(call) for call in calls]
+            results = [u.take_damage(call["instances"], call.get("tags")) if isinstance(call, dict) else u.take_damage(call) for call in calls]
             res = u.resolve()["resources"]
             return results, res["hit_points"]["current"], res["temporary_hit_points"]["current"]
 
@@ -1460,7 +1639,7 @@ def take_damage_vectors() -> dict[str, Any]:
     return {
         "description": (
             "Create a unit from the template below (or the case's own template), then call take_damage with "
-            "each list of instances in calls. Results give each intake result and the unit's current hit_points "
+            "each entry of calls: a list of instances, or {instances, tags}. Results give each intake result and the unit's current hit_points "
             "and temporary_hit_points afterwards. See spec/units.md."
         ),
         "template": COMBAT_TEMPLATE,
@@ -1522,12 +1701,20 @@ SRD_UNIT_CASES: list[tuple[str, dict, list[str]]] = [
                 "hit_point_maximum": 15, "proficiency_bonus": 2, "xp": 50}, ["slam", "unarmed_strike"]),
     ("skeleton", {**mods(0, 3, 2, -2, -1, -3), **saves(0, 3, 2, -2, -1, -3), "armor_class": 14, "initiative": 3,
                   "hit_point_maximum": 13, "proficiency_bonus": 2, "xp": 50}, ["shortbow", "shortsword", "unarmed_strike"]),
+    ("giant_centipede", {**mods(-3, 2, 1, -5, -2, -4), **saves(-3, 2, 1, -5, -2, -4), "armor_class": 14, "initiative": 2,
+                         "hit_point_maximum": 9, "proficiency_bonus": 2, "xp": 50}, ["bite", "unarmed_strike"]),
+    ("ice_mephit", {**mods(-2, 1, 0, -1, 0, 1), **saves(-2, 1, 0, -1, 0, 1), "skill.perception": 2, "skill.stealth": 3,
+                    "armor_class": 11, "initiative": 1, "hit_point_maximum": 21, "proficiency_bonus": 2, "xp": 100},
+     ["claw", "frost_breath", "unarmed_strike"]),
 ]
+# Save DCs printed in each stat block: (unit, action) -> DC
+SRD_SAVE_DCS = {("ice_mephit", "frost_breath"): 10}
 # Attack and damage bonuses printed in each stat block: (unit, action) -> (attack bonus, damage bonus of the first part)
 SRD_ATTACK_BONUSES = {
     ("giant_rat", "bite"): (5, 3), ("guard", "spear"): (3, 1), ("guard", "spear_thrown"): (3, 1),
     ("goblin_warrior", "scimitar"): (4, 2), ("goblin_warrior", "shortbow"): (4, 2), ("zombie", "slam"): (3, 1),
     ("skeleton", "shortsword"): (5, 3), ("skeleton", "shortbow"): (5, 3),
+    ("giant_centipede", "bite"): (4, 2), ("ice_mephit", "claw"): (3, 1),
 }
 
 
@@ -1574,6 +1761,9 @@ def srd_unit_vectors() -> dict[str, Any]:
         definition = u.all_actions()[action]
         assert dice_free_part(definition["check"]["roll"], u.variables()) == attack, (name, action)
         assert dice_free_part(definition["damage"][0]["roll"], u.variables()) == damage, (name, action)
+    for (name, action), dc in SRD_SAVE_DCS.items():
+        u = srd.ready_made(name, name)
+        assert ref.evaluate(u.all_actions()[action]["save"]["dc"], 0, u.variables())["total"] == dc, (name, action)
     return {
         "description": (
             "Compose srd52 from the default registry and create each ready-made unit (named by the case) with "
@@ -1603,6 +1793,22 @@ SRD_CHECK_CASES: list[tuple[str, dict, int]] = [
     ("a natural 1 on a saving throw is not an automatic failure", {"name": "check.save.dex", "target_number": 3}, 3),
     ("initiative", {"name": "check.initiative"}, 42),
 ]
+SRD_CONDITION_CHECK_CASES: list[tuple[str, list[str], dict, int]] = [
+    # name, conditions added to HERO, check call, seed; results from the reference, checked below
+    ("poisoned: disadvantage on ability checks", ["poisoned"], {"name": "check.skill.stealth", "target_number": 15}, 42),
+    ("poisoned and advantage cancel", ["poisoned"], {"name": "check.skill.stealth", "target_number": 15, "modifiers": [ADV]}, 42),
+    ("poisoned leaves saving throws alone", ["poisoned"], {"name": "check.save.dex"}, 42),
+    ("frightened: disadvantage on ability checks", ["frightened"], {"name": "check.dex"}, 42),
+    ("restrained: disadvantage on dexterity saves", ["restrained"], {"name": "check.save.dex"}, 42),
+    ("restrained leaves strength saves alone", ["restrained"], {"name": "check.save.str"}, 42),
+    ("paralyzed: strength saves fail automatically", ["paralyzed"], {"name": "check.save.str", "target_number": 1}, 5),
+    ("automatic failure needs a target number", ["stunned"], {"name": "check.save.dex"}, 42),
+    ("unconscious includes automatic failure", ["unconscious"], {"name": "check.save.dex", "target_number": 2}, 42),
+    ("automatic failure leaves other saves alone", ["petrified"], {"name": "check.save.con", "target_number": 2}, 42),
+    ("invisible: advantage on initiative", ["invisible"], {"name": "check.initiative"}, 42),
+    ("incapacitated: disadvantage on initiative", ["incapacitated"], {"name": "check.initiative"}, 42),
+    ("invisible and stunned cancel on initiative", ["invisible", "stunned"], {"name": "check.initiative"}, 42),
+]
 
 
 def srd_check_vectors() -> dict[str, Any]:
@@ -1611,7 +1817,27 @@ def srd_check_vectors() -> dict[str, Any]:
         result = srd.unit(HERO).check(call["name"], seed, call.get("target_number"), call.get("modifiers"))
         assert result["roll"]["expression"] == result["expression"]
         cases.append({"name": name, "unit": HERO, "check": call, "seed": seed, "result": result})
+    for name, conditions, call, seed in SRD_CONDITION_CHECK_CASES:
+        unit = {**HERO, "conditions": conditions}
+        result = srd.unit(unit).check(call["name"], seed, call.get("target_number"), call.get("modifiers"))
+        cases.append({"name": name, "unit": unit, "check": call, "seed": seed, "result": result})
     by = {c["name"]: c["result"] for c in cases}
+    pois = by["poisoned: disadvantage on ability checks"]
+    assert (pois["expression"], pois["total"], pois["success"], pois["tags"]) == ("((2d20kl1 + skill.stealth))", 13, False, ["disadvantage"])
+    assert pois["applied"] == ["poisoned.ability_check"]  # only the matching condition modifier
+    assert by["poisoned and advantage cancel"]["expression"] == "(1d20 + skill.stealth)"
+    assert by["poisoned leaves saving throws alone"]["expression"] == "(1d20 + save.dex)"
+    assert by["frightened: disadvantage on ability checks"]["expression"] == "((2d20kl1 + ability.dex_mod))"
+    assert by["restrained: disadvantage on dexterity saves"]["expression"] == "((2d20kl1 + save.dex))"
+    assert by["restrained leaves strength saves alone"]["expression"] == "(1d20 + save.str)"
+    para = by["paralyzed: strength saves fail automatically"]
+    assert (para["roll"]["dice"][0]["rolls"][0]["value"], para["success"], para["tags"]) == (20, False, ["automatic_failure"])
+    assert by["automatic failure needs a target number"]["success"] is None
+    assert by["unconscious includes automatic failure"]["success"] is False
+    assert by["automatic failure leaves other saves alone"]["success"] is True
+    assert by["invisible: advantage on initiative"]["expression"] == "((2d20kh1 + initiative))"
+    assert by["incapacitated: disadvantage on initiative"]["expression"] == "((2d20kl1 + initiative))"
+    assert by["invisible and stunned cancel on initiative"]["expression"] == "(1d20 + initiative)"
     plain = by["a skill check"]
     assert (plain["total"], plain["success"], plain["tags"]) == (19, True, [])  # d20 15 + dex 2 + proficiency 2
     adv = by["advantage keeps the higher of two d20s"]
@@ -1640,13 +1866,74 @@ def srd_check_vectors() -> dict[str, Any]:
     }
 
 
+SRD_CONDITION_NAMES = ["blinded", "charmed", "deafened", "frightened", "grappled", "incapacitated", "invisible", "paralyzed",
+                       "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"]
+SRD_CONDITION_CASES: list[tuple[str, dict, list, Any]] = [
+    # name, unit ({"ready_made": name} or data), operations, expected results or None (checked below)
+    *[(f"{c}: active conditions and effective tags", {"id": "hero"},
+       [{"op": "add_condition", "name": c}, {"op": "active_conditions"}, {"op": "effective_tags"}], None) for c in SRD_CONDITION_NAMES],
+    ("a zombie cannot be poisoned", {"ready_made": "zombie"}, [{"op": "add_condition", "name": "poisoned"}, {"op": "add_condition", "name": "prone"}], [False, True]),
+    ("petrified blocks poisoned", {"id": "hero"},
+     [{"op": "add_condition", "name": "petrified"}, {"op": "add_condition", "name": "poisoned"}, {"op": "effective_tags"}],
+     [True, False, ["condition.incapacitated", "condition.petrified", "immunity.condition.poisoned", "resistance.all"]]),
+    ("poisoned before petrified stays", {"id": "hero"},
+     [{"op": "add_condition", "name": "poisoned"}, {"op": "add_condition", "name": "petrified"}, {"op": "active_conditions"}],
+     [True, True, ["incapacitated", "petrified", "poisoned"]]),
+    ("removing unconscious leaves nothing behind", {"id": "hero"},
+     [{"op": "add_condition", "name": "unconscious"}, {"op": "remove_condition", "name": "prone"}, {"op": "remove_condition", "name": "unconscious"},
+      {"op": "active_conditions"}], [True, False, True, []]),
+    ("exhaustion is not defined in v0", {"ready_made": "skeleton"}, [{"op": "add_condition", "name": "exhaustion"}], ("unknown_condition", None, "exhaustion")),
+]
+SRD_CONDITION_TAGS = {"paralyzed": ["incapacitated"], "petrified": ["incapacitated"], "stunned": ["incapacitated"],
+                      "unconscious": ["incapacitated", "prone"]}
+
+
+def srd_condition_vectors() -> dict[str, Any]:
+    cases = []
+    for name, unit, operations, expected in SRD_CONDITION_CASES:
+        case: dict[str, Any] = {"name": name, "unit": unit, "operations": operations}
+        run = lambda unit=unit, operations=operations: units.run_operations(srd_actor(unit), operations)  # noqa: E731
+        if isinstance(expected, tuple):
+            case["error"] = expect_error(run, expected, name)
+        else:
+            results = run()
+            if expected is not None:
+                assert results == expected, f"{name}: reference gives {results}"
+            case["result"] = {"results": results}
+        cases.append(case)
+    by = {c["name"]: c["result"]["results"] for c in cases if "result" in c}
+    for c in SRD_CONDITION_NAMES:
+        added, active, tags = by[f"{c}: active conditions and effective tags"]
+        included = SRD_CONDITION_TAGS.get(c, [])
+        assert added is True and active == sorted([c, *included]), c
+        extra = ["immunity.condition.poisoned", "resistance.all"] if c == "petrified" else []
+        assert tags == sorted([f"condition.{n}" for n in [c, *included]] + extra), c
+    return {
+        "description": (
+            "Compose srd52 from the default registry. The unit is a ready-made unit ({\"ready_made\": name}, "
+            "created with its name as id) or unit data. Run the operations as in units/conditions.json. Results give "
+            "each operation's result. See spec/srd52.md (Conditions)."
+        ),
+        "cases": cases,
+    }
+
+
 WALL = {"id": "wall", "stats": {"armor_class": {"base": 30}, "hit_point_maximum": {"base": 100}}}
 ADV_ATTACK = M("adv", "tag", "advantage", target="#attack_roll")
 DIS_ATTACK = M("dis", "tag", "disadvantage", target="#attack_roll")
 
 
-def R(name: str) -> dict[str, str]:
-    return {"ready_made": name}
+def R(name: str, *conditions: str) -> dict[str, Any]:
+    return {"ready_made": name, "conditions": list(conditions)} if conditions else {"ready_made": name}
+
+
+BURST_CASTER = {"id": "caster", "actions": {"burst": {"save": {"check": "check.save.dex", "dc": "5"}, "on_success": "half",
+                                                      "damage": [{"type": "fire", "roll": "2d6"}]}}}
+
+
+def LOW_ZOMBIE(hit_points: int) -> dict[str, Any]:
+    """The ready-made zombie's data with hit points already reduced."""
+    return {**srd.composed()["units"]["zombie"], "id": "zombie", "resources": {"hit_points": {"current": hit_points}}}
 
 
 SRD_ACTION_CASES: list[tuple[str, dict, dict, dict, int]] = [
@@ -1663,11 +1950,39 @@ SRD_ACTION_CASES: list[tuple[str, dict, dict, dict, int]] = [
     ("the same bonus without an undead target", R("guard"), R("goblin_warrior"), {"name": "spear", "modifiers": [M("blessed", "add", "2", target="#vs.undead")]}, 7),
     ("an unarmed strike", R("guard"), R("giant_rat"), {"name": "unarmed_strike"}, 42),
     ("a critical hit doubles added damage dice too", R("skeleton"), WALL, {"name": "shortsword", "modifiers": [M("smite", "add", "1d8", target="#weapon")]}, 5),
+    ("frost breath: a failed save takes full damage", R("ice_mephit"), R("guard"), {"name": "frost_breath"}, 0),
+    ("frost breath: a successful save takes half", R("ice_mephit"), R("guard"), {"name": "frost_breath"}, 42),
+    ("frost breath against a cold-immune target", R("ice_mephit"), R("ice_mephit"), {"name": "frost_breath"}, 0),
+    ("a claw of two damage types", R("ice_mephit"), R("guard"), {"name": "claw"}, 42),
+    ("a giant centipede's bite poisons", R("giant_centipede"), R("guard"), {"name": "bite"}, 42),
+    ("a bite that misses does not poison", R("giant_centipede"), R("guard"), {"name": "bite"}, 0),
+    ("a zombie cannot be poisoned", R("giant_centipede"), R("zombie"), {"name": "bite"}, 42),
+    ("a poisoned attacker has disadvantage", R("goblin_warrior", "poisoned"), R("guard"), {"name": "scimitar"}, 42),
+    ("a prone target: melee attacks have advantage", R("goblin_warrior"), R("guard", "prone"), {"name": "scimitar"}, 42),
+    ("a prone target: ranged attacks have disadvantage", R("goblin_warrior"), R("guard", "prone"), {"name": "shortbow"}, 42),
+    ("a poisoned attacker and a prone target cancel", R("goblin_warrior", "poisoned"), R("guard", "prone"), {"name": "scimitar"}, 42),
+    ("a blinded target", R("goblin_warrior"), R("guard", "blinded"), {"name": "shortbow"}, 42),
+    ("an invisible target", R("goblin_warrior"), R("guard", "invisible"), {"name": "scimitar"}, 42),
+    ("a restrained target", R("goblin_warrior"), R("guard", "restrained"), {"name": "shortbow"}, 42),
+    ("a paralyzed target: a melee hit is a critical hit", R("goblin_warrior"), R("guard", "paralyzed"), {"name": "scimitar"}, 42),
+    ("a paralyzed target: a melee miss is not a critical hit", R("goblin_warrior"), {**WALL, "conditions": ["paralyzed"]}, {"name": "scimitar"}, 42),
+    ("a paralyzed target: a ranged hit is not", R("goblin_warrior"), R("guard", "paralyzed"), {"name": "shortbow"}, 42),
+    ("an unconscious target: ranged advantage and disadvantage cancel", R("goblin_warrior"), R("guard", "unconscious"), {"name": "shortbow"}, 42),
+    ("a paralyzed target still rolls constitution saves", R("ice_mephit"), R("giant_rat", "paralyzed"), {"name": "frost_breath"}, 5),
+    ("a paralyzed target fails dexterity saves, even on a 20", BURST_CASTER, R("giant_rat", "paralyzed"), {"name": "burst"}, 5),
+    ("the same dexterity save without the condition", BURST_CASTER, R("giant_rat"), {"name": "burst"}, 5),
+    ("undead fortitude after an attack", R("skeleton"), LOW_ZOMBIE(2), {"name": "shortsword"}, 42),
+    ("a critical hit skips undead fortitude", R("skeleton"), LOW_ZOMBIE(2), {"name": "shortsword"}, 5),
 ]
 
 
 def srd_actor(data: dict[str, Any]) -> Any:
-    return srd.ready_made(data["ready_made"], data["ready_made"]) if "ready_made" in data else srd.unit(data)
+    if "ready_made" not in data:
+        return srd.unit(data)
+    u = srd.ready_made(data["ready_made"], data["ready_made"])
+    for condition in data.get("conditions", []):
+        u.add_condition(condition)
+    return u
 
 
 def srd_action_vectors() -> dict[str, Any]:
@@ -1676,8 +1991,10 @@ def srd_action_vectors() -> dict[str, Any]:
         a, t = srd_actor(actor), srd_actor(target)
         result = a.act(call["name"], t, seed, call.get("modifiers"))
         result = {**result, "target_resources": t.resolve()["resources"]}
+        halved = "save" in a.all_actions()[call["name"]] and result["check"]["success"] is True
         if result["intake"] is not None:
-            assert [i["amount"] for i in result["intake"]["instances"]] == [p["amount"] for p in result["damage"]["parts"]]
+            assert [i["amount"] for i in result["intake"]["instances"]] == [
+                p["amount"] // 2 if halved else p["amount"] for p in result["damage"]["parts"]]
         cases.append({"name": name, "actor": actor, "target": target, "act": call, "seed": seed, "result": result})
     by = {c["name"]: c["result"] for c in cases}
     hit = by["a hit"]
@@ -1706,10 +2023,59 @@ def srd_action_vectors() -> dict[str, Any]:
     assert by["an unarmed strike"]["damage"]["total"] == 2  # 1 + Strength modifier 1
     smite = by["a critical hit doubles added damage dice too"]["damage"]["parts"][0]
     assert smite["expression"] == "((2d6 + ability.dex_mod) + 2d8)"
+    # Saves: the Guard rolls 1d20 + 1 against DC 10; seed 0 rolls 6, seed 42 rolls 15.
+    full, half = by["frost breath: a failed save takes full damage"], by["frost breath: a successful save takes half"]
+    assert (full["check"]["name"], full["check"]["total"], full["check"]["target_number"], full["check"]["success"]) == ("check.save.con", 7, 10, False)
+    assert full["intake"]["instances"][0]["amount"] == full["damage"]["total"]
+    assert (half["check"]["total"], half["check"]["success"]) == (16, True)
+    assert half["intake"]["instances"][0]["amount"] == half["damage"]["total"] // 2
+    assert half["target_resources"]["hit_points"]["current"] == 11 - half["damage"]["total"] // 2
+    immune = by["frost breath against a cold-immune target"]
+    assert immune["intake"]["instances"][0]["adjusted"] == 0 and immune["target_resources"]["hit_points"]["current"] == 21
+    claw = by["a claw of two damage types"]
+    assert [p["type"] for p in claw["damage"]["parts"]] == ["slashing", "cold"] and claw["check"]["total"] == 18
+    bite = by["a giant centipede's bite poisons"]
+    assert bite["check"]["success"] is True and bite["conditions"] == ["poisoned"]
+    assert by["a bite that misses does not poison"]["conditions"] == []
+    zombie = by["a zombie cannot be poisoned"]
+    assert zombie["check"]["success"] is True and zombie["conditions"] == []
+    assert by["a poisoned attacker has disadvantage"]["check"]["tags"] == ["disadvantage"]
+    assert by["a prone target: melee attacks have advantage"]["check"]["tags"] == ["advantage"]
+    assert by["a prone target: ranged attacks have disadvantage"]["check"]["tags"] == ["disadvantage"]
+    assert by["a poisoned attacker and a prone target cancel"]["check"]["tags"] == []
+    assert by["a blinded target"]["check"]["tags"] == ["advantage"]
+    assert by["an invisible target"]["check"]["tags"] == ["disadvantage"]
+    assert by["a restrained target"]["check"]["tags"] == ["advantage"]
+    para = by["a paralyzed target: a melee hit is a critical hit"]
+    assert para["check"]["success"] is True and para["check"]["tags"] == ["advantage", "critical_hit", "critical_on_hit"]
+    assert para["damage"]["parts"][0]["expression"] == "(2d6 + ability.dex_mod)"
+    para_miss = by["a paralyzed target: a melee miss is not a critical hit"]["check"]
+    assert para_miss["success"] is False and para_miss["tags"] == ["advantage", "critical_on_hit"]
+    ranged = by["a paralyzed target: a ranged hit is not"]
+    assert ranged["check"]["success"] is True and ranged["check"]["tags"] == ["advantage"]
+    assert by["an unconscious target: ranged advantage and disadvantage cancel"]["check"]["tags"] == []
+    rat = by["a paralyzed target still rolls constitution saves"]["check"]
+    assert (rat["name"], rat["total"], rat["success"], rat["tags"]) == ("check.save.con", 20, True, [])  # 20 + 0 vs DC 10
+    burst = by["a paralyzed target fails dexterity saves, even on a 20"]
+    assert (burst["check"]["total"], burst["check"]["success"], burst["check"]["tags"]) == (25, False, ["automatic_failure"])
+    assert burst["intake"]["instances"][0]["amount"] == burst["damage"]["total"]  # full damage
+    free = by["the same dexterity save without the condition"]
+    assert free["check"]["success"] is True and free["intake"]["instances"][0]["amount"] == free["damage"]["total"] // 2
+    fort = by["undead fortitude after an attack"]
+    assert fort["check"]["success"] is True and len(fort["intake"]["checks"]) == 1
+    assert fort["intake"]["checks"][0]["name"] == "check.save.con"
+    assert fort["intake"]["checks"][0]["target_number"] == 5 + fort["intake"]["total"]
+    saved = fort["intake"]["checks"][0]["success"]
+    assert fort["target_resources"]["hit_points"]["current"] == (1 if saved else 0)
+    assert fort["intake"]["tags"] == (["undead_fortitude"] if saved else [])
+    crit_fort = by["a critical hit skips undead fortitude"]
+    assert "critical_hit" in crit_fort["check"]["tags"] and crit_fort["intake"]["checks"] == []
+    assert crit_fort["target_resources"]["hit_points"]["current"] == 0
     return {
         "description": (
             "Compose srd52 from the default registry. The actor and target are each a ready-made unit "
-            "({\"ready_made\": name}, created with its name as id) or unit data. Call actor.act(name, target, "
+            "({\"ready_made\": name, \"conditions\"?: [names]}, created with its name as id, then given each listed "
+            "condition with add_condition) or unit data. Call actor.act(name, target, "
             "modifiers?) with a fresh Xoshiro128StarStar generator from seed. Results give the action result "
             "and target_resources, the target's resolved resources afterwards. See spec/srd52.md."
         ),
@@ -1735,6 +2101,19 @@ SRD_DAMAGE_CASES: list[tuple[str, dict, list, list, int, int]] = [
     ("defenses apply before temporary hit points", T52(["resistance.fire"], resources={"temporary_hit_points": {"current": 5}}),
      [IN("fire", 12)], [6], 39, 0),
     ("temporary hit points are lost first", T52([], resources={"temporary_hit_points": {"current": 8}}), [IN("acid", 5)], [5], 40, 3),
+    ("petrified: resistance to all damage", T52([], conditions=["petrified"]), [IN("fire", 9), IN("slashing", 4)], [4, 2], 34, 0),
+]
+SRD_FORTITUDE_CASES: list[tuple[str, dict, list, list, int, int, list]] = [
+    # name, target, instances, tags, seed, hit points after, number of checks
+    ("undead fortitude: a successful save leaves 1 hit point", R("zombie"), [IN("slashing", 15)], [], 5, 1, 1),
+    ("undead fortitude: a failed save", R("zombie"), [IN("slashing", 15)], [], 42, 0, 1),
+    ("undead fortitude: not against radiant damage", R("zombie"), [IN("slashing", 10), IN("radiant", 5)], [], 5, 0, 0),
+    ("undead fortitude: not against a critical hit", R("zombie"), [IN("slashing", 15)], ["critical_hit"], 5, 0, 0),
+    ("undead fortitude: only when dropping to 0", R("zombie"), [IN("slashing", 14)], [], 5, 1, 0),
+    ("undead fortitude: not for a zombie already at 0", LOW_ZOMBIE(0), [IN("slashing", 3)], [], 5, 0, 0),
+    ("undead fortitude: radiant damage that was fully resisted counts as none",
+     {**LOW_ZOMBIE(15), "tags": ["immunity.radiant", "immunity.poison", "size.medium", "trait.undead_fortitude", "undead"]},
+     [IN("slashing", 15), IN("radiant", 5)], [], 5, 1, 1),
 ]
 
 
@@ -1748,11 +2127,26 @@ def srd_damage_vectors() -> dict[str, Any]:
         assert got == (adjusted, hp, thp), f"{name}: reference gives {got}, expected {(adjusted, hp, thp)}"
         cases.append({"name": name, "target": target, "instances": instances,
                       "result": {"intake": result, "hit_points": hp, "temporary_hit_points": thp}})
+    for name, target, instances, tags, seed, hp, checks in SRD_FORTITUDE_CASES:
+        u = srd_actor(target)
+        result = u.take_damage(instances, tags, ref.Xoshiro128StarStar(seed))
+        res = u.resolve()["resources"]
+        assert (res["hit_points"]["current"], len(result["checks"])) == (hp, checks), f"{name}: {res['hit_points']}, {result['checks']}"
+        if checks:
+            check = result["checks"][0]
+            assert (check["name"], check["target_number"]) == ("check.save.con", 5 + result["total"]), name
+            assert check["success"] == (hp == 1) and result["tags"] == (["undead_fortitude"] if hp == 1 else []), name
+            hp_change = next(c for c in result["changes"] if c["resource"] == "hit_points")
+            assert hp_change["after"] == hp and hp_change["applied"] == hp - hp_change["before"], name
+        cases.append({"name": name, "target": target, "instances": instances, "tags": tags, "seed": seed,
+                      "result": {"intake": result, "hit_points": hp, "temporary_hit_points": res["temporary_hit_points"]["current"]}})
     return {
         "description": (
             "Compose srd52 from the default registry. The target is a ready-made unit ({\"ready_made\": name}, "
-            "created with its name as id) or unit data. Call target.take_damage(instances). Results give the "
-            "intake result and the current hit_points and temporary_hit_points afterwards. See spec/srd52.md."
+            "created with its name as id, then given its listed conditions) or unit data. Call "
+            "target.take_damage(instances, tags?, rng?), with a fresh Xoshiro128StarStar generator from seed when "
+            "seed is given. Results give the intake result and the current hit_points and temporary_hit_points "
+            "afterwards. See spec/srd52.md."
         ),
         "cases": cases,
     }
@@ -1777,6 +2171,7 @@ FILES = {
     "units/checks.json": unit_check_vectors,
     "units/actions.json": action_vectors,
     "units/damage.json": take_damage_vectors,
+    "units/conditions.json": condition_vectors,
     "rulesets/compose.json": compose_vectors,
     "rulesets/config.json": config_vectors,
     "rulesets/bundled.json": bundled_vectors,
@@ -1785,6 +2180,7 @@ FILES = {
     "rulesets/srd52/checks.json": srd_check_vectors,
     "rulesets/srd52/actions.json": srd_action_vectors,
     "rulesets/srd52/damage.json": srd_damage_vectors,
+    "rulesets/srd52/conditions.json": srd_condition_vectors,
 }
 
 

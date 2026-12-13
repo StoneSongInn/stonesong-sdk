@@ -283,43 +283,93 @@ func (p ActionPart) ToMap() map[string]any {
 	return m
 }
 
-// ActionDefinition is something a unit does to a target: a check,
-// optionally against a stat of the target, then damage parts when it
-// succeeds. See "Actions" in spec/units.md. Create one with
-// ActionDefinitionFromMap.
+// ActionSave is the saving throw of a save action: the target makes its
+// check named Check against a target number from DC, a dice-free expression
+// over the actor's stats.
+type ActionSave struct {
+	// Check is the name of the target's check.
+	Check string
+	// DC is the dice-free expression of the target number.
+	DC *dice.Expression
+}
+
+// Values of ActionDefinition.OnSuccess: what a successful save takes.
+const (
+	// OnSuccessNone means a successful save takes no damage (the default).
+	OnSuccessNone = "none"
+	// OnSuccessHalf means a successful save takes each part halved,
+	// rounding down.
+	OnSuccessHalf = "half"
+)
+
+// ActionDefinition is something a unit does to a target: either a check the
+// actor makes, optionally against a stat of the target, or a save the target
+// makes; then damage parts and conditions when it lands. See "Actions" in
+// spec/units.md. Create one with ActionDefinitionFromMap.
 type ActionDefinition struct {
-	name    string
-	check   *CheckDefinition
-	against string
-	damage  []ActionPart
+	name       string
+	check      *CheckDefinition
+	against    string
+	save       *ActionSave
+	onSuccess  string
+	damage     []ActionPart
+	conditions []string
 }
 
 var (
-	actionFields     = []string{"check", "against", "damage"}
+	actionFields     = []string{"check", "against", "save", "on_success", "damage", "conditions"}
 	actionPartFields = []string{"type", "roll", "tags", "when"}
 )
 
 // ActionDefinitionFromMap creates an action definition from its serialized
-// form, as decoded by encoding/json. An unknown field, a missing check, or
-// an invalid against, part, or when is specerr.InvalidDefinition; the
-// check's roll and then each part's roll are parsed in order, keeping their
-// errors. Every error has the action's name as subject.
+// form, as decoded by encoding/json. An unknown field, neither or both of
+// check and save, an invalid against (or one with save), on_success (other
+// than "none" or "half", or without save), save, conditions, part, or when
+// is specerr.InvalidDefinition; then the check (or the save's dc, which must
+// be dice-free: specerr.DiceNotAllowed) and each part's roll are parsed in
+// order, keeping their errors. Every error has the action's name as
+// subject. Condition names are checked when the action is performed.
 func ActionDefinitionFromMap(name string, m map[string]any) (*ActionDefinition, error) {
 	fail := invalid(name)
 	if !engine.IsName(name) || m == nil || !hasOnly(m, actionFields...) {
 		return nil, fail
 	}
 	rawCheck, hasCheck := m["check"]
-	if !hasCheck {
+	rawSave, hasSave := m["save"]
+	if hasCheck == hasSave {
 		return nil, fail
 	}
 	against := ""
 	if raw := m["against"]; raw != nil {
 		text, ok := raw.(string)
-		if !ok || !engine.IsName(text) {
+		if !ok || !engine.IsName(text) || hasSave {
 			return nil, fail
 		}
 		against = text
+	}
+	onSuccess := ""
+	if raw, present := m["on_success"]; present {
+		text, _ := raw.(string)
+		if !hasSave || (text != OnSuccessNone && text != OnSuccessHalf) {
+			return nil, fail
+		}
+		onSuccess = text
+	}
+	var saveCheck, saveDC string
+	if hasSave {
+		save, ok := rawSave.(map[string]any)
+		if !ok || len(save) != 2 {
+			return nil, fail
+		}
+		check, checkOK := save["check"].(string)
+		dc, dcOK := save["dc"].(string)
+		if !checkOK || !dcOK || !engine.IsName(check) {
+			return nil, fail
+		}
+		saveCheck, saveDC = check, dc
+		if onSuccess == "" {
+			onSuccess = OnSuccessNone
+		}
 	}
 	var parts []any
 	if raw, present := m["damage"]; present {
@@ -328,6 +378,14 @@ func ActionDefinitionFromMap(name string, m map[string]any) (*ActionDefinition, 
 			return nil, fail
 		}
 		parts = list
+	}
+	var conditions []string
+	if raw, present := m["conditions"]; present {
+		list, ok := tagSet(raw)
+		if !ok {
+			return nil, fail
+		}
+		conditions = list
 	}
 	type partSpec struct {
 		kind, roll, when string
@@ -362,44 +420,82 @@ func ActionDefinitionFromMap(name string, m map[string]any) (*ActionDefinition, 
 		}
 		specs[i] = partSpec{kind: kind, roll: roll, when: when, tags: tagList}
 	}
-	check, err := checkDefinitionFromMap(name, rawCheck)
-	if err != nil {
-		return nil, err
+	definition := &ActionDefinition{name: name, against: against, onSuccess: onSuccess, conditions: conditions}
+	if hasSave {
+		dc, err := bound(saveDC, name)
+		if err != nil {
+			return nil, err
+		}
+		definition.save = &ActionSave{Check: saveCheck, DC: dc}
+	} else {
+		check, err := checkDefinitionFromMap(name, rawCheck)
+		if err != nil {
+			return nil, err
+		}
+		definition.check = check
 	}
-	damage := make([]ActionPart, len(specs))
+	definition.damage = make([]ActionPart, len(specs))
 	for i, spec := range specs {
 		roll, err := parse(spec.roll, name)
 		if err != nil {
 			return nil, err
 		}
-		damage[i] = ActionPart{Type: spec.kind, Roll: roll, Tags: spec.tags, When: spec.when}
+		definition.damage[i] = ActionPart{Type: spec.kind, Roll: roll, Tags: spec.tags, When: spec.when}
 	}
-	return &ActionDefinition{name: name, check: check, against: against, damage: damage}, nil
+	return definition, nil
 }
 
 // Name returns the action's name.
 func (d *ActionDefinition) Name() string { return d.name }
 
-// Check returns the check the actor makes.
+// Check returns the check the actor makes, or nil for a save action.
 func (d *ActionDefinition) Check() *CheckDefinition { return d.check }
 
 // Against returns the target stat whose value is the check's target number
 // and true, or "" and false if none.
 func (d *ActionDefinition) Against() (string, bool) { return d.against, d.against != "" }
 
+// Save returns a copy of the save the target makes, or nil for an action
+// with a check.
+func (d *ActionDefinition) Save() *ActionSave {
+	if d.save == nil {
+		return nil
+	}
+	save := *d.save
+	return &save
+}
+
+// OnSuccess returns what a successful save takes, OnSuccessNone or
+// OnSuccessHalf, or "" for an action with a check.
+func (d *ActionDefinition) OnSuccess() string { return d.onSuccess }
+
 // Damage returns a copy of the damage parts, in order.
 func (d *ActionDefinition) Damage() []ActionPart { return append([]ActionPart{}, d.damage...) }
 
-// ToMap returns the action's normalized form: "check" (normalized),
-// "against" only when set, and "damage".
+// Conditions returns the conditions added to the target when the action
+// lands, sorted, without duplicates.
+func (d *ActionDefinition) Conditions() []string { return append([]string{}, d.conditions...) }
+
+// ToMap returns the action's normalized form: "check" (normalized) and
+// "against" only when set, or "save" ({"check", "dc"}) and "on_success";
+// then "damage", and "conditions" only when not empty.
 func (d *ActionDefinition) ToMap() map[string]any {
 	damage := make([]any, len(d.damage))
 	for i, part := range d.damage {
 		damage[i] = part.ToMap()
 	}
-	m := map[string]any{"check": d.check.ToMap(), "damage": damage}
+	m := map[string]any{"damage": damage}
+	if d.save != nil {
+		m["save"] = map[string]any{"check": d.save.Check, "dc": d.save.DC.Text()}
+		m["on_success"] = d.onSuccess
+	} else {
+		m["check"] = d.check.ToMap()
+	}
 	if d.against != "" {
 		m["against"] = d.against
+	}
+	if len(d.conditions) > 0 {
+		m["conditions"] = d.Conditions()
 	}
 	return m
 }
@@ -419,15 +515,17 @@ func (e *DamageEntry) ToMap() map[string]any {
 }
 
 // UnitTemplate holds default stats, resource definitions, check
-// definitions, action definitions, and the damage entry shared by units. It
+// definitions, action definitions, condition definitions, and the damage
+// entry shared by units. It
 // is immutable. Formulas may name stats that only units define; whether
 // every variable exists is checked when a unit is resolved.
 type UnitTemplate struct {
-	stats     map[string]*engine.Stat
-	resources map[string]*ResourceDefinition
-	checks    map[string]*CheckDefinition
-	actions   map[string]*ActionDefinition
-	damage    *DamageEntry
+	stats      map[string]*engine.Stat
+	resources  map[string]*ResourceDefinition
+	checks     map[string]*CheckDefinition
+	actions    map[string]*ActionDefinition
+	conditions map[string]*ConditionDefinition
+	damage     *DamageEntry
 }
 
 // errNil is returned for nil elements passed to typed constructors.
@@ -454,10 +552,13 @@ func byName[T any](items []*T, name func(*T) string) (map[string]*T, error) {
 type TemplateOptions struct {
 	// Actions are the template's action definitions.
 	Actions []*ActionDefinition
+	// Conditions are the template's condition definitions.
+	Conditions []*ConditionDefinition
 	// Damage says where damage goes; nil means units cannot take damage.
 	Damage *DamageEntry
-	// Partial lets Damage name resources the template does not define, as in
-	// a ruleset document whose resources may be inherited.
+	// Partial lets Damage name resources, and condition includes name
+	// conditions, that the template does not define, as in a ruleset
+	// document whose entries may be inherited.
 	Partial bool
 }
 
@@ -468,9 +569,12 @@ func NewUnitTemplate(stats []*engine.Stat, resources []*ResourceDefinition, chec
 	return NewUnitTemplateWith(stats, resources, checks, TemplateOptions{})
 }
 
-// NewUnitTemplateWith creates a template with optional actions and a damage
-// entry. Two entries of a kind with the same name are
-// specerr.InvalidDefinition with that name as subject; a damage entry naming
+// NewUnitTemplateWith creates a template with optional actions, conditions,
+// and a damage entry. Two entries of a kind with the same name are
+// specerr.InvalidDefinition with that name as subject; unless opts.Partial,
+// condition includes are then checked (specerr.UnknownCondition, then
+// specerr.CircularDependency; see "Conditions" in spec/units.md); a damage
+// entry naming
 // an invalid name, or (unless opts.Partial) a resource the template does not
 // define, is specerr.InvalidDefinition with subject "damage".
 func NewUnitTemplateWith(stats []*engine.Stat, resources []*ResourceDefinition, checks []*CheckDefinition, opts TemplateOptions) (*UnitTemplate, error) {
@@ -490,6 +594,15 @@ func NewUnitTemplateWith(stats []*engine.Stat, resources []*ResourceDefinition, 
 	if err != nil {
 		return nil, err
 	}
+	conditionMap, err := byName(opts.Conditions, (*ConditionDefinition).Name)
+	if err != nil {
+		return nil, err
+	}
+	if !opts.Partial {
+		if err := checkIncludes(conditionMap); err != nil {
+			return nil, err
+		}
+	}
 	var damage *DamageEntry
 	if opts.Damage != nil {
 		for _, name := range append([]string{opts.Damage.Resource}, opts.Damage.Buffers...) {
@@ -499,11 +612,14 @@ func NewUnitTemplateWith(stats []*engine.Stat, resources []*ResourceDefinition, 
 		}
 		damage = &DamageEntry{Resource: opts.Damage.Resource, Buffers: append([]string{}, opts.Damage.Buffers...)}
 	}
-	return &UnitTemplate{stats: statMap, resources: resourceMap, checks: checkMap, actions: actionMap, damage: damage}, nil
+	return &UnitTemplate{
+		stats: statMap, resources: resourceMap, checks: checkMap,
+		actions: actionMap, conditions: conditionMap, damage: damage,
+	}, nil
 }
 
 var (
-	templateFields = []string{"stats", "resources", "checks", "actions", "damage"}
+	templateFields = []string{"stats", "resources", "checks", "actions", "conditions", "damage"}
 	resourceFields = []string{"maximum", "minimum", "initial"}
 	checkFields    = []string{"roll", "tags", "comparator"}
 	damageFields   = []string{"resource", "buffers"}
@@ -521,15 +637,17 @@ func sectionMap(m map[string]any, key string) (map[string]any, bool) {
 
 // UnitTemplateFromMap creates a template from its serialized form, as
 // decoded by encoding/json (preferably with Decoder.UseNumber), validating
-// in the order spec/units.md defines: stats, then resource, check, and
-// action definitions, each in name order, then the damage entry.
+// in the order spec/units.md defines: stats, then resource, check, action,
+// and condition definitions, each in name order, then condition includes,
+// then the damage entry.
 func UnitTemplateFromMap(m map[string]any) (*UnitTemplate, error) {
 	return templateFromMap(m, false)
 }
 
 // PartialUnitTemplateFromMap is UnitTemplateFromMap for a ruleset
-// document's entries: the damage entry may name resources the map does not
-// define (see TemplateOptions.Partial).
+// document's entries: the damage entry may name resources, and condition
+// includes conditions, that the map does not define (see
+// TemplateOptions.Partial).
 func PartialUnitTemplateFromMap(m map[string]any) (*UnitTemplate, error) {
 	return templateFromMap(m, true)
 }
@@ -542,12 +660,13 @@ func templateFromMap(m map[string]any, partial bool) (*UnitTemplate, error) {
 	resources, resourcesOK := sectionMap(m, "resources")
 	checks, checksOK := sectionMap(m, "checks")
 	actions, actionsOK := sectionMap(m, "actions")
+	conditions, conditionsOK := sectionMap(m, "conditions")
 	var damage map[string]any
 	damageOK := true
 	if raw := m["damage"]; raw != nil {
 		damage, damageOK = raw.(map[string]any)
 	}
-	if !statsOK || !resourcesOK || !checksOK || !actionsOK || !damageOK {
+	if !statsOK || !resourcesOK || !checksOK || !actionsOK || !conditionsOK || !damageOK {
 		return nil, invalid("")
 	}
 	block, err := engine.StatBlockFromMap(map[string]any{"stats": stats})
@@ -605,6 +724,10 @@ func templateFromMap(m map[string]any, partial bool) (*UnitTemplate, error) {
 	if err != nil {
 		return nil, err
 	}
+	conditionList, err := conditionsFromMap(conditions)
+	if err != nil {
+		return nil, err
+	}
 
 	var entry *DamageEntry
 	if damage != nil {
@@ -625,7 +748,9 @@ func templateFromMap(m map[string]any, partial bool) (*UnitTemplate, error) {
 			entry.Buffers[i] = name
 		}
 	}
-	return NewUnitTemplateWith(statList, resourceList, checkList, TemplateOptions{Actions: actionList, Damage: entry, Partial: partial})
+	return NewUnitTemplateWith(statList, resourceList, checkList, TemplateOptions{
+		Actions: actionList, Conditions: conditionList, Damage: entry, Partial: partial,
+	})
 }
 
 // actionsFromMap creates action definitions in name order.
@@ -653,7 +778,8 @@ func optionalText(spec map[string]any, key string) (*string, bool) {
 }
 
 // ToMap returns the template's normalized form: "stats", "resources",
-// "checks", and "actions", each a map by name, and "damage" (nil if none).
+// "checks", "actions", and "conditions", each a map by name, and "damage"
+// (nil if none).
 func (t *UnitTemplate) ToMap() map[string]any {
 	stats := make(map[string]any, len(t.stats))
 	for name, stat := range t.stats {
@@ -667,13 +793,17 @@ func (t *UnitTemplate) ToMap() map[string]any {
 	for name, definition := range t.checks {
 		checks[name] = definition.ToMap()
 	}
+	conditions := make(map[string]any, len(t.conditions))
+	for name, definition := range t.conditions {
+		conditions[name] = definition.ToMap()
+	}
 	var damage any
 	if t.damage != nil {
 		damage = t.damage.ToMap()
 	}
 	return map[string]any{
 		"stats": stats, "resources": resources, "checks": checks,
-		"actions": actionMaps(t.actions), "damage": damage,
+		"actions": actionMaps(t.actions), "conditions": conditions, "damage": damage,
 	}
 }
 
@@ -696,6 +826,9 @@ func (t *UnitTemplate) Checks() []*CheckDefinition { return inOrder(t.checks) }
 
 // Actions returns the action definitions, in name order.
 func (t *UnitTemplate) Actions() []*ActionDefinition { return inOrder(t.actions) }
+
+// Conditions returns the condition definitions, in name order.
+func (t *UnitTemplate) Conditions() []*ConditionDefinition { return inOrder(t.conditions) }
 
 // Damage returns a copy of the damage entry, or nil if units of this
 // template cannot take damage.
@@ -735,5 +868,11 @@ func (t *UnitTemplate) Check(name string) (*CheckDefinition, bool) {
 // Action returns the action definition with the given name, if any.
 func (t *UnitTemplate) Action(name string) (*ActionDefinition, bool) {
 	definition, ok := t.actions[name]
+	return definition, ok
+}
+
+// Condition returns the condition definition with the given name, if any.
+func (t *UnitTemplate) Condition(name string) (*ConditionDefinition, bool) {
+	definition, ok := t.conditions[name]
 	return definition, ok
 }

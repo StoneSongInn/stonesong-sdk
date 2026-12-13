@@ -62,7 +62,7 @@ class Composition(unittest.TestCase):
 
     def test_definition_round_trips(self) -> None:
         data = doc("x", extends="core", stats={"a": {"base": 1}})
-        self.assertEqual(RulesetDefinition(data).to_dict(), {**data, "resources": {}, "checks": {}, "actions": {}, "damage": None, "units": {}})
+        self.assertEqual(RulesetDefinition(data).to_dict(), {**data, "resources": {}, "checks": {}, "actions": {}, "conditions": {}, "damage": None, "units": {}})
 
     def test_installers_receive_every_pipeline(self) -> None:
         def install(pipelines: Pipelines) -> None:

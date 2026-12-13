@@ -335,3 +335,90 @@ func TestTemplateDamageEntryMustNameResources(t *testing.T) {
 		t.Errorf("partial template: %v", err)
 	}
 }
+
+func TestTypedConditions(t *testing.T) {
+	slow := must(engine.NewModifier("slow", engine.Named("speed"), engine.Add, "-10", engine.ModifierOptions{}))
+	prone := must(NewConditionDefinition("prone", ConditionDefinitionOptions{Modifiers: []*engine.Modifier{slow}}))
+	asleep := must(NewConditionDefinition("asleep", ConditionDefinitionOptions{
+		Includes: []string{"prone"}, Tags: []string{"b", "a", "a"}, BlockedBy: []string{"elf"},
+	}))
+	speed := must(engine.NewBaseStat("speed", 30))
+	template := must(NewUnitTemplateWith([]*engine.Stat{speed}, nil, nil, TemplateOptions{
+		Conditions: []*ConditionDefinition{prone, asleep},
+	}))
+	if got := template.Conditions(); len(got) != 2 || got[0] != asleep {
+		t.Fatalf("Conditions() = %v", got)
+	}
+	if !reflect.DeepEqual(asleep.Tags(), []string{"a", "b"}) {
+		t.Errorf("Tags() = %v", asleep.Tags())
+	}
+	unit := must(NewUnit("u", UnitOptions{Template: template, Conditions: []string{"asleep", "asleep"}}))
+	if !reflect.DeepEqual(unit.Conditions(), []string{"asleep"}) {
+		t.Errorf("Conditions() = %v", unit.Conditions())
+	}
+	if !reflect.DeepEqual(unit.ActiveConditions(), []string{"asleep", "prone"}) {
+		t.Errorf("ActiveConditions() = %v", unit.ActiveConditions())
+	}
+	if values := must(unit.Variables()); values["speed"] != 20 {
+		t.Errorf("speed = %d, want 20", values["speed"])
+	}
+	if unit.RemoveCondition("prone") || !unit.RemoveCondition("asleep") {
+		t.Error("RemoveCondition")
+	}
+	elf := must(NewUnit("e", UnitOptions{Template: template, Tags: []string{"elf"}}))
+	if added := must(elf.AddCondition("asleep")); added {
+		t.Error("blocked condition was added")
+	}
+	_, err := elf.AddCondition("cursed")
+	wantError(t, err, specerr.UnknownCondition, "cursed")
+	_, err = NewUnit("x", UnitOptions{Template: template, Conditions: []string{"cursed"}})
+	wantError(t, err, specerr.UnknownCondition, "cursed")
+
+	_, err = NewConditionDefinition("Bad", ConditionDefinitionOptions{})
+	wantError(t, err, specerr.InvalidDefinition, "Bad")
+	loop := must(NewConditionDefinition("loop", ConditionDefinitionOptions{Includes: []string{"loop"}}))
+	_, err = NewUnitTemplateWith(nil, nil, nil, TemplateOptions{Conditions: []*ConditionDefinition{loop}})
+	wantError(t, err, specerr.CircularDependency, "loop")
+	// A partial template (a ruleset document) may include undefined conditions.
+	dangling := must(NewConditionDefinition("dangling", ConditionDefinitionOptions{Includes: []string{"elsewhere"}}))
+	if _, err := NewUnitTemplateWith(nil, nil, nil, TemplateOptions{Conditions: []*ConditionDefinition{dangling}, Partial: true}); err != nil {
+		t.Errorf("partial template: %v", err)
+	}
+}
+
+func TestSaveActionAccessors(t *testing.T) {
+	action := must(ActionDefinitionFromMap("breath", map[string]any{
+		"save":       map[string]any{"check": "save", "dc": "12"},
+		"conditions": []any{"b", "a"},
+	}))
+	if action.Check() != nil || action.Save().Check != "save" || action.Save().DC.Text() != "12" {
+		t.Errorf("Check() = %v, Save() = %v", action.Check(), action.Save())
+	}
+	if action.OnSuccess() != OnSuccessNone || !reflect.DeepEqual(action.Conditions(), []string{"a", "b"}) {
+		t.Errorf("OnSuccess() = %q, Conditions() = %v", action.OnSuccess(), action.Conditions())
+	}
+	_, err := ActionDefinitionFromMap("breath", map[string]any{"save": map[string]any{"check": "save", "dc": "1d4"}})
+	wantError(t, err, specerr.DiceNotAllowed, "breath")
+}
+
+func TestTakeDamageOptions(t *testing.T) {
+	template := combatTemplate(t)
+	unit := must(NewUnit("u", UnitOptions{Template: template}))
+	var seen []string
+	unit.Pipelines().Intake.AddHook(Apply, func(r *IntakeResolution) error {
+		if r.Rng == nil {
+			t.Error("nil Rng")
+		}
+		seen = r.RequestTags
+		return nil
+	}, 1)
+	if _, err := unit.TakeDamage([]DamageInstance{{Type: "fire", Amount: 1}}); err != nil || len(seen) != 0 {
+		t.Errorf("no options: %v, %v", seen, err)
+	}
+	result, err := unit.TakeDamage([]DamageInstance{{Type: "fire", Amount: 1}}, DamageCallOptions{Tags: []string{"b", "a", "b"}})
+	if err != nil || !reflect.DeepEqual(seen, []string{"a", "b"}) || result.Checks == nil {
+		t.Errorf("tags: %v, %v, %v", seen, result, err)
+	}
+	_, err = unit.TakeDamage(nil, DamageCallOptions{Tags: []string{"Bad"}})
+	wantError(t, err, specerr.InvalidDefinition, "u")
+}

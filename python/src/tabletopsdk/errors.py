@@ -50,6 +50,7 @@ class ErrorCode(StrEnum):
     # Units
     UNKNOWN_RESOURCE = "unknown_resource"
     UNKNOWN_CHECK = "unknown_check"
+    UNKNOWN_CONDITION = "unknown_condition"
 
     # Rulesets
     UNKNOWN_RULESET = "unknown_ruleset"

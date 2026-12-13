@@ -44,7 +44,7 @@ result, err = expr.Evaluate(rng.NewXoshiro128StarStar(42), map[string]int64{"bon
 |--------|-------------|
 | `tabletopsdk.Version` | Shared version string (`VERSION`) |
 | `specerr.Error` | `Code`, `Position` (`specerr.NoPosition` if none); inspect with `errors.As` |
-| `specerr.Code` and constants | Every spec error code (`specerr.InvalidRange`, ...) |
+| `specerr.Code` and constants | Every spec error code (`specerr.InvalidRange`, ..., `specerr.UnknownCondition`) |
 | `rng.RandomSource` | Interface: `NextUint32() uint32`, `IntBetween(lo, hi int64) (int64, error)` |
 | `rng.NewXoshiro128StarStar(seed uint64)` | Deterministic source; `State() [4]uint32` |
 | `rng.NewSystemRandom()` | `crypto/rand`-backed source |
@@ -109,28 +109,32 @@ template, _ := units.UnitTemplateFromMap(templateData)
 scout, _ := units.UnitFromMap(map[string]any{"id": "scout"}, template, nil) // nil = units.NewPipelines()
 change, err := scout.ChangeResource("hit_points", -5)
 result, err := scout.Check("initiative", units.CheckCallOptions{TargetNumber: &dc, Source: src})
-hit, err := scout.Act("strike", goblin, units.ActCallOptions{Source: src}) // *ActionResult{Check, Damage, Intake}
-intake, err := goblin.TakeDamage([]units.DamageInstance{{Type: "fire", Amount: 3}})
+hit, err := scout.Act("strike", goblin, units.ActCallOptions{Source: src}) // *ActionResult{Check, Damage, Intake, Conditions}
+intake, err := goblin.TakeDamage([]units.DamageInstance{{Type: "fire", Amount: 3}}) // options optional
+intake, err = goblin.TakeDamage(instances, units.DamageCallOptions{Tags: []string{"critical_hit"}, Source: src})
+added, err := goblin.AddCondition("poisoned") // false if present or blocked
 ```
 
 | Symbol | Description |
 |--------|-------------|
-| `NewUnitTemplate(stats, resources, checks)`, `NewUnitTemplateWith(..., TemplateOptions{Actions, Damage, Partial})`, `UnitTemplateFromMap`, `PartialUnitTemplateFromMap`, `ToMap()` | Immutable; `Stats()`, `Resources()`, `Checks()`, `Actions()` name-sorted; lookups `Stat`, `Resource`, `Check`, `Action`; `Damage()` (copy or nil). Partial: damage entry may name undefined resources (ruleset documents) |
+| `NewUnitTemplate(stats, resources, checks)`, `NewUnitTemplateWith(..., TemplateOptions{Actions, Conditions, Damage, Partial})`, `UnitTemplateFromMap`, `PartialUnitTemplateFromMap`, `ToMap()` | Immutable; `Stats()`, `Resources()`, `Checks()`, `Actions()`, `Conditions()` name-sorted; lookups `Stat`, `Resource`, `Check`, `Action`, `Condition`; `Damage()` (copy or nil). Includes checked after conditions (`unknown_condition`, then `circular_dependency`), before damage. Partial: damage entry may name undefined resources and includes undefined conditions (ruleset documents) |
 | `NewResourceDefinition(name, maximum, minimum)`, `(*ResourceDefinition).WithInitial(text)`, `Initial()` | Pass `"0"` for the default minimum; initial (template only) is the starting amount while current was never set, clamped |
-| `ActionDefinitionFromMap(name, m)`, `ActionDefinition` (`Name`, `Check`, `Against`, `Damage`, `ToMap`), `ActionPart{Type, Roll, Tags, When}` | Actions; `When ""` = always |
+| `ActionDefinitionFromMap(name, m)`, `ActionDefinition` (`Name`, `Check`, `Against`, `Save`, `OnSuccess`, `Damage`, `Conditions`, `ToMap`), `ActionPart{Type, Roll, Tags, When}` | Actions; exactly one of check and save: `Check()` nil for a save action, `Save()` (`*ActionSave{Check, DC}`, copy) nil otherwise; `OnSuccess()` is `OnSuccessNone`/`OnSuccessHalf` for saves, `""` otherwise; `Conditions()` sorted; `When ""` = always |
+| `NewConditionDefinition(name, ConditionDefinitionOptions{Modifiers, Incoming, Tags, Includes, BlockedBy})`, `ConditionDefinitionFromMap(name, m)`, `ConditionDefinition` (`Name`, `Modifiers`, `Incoming`, `Tags`, `Includes`, `BlockedBy`, `ToMap`) | Conditions; lists sorted (modifiers in order); `ToMap` has all five fields |
 | `DamageEntry{Resource, Buffers}` | Where damage goes; validated by the template (subject `damage`) |
 | `NewCheckDefinition(name, roll, CheckDefinitionOptions{Tags, Comparator})` | Empty comparator = `at_least` |
-| `NewUnit(id, UnitOptions{..., Actions, Pipelines})`, `UnitFromMap(m, template, pipelines)` | Mutable; every operation resolves first. Breaking: `Pipeline` became `Pipelines` |
+| `NewUnit(id, UnitOptions{..., Actions, Conditions, Pipelines})`, `UnitFromMap(m, template, pipelines)` | Mutable; every operation resolves first. Conditions validated last (`unknown_condition`), duplicates dropped. Breaking: `Pipeline` became `Pipelines` |
 | `NewResourceEntry(name, ResourceEntryOptions{Current, Maximum, Minimum})` | Pointers; nil = absent |
 | `(*Unit).Resolve()`, `Variables()` | `*UnitResolution{Stats, Resources}` (JSON tags); `ResourceState{Current, Minimum, Maximum}` |
 | `ChangeResource`, `SetResource` | Return `engine.ResourceChange` |
-| `Check(name, CheckCallOptions{TargetNumber, Modifiers, Variables, Source})` | Through `Pipelines().Check`; call variables replace stats |
-| `Act(name, target, ActCallOptions{Modifiers, Variables, Source})` | `*ActionResult` (JSON: `check`, `damage`, `intake`; nil = null); check tags add `vs.<tag>` per target tag; `unknown_action` |
-| `TakeDamage([]DamageInstance)`, `DamageInstancesFromAny(v)` | `*IntakeResult{Instances, Total, Changes []ResourceSpend, Tags}`; no damage entry is `invalid_definition` (subject unit id), checked first; bad instance is `invalid_amount` |
+| `Check(name, CheckCallOptions{TargetNumber, Modifiers, Variables, Source})` | Through `Pipelines().Check`; effective modifiers then the call's; call variables replace stats |
+| `Act(name, target, ActCallOptions{Modifiers, Variables, Source})` | `*ActionResult` (JSON: `check`, `damage`, `intake`, `conditions`; nil = null; `Conditions` never nil). Check: tags add `vs.<tag>` per target effective tag; modifiers: actor effective, target incoming, call. Save: target's check via its pipeline against `dc`; tags add `vs.<tag>` per actor effective tag; `on_success` half floors each instance. Landing adds action conditions. `unknown_action`, `unknown_condition`, `unknown_check` |
+| `TakeDamage([]DamageInstance, ...DamageCallOptions{Tags, Source})`, `DamageInstancesFromAny(v)` | `*IntakeResult{Instances, Total, Changes []ResourceSpend, Tags, Checks}`; no damage entry is `invalid_definition` (subject unit id), checked first; bad tags next (same); bad instance is `invalid_amount`; nil `Source` = `SystemRandom` |
 | `Actions()` (merged, name order), `Action(name)`, `Pipelines()` | Unit's own actions replace the template's by name |
 | `Pipelines{Check, Damage, Intake}`, `NewPipelines()` | A unit's three pipelines, default hooks only |
-| `IntakePipeline`, `NewIntakePipeline`, `IntakeStage` (`Adjust`, `Apply`), `IntakeStages`, `IntakeHook`, `IntakeResolution{Unit, Resolution, Instances, Total, Changes, Tags}` | Adjust hooks set `Instances[i].Adjusted`; engine hook rules |
-| `AddModifier`, `RemoveModifier`, `ToMap()`, `Modifiers()` (copy) | `ToMap` does not resolve; includes the unit's own `actions` |
+| `IntakePipeline`, `NewIntakePipeline`, `IntakeStage` (`Adjust`, `Apply`), `IntakeStages`, `IntakeHook`, `IntakeResolution{Unit, Resolution, Instances, Total, Changes, Tags, RequestTags, Rng, Checks}` | Adjust hooks set `Instances[i].Adjusted`; `Tags` = hook-added (result tags), `RequestTags` = call tags (sorted); hooks append check results to `Checks` and update `Changes` entries they change; engine hook rules; default adjust uses effective modifiers |
+| `AddModifier`, `RemoveModifier`, `ToMap()`, `Modifiers()` (copy) | `ToMap` does not resolve; includes the unit's own `actions` and `conditions` |
+| `AddCondition(name)` `(bool, error)`, `RemoveCondition(name)`, `Conditions()` (own, copy), `ActiveConditions()`, `EffectiveTags()` | Add: `unknown_condition`; false if present or blocked by effective tags. Active: transitive includes, sorted. Effective tags: own + `condition.<name>` + condition tags, sorted. Effective modifiers (own, then active conditions' in name order) drive resolution, checks, damage dealt, and damage taken |
 
 ### Rulesets (`github.com/ashahide/tabletopsdk/go/rulesets`)
 
@@ -142,7 +146,7 @@ rat, err := ruleset.Unit("rat", "rat_1") // ready-made unit with a new id
 
 | Symbol | Description |
 |--------|-------------|
-| `NewRulesetDefinition(document, install)`, `Installer func(*units.Pipelines)` | Validated document (with `actions`, `damage`, `units`) plus optional hooks; `Units()` (copy) |
+| `NewRulesetDefinition(document, install)`, `Installer func(*units.Pipelines)` | Validated document (with `actions`, `conditions`, `damage`, `units`) plus optional hooks; `Units()` (copy). `Compose` merges `conditions` by name and checks includes on the composed template |
 | `NewRegistry()`, `Register`, `RegisterDefinition`, `Get`, `IDs`, `Compose(base, overlays...)`, `Load(Config)` | Mutable registry |
 | `(*Ruleset).Components()`, `Template()`, `Units()` (copy), `Pipelines()` (new each call), `CreateUnit(data)`, `Unit(name, id)` | A composition; `Unit` fails with `unknown_unit` (subject name) |
 | `Config{Ruleset, Overlays}`, `NewConfig`, `ConfigFromMap` | `ResolveConfig(explicit, environment, file)` is the pure precedence function |
@@ -158,12 +162,15 @@ srd52.Install(pipelines)                                  // or add them to any 
 
 | Symbol | Description |
 |--------|-------------|
-| `HookOrder` | 100: every hook runs after its stage's default |
+| `HookOrder`, `AutomaticFailureOrder`, `AutomaticCriticalOrder` | 100, 110, 120: every hook runs after its stage's default |
 | `Advantage` | Check `modify`: both tags cancel; else first plain `1d20` of the base expression becomes `2d20kh1`/`2d20kl1` |
 | `NaturalResults` | Check `evaluate`, request tag `attack_roll` only: natural 20 adds `critical_hit` (success if target number), 1 adds `automatic_miss` (failure); margin unchanged |
 | `CriticalDamage` | Damage `modify`: tag `critical_hit` scales every part's expression by `ScaleDice(2)` |
-| `DamageDefenses` | Intake `adjust`: unit tags `immunity.<t>` (0), then `resistance.<t>`/`resistance.all` (halve, floor), then `vulnerability.<t>`/`vulnerability.all` (double) |
-| `Install(*units.Pipelines)` | Adds the four hooks; registered for `srd52` in `DefaultRegistry` |
+| `DamageDefenses` | Intake `adjust`: unit effective tags `immunity.<t>` (0), then `resistance.<t>`/`resistance.all` (halve, floor), then `vulnerability.<t>`/`vulnerability.all` (double) |
+| `AutomaticFailure` | Check `evaluate` (110): tag `automatic_failure` with a target number fails |
+| `AutomaticCritical` | Check `evaluate` (120): successful `attack_roll` with tag `critical_on_hit` adds `critical_hit` |
+| `UndeadFortitude` | Intake `apply` (100): effective tag `trait.undead_fortitude`, `hit_points` from >0 to 0, no radiant adjusted >0, no request tag `critical_hit`: `check.save.con` vs 5 + total with `Rng`, appended to `Checks`; success sets `hit_points` to 1 (updates its change) and adds tag `undead_fortitude` |
+| `Install(*units.Pipelines)` | Adds the seven hooks; registered for `srd52` in `DefaultRegistry` |
 
 `internal/conformance` loads `spec/conformance/` vectors for tests (`Load`,
 `LoadNumbers`, `LoadFileNumbers`, `RunCase`).

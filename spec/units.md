@@ -2,8 +2,6 @@
 
 Status: v0 (draft). Conformance vectors: [`conformance/units/`](conformance/units/).
 
-**Pending implementation (M7, [ADR-0010](../docs/adr/0010-saves-and-conditions.md), proposed):** save actions, action `conditions`, conditions, effective tags and modifiers, incoming modifiers, and `take_damage` tags, random source, and `checks`. These parts have no vectors or implementations yet.
-
 Units are layer 3: the game entities (creatures, characters, monsters,
 vehicles) that own stats, resources, and modifiers and make checks. Like the
 layers below, units know nothing about any particular game, and they do not
@@ -133,7 +131,8 @@ resource entries in name order (`invalid_definition`, subject: the resource, for
 unknown fields, a bad `current`, or a missing `maximum`; parse and dice errors
 as in templates); then its actions, as in templates; then its modifiers in listed
 order, as engine modifiers; then its conditions in listed order (a name the
-template does not define is `unknown_condition`, subject: the name). A
+template does not define is `unknown_condition`, subject: the name; duplicates
+are dropped, keeping the first). A
 condition given that one of the unit's own tags blocks is kept: blocking
 applies only when a condition is added.
 
@@ -288,7 +287,8 @@ performed, not when it is defined.
    their code and position, with the action as subject). The target makes its
    check named `save.check` (`unknown_check`, subject that name, if it has no
    such definition) as for `check`, through the target's check pipeline: the
-   target's stats as variables; modifiers: the target's effective modifiers,
+   target's stats as variables (the call's variables do not apply to the
+   save); modifiers: the target's effective modifiers,
    then the call's; tags: the definition's tags plus `vs.<tag>` for each of
    the actor's effective tags.
 4. **Damage**, if the action has damage parts and lands, or is a save action
@@ -318,7 +318,8 @@ source for rolls hooks make (default: a system source). Each instance is exactly
 `{ "type": name, "amount": non-negative safe integer }`; anything else is
 `invalid_amount` (no subject). A unit whose template has no `damage` entry
 cannot take damage (`invalid_definition`, subject: the unit's id, checked
-first). The unit is resolved, then damage passes through the unit's **intake
+first); `tags` that are not a list of names are `invalid_definition` (subject:
+the unit's id, checked next). The unit is resolved, then damage passes through the unit's **intake
 pipeline**:
 
 | Stage    | Default behavior                                                         | Typical ruleset use |

@@ -123,20 +123,23 @@ scout.check("initiative", target_number=10, rng=Xoshiro128StarStar(42))
 
 | Symbol | Description |
 |--------|-------------|
-| `UnitTemplate(stats, resources, checks, actions, damage, *, partial=False)`, `.from_dict(data, *, partial=False)`, `.to_dict()` | Immutable; `.stats`, `.resources`, `.checks`, `.actions` are name-ordered mappings; `.damage` is a `DamageEntry` or `None`; `partial` skips the damage entry's resource check (ruleset documents) |
+| `UnitTemplate(stats, resources, checks, actions, damage, *, conditions=(), partial=False)`, `.from_dict(data, *, partial=False)`, `.to_dict()` | Immutable; `.stats`, `.resources`, `.checks`, `.actions`, `.conditions` are name-ordered mappings; `.damage` is a `DamageEntry` or `None`; `partial` skips the damage entry's resource check and condition includes (ruleset documents) |
 | `ResourceDefinition(name, maximum, minimum="0", initial=None)` | Bounds and starting amount are dice-free formulas over stats |
 | `CheckDefinition(name, roll, *, tags, comparator)`, `.from_dict(name, data)` | A named check |
-| `ActionDefinition(name, check, against=None, damage=())`, `.from_dict(name, data)` | `ActionPart(type, roll, tags, when)` |
+| `ActionDefinition(name, check, against=None, damage=(), save=None, on_success=None, conditions=())`, `.from_dict(name, data)` | `check` is `None` for a save action; `on_success` is `OnSuccess.NONE` or `.HALF` for a save action, else `None`; `save` is `ActionSave(check, dc)` (dc a dice-free `Expression`); `ActionPart(type, roll, tags, when)`; `conditions` sorted names |
+| `ConditionDefinition(name, modifiers=(), incoming=(), tags, includes, blocked_by)`, `.from_dict(name, data)` | Tag fields are frozensets |
 | `DamageEntry(resource, buffers=())` | Where damage goes |
-| `Unit(id, *, template, name, tags, stats, resources, actions, modifiers, pipelines)`, `Unit.from_dict(data, template=None, pipelines=None)` | Mutable; every operation resolves first; `.actions` merges the template's and the unit's |
+| `Unit(id, *, template, name, tags, stats, resources, actions, modifiers, conditions, pipelines)`, `Unit.from_dict(data, template=None, pipelines=None)` | Mutable; every operation resolves first; `.actions` merges the template's and the unit's |
 | `Pipelines(check, damage, intake)` | A unit's pipelines; each defaults to a new pipeline |
 | `ResourceEntry(name, *, current, maximum, minimum)` | A unit's own resource data |
 | `Unit.resolve()`, `.variables()` | `UnitResolution(stats, resources)` with `ResourceState(current, minimum, maximum)`; stat values by name |
 | `Unit.change_resource(name, n)`, `.set_resource(name, n)` | Return engine `ResourceChange` |
 | `Unit.check(name, *, target_number, modifiers, variables, rng)` | Template check through `unit.pipelines.check`; call variables replace stats |
-| `Unit.act(name, target, *, modifiers, variables, rng)` | `ActionResult(check, damage, intake)`; damage and intake are `None` when none was dealt |
-| `Unit.take_damage(instances)` | `IntakeResult(instances, total, changes, tags)`; instances are `DamageInstance(type, amount)` or dicts with exactly `type` and `amount` |
-| `IntakePipeline`, `IntakeStage` (`ADJUST`, `APPLY`), `IntakeResolution`, `IntakeHook` | Intake pipeline; resolution fields `unit`, `resolution`, `instances` (`InstanceResult`: `type`, `amount`, `adjusted`), `total`, `changes` (`ResourceSpend`), `tags`, `result` |
+| `Unit.act(name, target, *, modifiers, variables, rng)` | `ActionResult(check, damage, intake, conditions)`; `check` is the target's save for a save action; damage and intake are `None` when none was dealt; `conditions` were added to the target |
+| `Unit.take_damage(instances, tags=(), rng=None)` | `IntakeResult(instances, total, changes, tags, checks)`; instances are `DamageInstance(type, amount)` or dicts with exactly `type` and `amount`; `tags` describe the damage; `rng` defaults to `SystemRandom()` |
+| `Unit.conditions`, `.add_condition(name)`, `.remove_condition(name)` | Added conditions in order; add returns `False` if present or blocked, raises `unknown_condition` |
+| `Unit.active_conditions()`, `.effective_tags()`, `.effective_modifiers()`, `.incoming_modifiers()` | Name-ordered lists; effective modifiers are used for resolution, checks, damage, and damage taken |
+| `IntakePipeline`, `IntakeStage` (`ADJUST`, `APPLY`), `IntakeResolution`, `IntakeHook` | Intake pipeline; resolution fields `unit`, `resolution`, `instances` (`InstanceResult`: `type`, `amount`, `adjusted`), `request_tags`, `rng`, `total`, `changes` (`ResourceSpend`), `tags` (added by hooks), `checks`, `result` |
 | `Unit.add_modifier(m)`, `.remove_modifier(id)`, `.to_dict()` | `to_dict` does not resolve |
 
 ### Rulesets (`tabletopsdk.rulesets`)
@@ -158,7 +161,7 @@ unit = ruleset.create_unit({"id": "box"})
 | `resolve_config(explicit=None, environment=None, file=None)` | Pure precedence function |
 | `load_config(explicit=None, *, environ=None, directory=None)` | Reads `TABLETOPSDK_RULESET` and `tabletopsdk.json` when needed |
 | `default_registry()`, `load(config=None)` | Bundled rulesets (copied by `make bundle` into `rulesets/data/`) |
-| `rulesets.srd52` | `install(pipelines)` (registered for `srd52`), hooks `advantage`, `natural_results`, `critical_damage`, `damage_defenses`, `HOOK_ORDER` (100) |
+| `rulesets.srd52` | `install(pipelines)` (registered for `srd52`), hooks `advantage`, `natural_results`, `automatic_failure`, `automatic_critical`, `critical_damage`, `damage_defenses`, `undead_fortitude`; `HOOK_ORDER` (100), `AUTOMATIC_FAILURE_ORDER` (110), `AUTOMATIC_CRITICAL_ORDER` (120) |
 
 Modules prefixed `_` (`dice._lexer`, `dice._parser`, `engine._common`,
 `rulesets._bundled`) are private.

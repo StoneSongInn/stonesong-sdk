@@ -50,6 +50,16 @@ function runOperation(unit, op) {
       return null;
     case "remove_modifier":
       return unit.removeModifier(op.id);
+    case "add_condition":
+      return unit.addCondition(op.name);
+    case "remove_condition":
+      return unit.removeCondition(op.name);
+    case "active_conditions":
+      return unit.activeConditions();
+    case "effective_tags":
+      return unit.effectiveTags();
+    case "check":
+      return unit.check(op.check, { targetNumber: op.target_number ?? null, rng: new Xoshiro128StarStar(op.seed) });
     default:
       throw new Error(`unknown operation ${op.op}`);
   }
@@ -125,7 +135,9 @@ describe("unit damage vectors", () => {
     test(c.name, () =>
       runCase(c, () => {
         const unit = makeUnit(c.template ?? data.template, c.unit);
-        const results = c.calls.map((/** @type {any} */ call) => unit.takeDamage(call));
+        const results = c.calls.map((/** @type {any} */ call) =>
+          Array.isArray(call) ? unit.takeDamage(call) : unit.takeDamage(call.instances, { tags: call.tags }),
+        );
         const resources = unit.resolve().resources;
         return {
           results,
@@ -137,8 +149,22 @@ describe("unit damage vectors", () => {
   }
 });
 
+describe("unit condition vectors", () => {
+  const data = loadFile("units/conditions.json");
+  for (const c of data.cases) {
+    vectorCount++;
+    test(c.name, () =>
+      runCase(c, () => {
+        const unit = makeUnit(c.template ?? data.template, c.unit);
+        const results = c.operations.map((/** @type {any} */ op) => runOperation(unit, op));
+        return { results, unit };
+      }),
+    );
+  }
+});
+
 test("every unit vector ran", () => {
-  assert.equal(vectorCount, 119);
+  assert.equal(vectorCount, 173);
 });
 
 /**
@@ -320,7 +346,7 @@ describe("combat", () => {
       1,
     );
     const result = actor.act("hit", target, { rng: new Xoshiro128StarStar(42) });
-    assert.deepEqual(plain(result.intake), { instances: plain(result.intake?.instances), total: 0, changes: [], tags: ["immune"] });
+    assert.deepEqual(plain(result.intake), { instances: plain(result.intake?.instances), total: 0, changes: [], tags: ["immune"], checks: [] });
     assert.equal(target.resolve().resources.get("hit_points")?.current, 20);
   });
 
@@ -348,5 +374,102 @@ describe("combat", () => {
 
   test("initial sets the starting amount", () => {
     assert.equal(new Unit("u", { template: COMBAT }).resolve().resources.get("shield")?.current, 0);
+  });
+});
+
+describe("conditions and saves", () => {
+  const template = UnitTemplate.fromJSON({
+    stats: { level: { base: 2 } },
+    resources: { hit_points: { maximum: "20" } },
+    checks: { "save.con": { roll: "1d20", tags: ["save"] } },
+    actions: {
+      breath: { save: { check: "save.con", dc: "10 + level" }, on_success: "half", damage: [{ type: "cold", roll: "4d6" }] },
+      bite: { check: { roll: "1d20" }, conditions: ["poisoned", "poisoned"] },
+    },
+    conditions: {
+      poisoned: { modifiers: [{ id: "p", target: "level", operation: "add", value: "1" }], blocked_by: ["immune"] },
+      asleep: { includes: ["poisoned"], tags: ["drowsy"] },
+    },
+    damage: { resource: "hit_points" },
+  });
+
+  test("typed definitions match fromJSON", () => {
+    const typed = new UnitTemplate({
+      stats: [...template.stats.values()],
+      resources: [...template.resources.values()],
+      checks: [...template.checks.values()],
+      actions: [
+        new units.ActionDefinition("breath", null, {
+          save: new units.ActionSave("save.con", Expression.parse("10 + level")),
+          onSuccess: units.OnSuccess.HALF,
+          damage: [new units.ActionPart("cold", Expression.parse("4d6"))],
+        }),
+        new units.ActionDefinition("bite", new CheckDefinition("bite", "1d20"), { conditions: ["poisoned"] }),
+      ],
+      conditions: [
+        new units.ConditionDefinition("poisoned", {
+          modifiers: [new Modifier({ id: "p", target: ModifierTarget.named("level"), operation: Operation.ADD, value: "1" })],
+          blockedBy: ["immune"],
+        }),
+        new units.ConditionDefinition("asleep", { includes: ["poisoned"], tags: ["drowsy"] }),
+      ],
+      damage: template.damage,
+    });
+    assert.deepEqual(plain(typed), plain(template));
+    assert.deepEqual(plain(template.actions.get("bite")).conditions, ["poisoned"]);
+    assert.equal(plain(template.actions.get("breath")).on_success, "half");
+  });
+
+  test("definitions reject an unknown include and a cycle", () => {
+    throwsSpec(() => new UnitTemplate({ conditions: [new units.ConditionDefinition("a", { includes: ["b"] })] }), ErrorCode.UNKNOWN_CONDITION, "b");
+    throwsSpec(
+      () =>
+        new UnitTemplate({
+          conditions: [new units.ConditionDefinition("b", { includes: ["a"] }), new units.ConditionDefinition("a", { includes: ["b"] })],
+        }),
+      ErrorCode.CIRCULAR_DEPENDENCY,
+      "a",
+    );
+    throwsSpec(() => new units.ActionDefinition("x", null), ErrorCode.INVALID_DEFINITION, "x");
+  });
+
+  test("conditions change effective tags and modifiers", () => {
+    const unit = new Unit("u", { template, conditions: ["asleep", "asleep"] });
+    assert.deepEqual(unit.conditions, ["asleep"]);
+    assert.deepEqual(unit.activeConditions(), ["asleep", "poisoned"]);
+    assert.deepEqual(unit.effectiveTags(), ["condition.asleep", "condition.poisoned", "drowsy"]);
+    assert.equal(unit.variables().get("level"), 3);
+    assert.equal(unit.removeCondition("poisoned"), false);
+    throwsSpec(() => unit.addCondition("nope"), ErrorCode.UNKNOWN_CONDITION, "nope");
+    assert.equal(new Unit("i", { template, tags: ["immune"] }).addCondition("poisoned"), false);
+  });
+
+  test("intake hooks see request tags and the random source, and can make checks", () => {
+    const unit = new Unit("u", { template });
+    unit.pipelines.intake.addHook(
+      IntakeStage.APPLY,
+      (resolution) => {
+        if (resolution.requestTags.includes("magic")) {
+          resolution.checks.push(resolution.unit.check("save.con", { rng: resolution.rng }));
+        }
+      },
+      1,
+    );
+    const result = unit.takeDamage([{ type: "cold", amount: 1 }], { tags: ["magic"], rng: new Xoshiro128StarStar(1) });
+    assert.equal(result.checks.length, 1);
+    assert.equal(plain(result).checks[0].name, "save.con");
+    throwsSpec(() => unit.takeDamage([], { tags: ["Bad"] }), ErrorCode.INVALID_DEFINITION, "u");
+  });
+
+  test("a save action halves damage on a success", () => {
+    const actor = new Unit("a", { template });
+    for (let seed = 0; seed < 20; seed++) {
+      const target = new Unit("t", { template });
+      const result = actor.act("breath", target, { rng: new Xoshiro128StarStar(seed) });
+      assert.equal(result.check.name, "save.con");
+      const amounts = result.damage?.parts.map((p) => p.amount) ?? [];
+      const taken = result.intake?.instances.map((i) => i.amount) ?? [];
+      assert.deepEqual(taken, result.check.success ? amounts.map((n) => Math.floor(n / 2)) : amounts);
+    }
   });
 });

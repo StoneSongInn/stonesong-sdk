@@ -10,8 +10,8 @@ import { Config, isRulesetId } from "./config.js";
 
 /** @typedef {(pipelines: Pipelines) => void} Installer Adds a ruleset's hooks to a unit's pipelines. */
 
-const TEMPLATE_FIELDS = Object.freeze(["stats", "resources", "checks", "actions", "damage"]);
-const MAP_FIELDS = Object.freeze(["stats", "resources", "checks", "actions"]);
+const TEMPLATE_FIELDS = Object.freeze(["stats", "resources", "checks", "actions", "conditions", "damage"]);
+const MAP_FIELDS = Object.freeze(["stats", "resources", "checks", "actions", "conditions"]);
 const FIELDS = new Set(["id", "name", "version", "license", "extends", "units", ...TEMPLATE_FIELDS]);
 
 /**
@@ -175,7 +175,7 @@ export class Ruleset {
   constructor(components) {
     const definitions = [...components];
     /** @type {Record<string, any>} */
-    const merged = { stats: {}, resources: {}, checks: {}, actions: {}, damage: null };
+    const merged = { stats: {}, resources: {}, checks: {}, actions: {}, conditions: {}, damage: null };
     /** @type {Map<string, Record<string, any>>} */
     const units = new Map();
     for (const definition of definitions) {

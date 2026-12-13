@@ -105,7 +105,7 @@ func TestDefinitionRoundTrips(t *testing.T) {
 	want := doc("x", map[string]any{
 		"extends": "core", "stats": map[string]any{"a": map[string]any{"base": 1}},
 		"resources": map[string]any{}, "checks": map[string]any{},
-		"actions": map[string]any{}, "damage": nil, "units": map[string]any{},
+		"actions": map[string]any{}, "conditions": map[string]any{}, "damage": nil, "units": map[string]any{},
 	})
 	if g, w := conformance.Normalize(t, definition.ToMap()), conformance.Normalize(t, want); !reflect.DeepEqual(g, w) {
 		t.Errorf("ToMap() = %v, want %v", g, w)

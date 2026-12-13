@@ -76,6 +76,21 @@ func runOperation(t *testing.T, unit *Unit, op map[string]any) (any, error) {
 		return nil, unit.AddModifier(modifier)
 	case "remove_modifier":
 		return unit.RemoveModifier(op["id"].(string)), nil
+	case "add_condition":
+		return unit.AddCondition(op["name"].(string))
+	case "remove_condition":
+		return unit.RemoveCondition(op["name"].(string)), nil
+	case "active_conditions":
+		return unit.ActiveConditions(), nil
+	case "effective_tags":
+		return unit.EffectiveTags(), nil
+	case "check":
+		opts := CheckCallOptions{Source: rng.NewXoshiro128StarStar(uint64(vectorInt(t, op["seed"])))}
+		if raw, present := op["target_number"]; present && raw != nil {
+			target := vectorInt(t, raw)
+			opts.TargetNumber = &target
+		}
+		return unit.Check(op["check"].(string), opts)
 	}
 	t.Fatalf("unknown operation %v", op["op"])
 	return nil, nil
@@ -97,6 +112,47 @@ func TestOperationVectors(t *testing.T) {
 		t.Run(tc.Name, func(t *testing.T) {
 			conformance.RunCase(t, tc.Result, tc.Error, func() (any, error) {
 				unit, err := makeUnit(file.Template, tc.Unit)
+				if err != nil {
+					return nil, err
+				}
+				results := []any{}
+				for _, op := range tc.Operations {
+					result, err := runOperation(t, unit, op)
+					if err != nil {
+						return nil, err
+					}
+					results = append(results, result)
+				}
+				return map[string]any{"results": results, "unit": unit.ToMap()}, nil
+			})
+		})
+	}
+}
+
+func TestConditionVectors(t *testing.T) {
+	var file struct {
+		Template map[string]any `json:"template"`
+		Cases    []struct {
+			Name       string                 `json:"name"`
+			Template   map[string]any         `json:"template"`
+			Unit       map[string]any         `json:"unit"`
+			Operations []map[string]any       `json:"operations"`
+			Result     any                    `json:"result"`
+			Error      *conformance.ErrorCase `json:"error"`
+		} `json:"cases"`
+	}
+	conformance.LoadFileNumbers(t, "units/conditions.json", &file)
+	if len(file.Cases) == 0 {
+		t.Fatal("no cases")
+	}
+	for _, tc := range file.Cases {
+		t.Run(tc.Name, func(t *testing.T) {
+			conformance.RunCase(t, tc.Result, tc.Error, func() (any, error) {
+				template := file.Template
+				if tc.Template != nil {
+					template = tc.Template
+				}
+				unit, err := makeUnit(template, tc.Unit)
 				if err != nil {
 					return nil, err
 				}
@@ -261,14 +317,25 @@ func TestDamageVectors(t *testing.T) {
 				}
 				results := []any{}
 				for _, call := range tc.Calls {
-					// The missing damage entry is checked before the instances.
-					var instances []DamageInstance
-					if unit.Template().Damage() != nil {
-						if instances, err = DamageInstancesFromAny(call); err != nil {
-							return nil, err
+					// A call is a list of instances or {instances, tags}.
+					rawInstances, opts := call, DamageCallOptions{}
+					if m, ok := call.(map[string]any); ok {
+						rawInstances = m["instances"]
+						for _, tag := range m["tags"].([]any) {
+							opts.Tags = append(opts.Tags, tag.(string))
 						}
 					}
-					result, err := unit.TakeDamage(instances)
+					instances, err := DamageInstancesFromAny(rawInstances)
+					if err != nil {
+						// The missing damage entry and the tags are checked
+						// before the instances: report those first. The case
+						// ends in an error, so the probe's effects are moot.
+						if _, probe := unit.TakeDamage(nil, opts); probe != nil {
+							return nil, probe
+						}
+						return nil, err
+					}
+					result, err := unit.TakeDamage(instances, opts)
 					if err != nil {
 						return nil, err
 					}

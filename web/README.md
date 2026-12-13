@@ -70,4 +70,6 @@ Every class the renderers emit. Renaming one is a breaking change.
 | `tt-actions` | `section` | Actions: `h4`, then `dl` of `tt-action` |
 | `tt-action` | `div` | One action (`dt` name, `dd` text); `data-action` |
 | `tt-action-check` | `span` | The action's check summary |
+| `tt-action-save` | `span` | A save action's save and DC, in place of `tt-action-check`; `data-check` |
+| `tt-action-conditions` | `span` | The conditions the action adds |
 | `tt-action-hit` | `span` | The action's damage, containing `tt-action-damage` per part (`data-type`) |

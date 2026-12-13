@@ -3,17 +3,30 @@
  * Unit templates: definitions shared by units. See spec/units.md.
  * @module tabletopsdk/units/templates
  */
-import { Comparator, Stat, StatBlock } from "../engine/index.js";
+import { Comparator, Modifier, Stat, StatBlock } from "../engine/index.js";
 import { byCode, has, hasUnknownKeys, isName, isObject, parse, requireNoDice, tagList } from "../engine/common.js";
 import { ErrorCode, SpecError } from "../errors.js";
 
 /** @typedef {import("../dice/expression.js").Expression} Expression */
 /** @typedef {import("../engine/checks.js").ComparatorName} ComparatorName */
 
-const TEMPLATE_FIELDS = new Set(["stats", "resources", "checks", "actions", "damage"]);
+const TEMPLATE_FIELDS = new Set(["stats", "resources", "checks", "actions", "conditions", "damage"]);
 const RESOURCE_FIELDS = new Set(["maximum", "minimum", "initial"]);
 const CHECK_FIELDS = new Set(["roll", "tags", "comparator"]);
-const ACTION_FIELDS = new Set(["check", "against", "damage"]);
+const ACTION_FIELDS = new Set(["check", "against", "save", "on_success", "damage", "conditions"]);
+const SAVE_FIELDS = ["check", "dc"];
+const CONDITION_FIELDS = new Set(["modifiers", "incoming", "tags", "includes", "blocked_by"]);
+
+/** How a save action's damage applies when the save succeeds. */
+export const OnSuccess = Object.freeze({
+  NONE: "none",
+  HALF: "half",
+});
+
+/** @typedef {typeof OnSuccess[keyof typeof OnSuccess]} OnSuccessName One of the {@link OnSuccess} values. */
+
+/** @type {readonly string[]} */
+const ON_SUCCESS = Object.freeze(Object.values(OnSuccess));
 const PART_FIELDS = new Set(["type", "roll", "tags", "when"]);
 const DAMAGE_FIELDS = new Set(["resource", "buffers"]);
 
@@ -193,27 +206,67 @@ export class ActionPart {
 }
 
 /**
- * Something a unit does to a target: a check, optionally against a stat of
- * the target, then damage parts when it succeeds. See "Actions" in
- * spec/units.md. Immutable; use {@link ActionDefinition.fromJSON} to validate.
+ * The roll a save action's target makes: its check named `check`, against a
+ * target number from `dc`, a dice-free expression over the actor's stats.
+ * Immutable; validated by {@link ActionDefinition.fromJSON}.
+ */
+export class ActionSave {
+  /**
+   * @param {string} check The name of the target's check definition.
+   * @param {Expression} dc Dice-free.
+   */
+  constructor(check, dc) {
+    /** @type {string} */
+    this.check = check;
+    /** @type {Expression} */
+    this.dc = dc;
+    Object.freeze(this);
+  }
+
+  /** The serialized form. */
+  toJSON() {
+    return { check: this.check, dc: this.dc.text };
+  }
+}
+
+/**
+ * Something a unit does to a target: a check the actor makes (optionally
+ * against a stat of the target), or a save the target makes; then damage
+ * parts and conditions when it lands. See "Actions" in spec/units.md.
+ * Immutable; use {@link ActionDefinition.fromJSON} to validate.
  */
 export class ActionDefinition {
   /**
    * @param {string} name
-   * @param {CheckDefinition} check
+   * @param {CheckDefinition | null} check The actor's roll; `null` for a save action.
    * @param {object} [options]
    * @param {string | null} [options.against] A stat of the target: the check's target number.
+   * @param {ActionSave | null} [options.save] The target's roll; exactly one of check and save.
+   * @param {OnSuccessName} [options.onSuccess] Save actions only; default `"none"`.
    * @param {Iterable<ActionPart>} [options.damage]
+   * @param {Iterable<string>} [options.conditions] Added to the target when the
+   *   action lands; stored sorted and distinct.
+   * @throws {SpecError} `invalid_definition` (subject: name) unless exactly
+   *   one of check and save is given.
    */
-  constructor(name, check, { against = null, damage = [] } = {}) {
+  constructor(name, check, { against = null, save = null, onSuccess = OnSuccess.NONE, damage = [], conditions = [] } = {}) {
+    if ((check === null) === (save === null) || (save !== null && against !== null) || !ON_SUCCESS.includes(onSuccess)) {
+      throw new SpecError(ErrorCode.INVALID_DEFINITION, null, undefined, typeof name === "string" ? name : null);
+    }
     /** @type {string} */
     this.name = name;
-    /** @type {CheckDefinition} */
+    /** @type {CheckDefinition | null} */
     this.check = check;
     /** @type {string | null} */
     this.against = against;
+    /** @type {ActionSave | null} */
+    this.save = save;
+    /** `null` for an action with a check. @type {OnSuccessName | null} */
+    this.onSuccess = save === null ? null : onSuccess;
     /** @type {readonly ActionPart[]} */
     this.damage = Object.freeze([...damage]);
+    /** @type {readonly string[]} */
+    this.conditions = Object.freeze([...new Set(conditions)].sort(byCode));
     Object.freeze(this);
   }
 
@@ -222,17 +275,38 @@ export class ActionDefinition {
    * @param {string} name
    * @param {any} data
    * @returns {ActionDefinition}
-   * @throws {SpecError} `invalid_definition` or a parse error, with the
-   *   action's name as subject.
+   * @throws {SpecError} `invalid_definition`, a parse error, or
+   *   `dice_not_allowed` (in `dc`), with the action's name as subject.
    */
   static fromJSON(name, data) {
     const invalid = new SpecError(ErrorCode.INVALID_DEFINITION, null, undefined, typeof name === "string" ? name : null);
-    if (!isName(name) || !isObject(data) || hasUnknownKeys(data, ACTION_FIELDS) || !has(data, "check")) {
+    if (!isName(name) || !isObject(data) || hasUnknownKeys(data, ACTION_FIELDS)) {
+      throw invalid;
+    }
+    if (has(data, "check") === has(data, "save")) {
       throw invalid;
     }
     const against = has(data, "against") ? data.against : null;
+    const save = has(data, "save") ? data.save : null;
     const parts = has(data, "damage") ? data.damage : [];
-    if ((against !== null && !isName(against)) || !Array.isArray(parts)) {
+    const conditions = has(data, "conditions") ? data.conditions : [];
+    if (against !== null && (save !== null || !isName(against))) {
+      throw invalid;
+    }
+    if (has(data, "on_success") && (save === null || !ON_SUCCESS.includes(data.on_success))) {
+      throw invalid;
+    }
+    if (
+      has(data, "save") &&
+      (!isObject(save) ||
+        Object.keys(save).length !== 2 ||
+        !SAVE_FIELDS.every((key) => has(save, key)) ||
+        !isName(save.check) ||
+        typeof save.dc !== "string")
+    ) {
+      throw invalid;
+    }
+    if (!Array.isArray(parts) || !Array.isArray(conditions) || !validTags(conditions)) {
       throw invalid;
     }
     for (const part of parts) {
@@ -248,7 +322,8 @@ export class ActionDefinition {
         throw invalid;
       }
     }
-    const check = CheckDefinition.fromJSON(name, data.check);
+    const check = save === null ? CheckDefinition.fromJSON(name, data.check) : null;
+    const actionSave = save === null ? null : new ActionSave(save.check, bound(save.dc, name));
     const damage = parts.map(
       (part) =>
         new ActionPart(
@@ -258,18 +333,153 @@ export class ActionDefinition {
           has(part, "when") ? part.when : null,
         ),
     );
-    return new ActionDefinition(name, check, { against, damage });
+    const onSuccess = has(data, "on_success") ? data.on_success : OnSuccess.NONE;
+    return new ActionDefinition(name, check, { against, save: actionSave, onSuccess, damage, conditions });
   }
 
   /** The normalized form defined in spec/units.md. */
   toJSON() {
     /** @type {Record<string, any>} */
-    const out = { check: this.check.toJSON() };
-    if (this.against !== null) {
-      out.against = this.against;
+    const out = {};
+    if (this.check !== null) {
+      out.check = this.check.toJSON();
+      if (this.against !== null) {
+        out.against = this.against;
+      }
+    } else if (this.save !== null) {
+      out.save = this.save.toJSON();
+      out.on_success = this.onSuccess;
     }
     out.damage = this.damage.map((part) => part.toJSON());
+    if (this.conditions.length > 0) {
+      out.conditions = [...this.conditions];
+    }
     return out;
+  }
+}
+
+/**
+ * A named state a unit can be in. See "Conditions" in spec/units.md.
+ * Immutable; use {@link ConditionDefinition.fromJSON} to validate.
+ */
+export class ConditionDefinition {
+  /**
+   * @param {string} name
+   * @param {object} [options]
+   * @param {Iterable<Modifier>} [options.modifiers] Apply to the unit while active.
+   * @param {Iterable<Modifier>} [options.incoming] Apply to an actor's check in
+   *   an action targeting the unit (not to saves).
+   * @param {Iterable<string>} [options.tags] Added to the unit's effective tags.
+   * @param {Iterable<string>} [options.includes] Other conditions active with this one.
+   * @param {Iterable<string>} [options.blockedBy] Tags that prevent adding it.
+   * @throws {SpecError} `invalid_definition` (subject: name) for an invalid
+   *   name, modifier, or tag list.
+   */
+  constructor(name, { modifiers = [], incoming = [], tags = [], includes = [], blockedBy = [] } = {}) {
+    const mods = [...modifiers];
+    const inc = [...incoming];
+    if (
+      !isName(name) ||
+      ![...mods, ...inc].every((m) => m instanceof Modifier) ||
+      ![tags, includes, blockedBy].every(validTags)
+    ) {
+      throw new SpecError(ErrorCode.INVALID_DEFINITION, null, undefined, typeof name === "string" ? name : null);
+    }
+    /** @type {string} */
+    this.name = name;
+    /** @type {readonly Modifier[]} */
+    this.modifiers = Object.freeze(mods);
+    /** @type {readonly Modifier[]} */
+    this.incoming = Object.freeze(inc);
+    /** @type {readonly string[]} */
+    this.tags = sortedSet(tags);
+    /** @type {readonly string[]} */
+    this.includes = sortedSet(includes);
+    /** @type {readonly string[]} */
+    this.blockedBy = sortedSet(blockedBy);
+    Object.freeze(this);
+  }
+
+  /**
+   * Create a definition from its serialized form.
+   * @param {string} name
+   * @param {any} data
+   * @returns {ConditionDefinition}
+   * @throws {SpecError} `invalid_definition` (subject: the condition), then
+   *   modifier errors (`modifiers`, then `incoming`).
+   */
+  static fromJSON(name, data) {
+    const invalid = new SpecError(ErrorCode.INVALID_DEFINITION, null, undefined, typeof name === "string" ? name : null);
+    if (!isName(name) || !isObject(data) || hasUnknownKeys(data, CONDITION_FIELDS)) {
+      throw invalid;
+    }
+    /** @param {string} key */
+    const get = (key) => (has(data, key) ? data[key] : []);
+    const [modifiers, incoming, tags, includes, blockedBy] = ["modifiers", "incoming", "tags", "includes", "blocked_by"].map(get);
+    if (![modifiers, incoming, tags, includes, blockedBy].every(Array.isArray)) {
+      throw invalid;
+    }
+    if (![tags, includes, blockedBy].every(validTags)) {
+      throw invalid;
+    }
+    return new ConditionDefinition(name, {
+      modifiers: modifiers.map((/** @type {any} */ m) => Modifier.fromJSON(m)),
+      incoming: incoming.map((/** @type {any} */ m) => Modifier.fromJSON(m)),
+      tags,
+      includes,
+      blockedBy,
+    });
+  }
+
+  /** The normalized form defined in spec/units.md. */
+  toJSON() {
+    return {
+      modifiers: this.modifiers.map((m) => m.toJSON()),
+      incoming: this.incoming.map((m) => m.toJSON()),
+      tags: [...this.tags],
+      includes: [...this.includes],
+      blocked_by: [...this.blockedBy],
+    };
+  }
+}
+
+/**
+ * A frozen, sorted array of distinct names.
+ * @param {Iterable<string>} names
+ * @returns {readonly string[]}
+ */
+function sortedSet(names) {
+  return Object.freeze([...new Set(names)].sort(byCode));
+}
+
+/**
+ * Check every condition's includes: `unknown_condition` for an undefined
+ * name, then `circular_dependency` for the first condition (in name order)
+ * on a cycle.
+ * @param {Map<string, ConditionDefinition>} conditions In name order.
+ * @throws {SpecError}
+ */
+function checkIncludes(conditions) {
+  for (const definition of conditions.values()) {
+    for (const included of definition.includes) {
+      if (!conditions.has(included)) {
+        throw new SpecError(ErrorCode.UNKNOWN_CONDITION, null, undefined, included);
+      }
+    }
+  }
+  for (const name of conditions.keys()) {
+    const seen = new Set();
+    const pending = [...(/** @type {ConditionDefinition} */ (conditions.get(name))).includes];
+    while (pending.length > 0) {
+      const next = /** @type {string} */ (pending.pop());
+      if (next === name) {
+        throw new SpecError(ErrorCode.CIRCULAR_DEPENDENCY, null, undefined, name);
+      }
+      if (!seen.has(next)) {
+        seen.add(next);
+        pending.push(.../** @type {ConditionDefinition} */ (conditions.get(next)).includes);
+      }
+    }
   }
 }
 
@@ -295,7 +505,7 @@ export class DamageEntry {
 
 /**
  * Default stats, resource definitions, check definitions, action definitions,
- * and damage entry shared by units.
+ * condition definitions, and damage entry shared by units.
  *
  * Immutable. Formulas may name stats that only units define; whether every
  * variable exists is checked when a unit is resolved.
@@ -317,6 +527,8 @@ export class UnitTemplate {
   #checks;
   /** @type {Map<string, ActionDefinition>} */
   #actions;
+  /** @type {Map<string, ConditionDefinition>} */
+  #conditions;
   /** @type {DamageEntry | null} */
   #damage;
 
@@ -326,18 +538,25 @@ export class UnitTemplate {
    * @param {Iterable<ResourceDefinition>} [options.resources]
    * @param {Iterable<CheckDefinition>} [options.checks]
    * @param {Iterable<ActionDefinition>} [options.actions]
+   * @param {Iterable<ConditionDefinition>} [options.conditions]
    * @param {DamageEntry | null} [options.damage] Where damage goes; `null`
    *   if units of this template cannot take damage.
    * @param {boolean} [options.partial] For a ruleset document's entries: the
-   *   damage entry's names need only be names (they may be inherited).
+   *   damage entry's names need only be names, and conditions may include
+   *   conditions defined elsewhere (they may be inherited).
    * @throws {SpecError} `invalid_definition` for a duplicate name (subject:
-   *   that name) or an invalid damage entry (subject: `damage`).
+   *   that name) or an invalid damage entry (subject: `damage`);
+   *   `unknown_condition` or `circular_dependency` for invalid includes.
    */
-  constructor({ stats = [], resources = [], checks = [], actions = [], damage = null, partial = false } = {}) {
+  constructor({ stats = [], resources = [], checks = [], actions = [], conditions = [], damage = null, partial = false } = {}) {
     this.#stats = byName(stats);
     this.#resources = byName(resources);
     this.#checks = byName(checks);
     this.#actions = byName(actions);
+    this.#conditions = byName(conditions);
+    if (!partial) {
+      checkIncludes(this.#conditions);
+    }
     if (damage !== null) {
       const valid =
         damage instanceof DamageEntry &&
@@ -364,11 +583,11 @@ export class UnitTemplate {
     if (!isObject(data) || hasUnknownKeys(data, TEMPLATE_FIELDS)) {
       throw new SpecError(ErrorCode.INVALID_DEFINITION);
     }
-    const [stats, resources, checks, actions] = ["stats", "resources", "checks", "actions"].map((field) =>
-      has(data, field) ? data[field] : {},
+    const [stats, resources, checks, actions, conditions] = ["stats", "resources", "checks", "actions", "conditions"].map(
+      (field) => (has(data, field) ? data[field] : {}),
     );
     const damage = has(data, "damage") ? data.damage : null;
-    if (![stats, resources, checks, actions].every(isObject) || (damage !== null && !isObject(damage))) {
+    if (![stats, resources, checks, actions, conditions].every(isObject) || (damage !== null && !isObject(damage))) {
       throw new SpecError(ErrorCode.INVALID_DEFINITION);
     }
     const block = StatBlock.fromJSON({ stats });
@@ -395,6 +614,12 @@ export class UnitTemplate {
     const actionList = Object.keys(actions)
       .sort(byCode)
       .map((name) => ActionDefinition.fromJSON(name, actions[name]));
+    const conditionList = Object.keys(conditions)
+      .sort(byCode)
+      .map((name) => ConditionDefinition.fromJSON(name, conditions[name]));
+    if (!partial) {
+      checkIncludes(byName(conditionList));
+    }
     let entry = null;
     if (damage !== null) {
       const buffers = has(damage, "buffers") ? damage.buffers : [];
@@ -408,6 +633,7 @@ export class UnitTemplate {
       resources: resourceList,
       checks: checkList,
       actions: actionList,
+      conditions: conditionList,
       damage: entry,
       partial,
     });
@@ -420,6 +646,7 @@ export class UnitTemplate {
       resources: toObject(this.#resources),
       checks: toObject(this.#checks),
       actions: toObject(this.#actions),
+      conditions: toObject(this.#conditions),
       damage: this.#damage === null ? null : this.#damage.toJSON(),
     };
   }
@@ -454,6 +681,14 @@ export class UnitTemplate {
    */
   get actions() {
     return new Map(this.#actions);
+  }
+
+  /**
+   * Condition definitions, by name, in name order.
+   * @returns {Map<string, ConditionDefinition>}
+   */
+  get conditions() {
+    return new Map(this.#conditions);
   }
 
   /**

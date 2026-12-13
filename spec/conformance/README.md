@@ -20,11 +20,12 @@ directory and run every case.
 | `units/operations.json` | file-level `template`; `unit`, `operations` → `results` and serialized `unit`; or `error` |
 | `units/checks.json` | file-level `template`; `unit`, `check`, `seed` → check result; or `error` |
 | `units/actions.json` | file-level `template`; `actor`, `target`, `act`, `seed` → action result and `target_resources`; or `error` |
-| `units/damage.json` | file-level `template` (or the case's); `unit`, `calls` → intake `results`, `hit_points`, `temporary_hit_points`; or `error` |
+| `units/damage.json` | file-level `template` (or the case's); `unit`, `calls` (each a list of instances or `{instances, tags}`) → intake `results`, `hit_points`, `temporary_hit_points`; or `error` |
+| `units/conditions.json` | file-level `template` (or the case's); `unit`, `operations` → `results` and serialized `unit`; or `error` |
 | `rulesets/compose.json` | `documents`, `base`, `overlays` → `components`, normalized `template`, and `units`; or `error` |
 | `rulesets/config.json` | optional `explicit`, `environment`, `file` → effective configuration; or `error` |
 | `rulesets/bundled.json` | `base`, `overlays` (from the default registry), `unit` → `components`, `template`, `resolution` |
-| `rulesets/srd52/*.json` | The fifth edition ruleset composed from the default registry; see `spec/srd52.md` for each file. Results listing `variables` compare only the listed stats |
+| `rulesets/srd52/*.json` | The fifth edition ruleset composed from the default registry; see `spec/srd52.md` for each file. Results listing `variables` compare only the listed stats. A ready-made unit is `{"ready_made": name, "conditions"?: [names]}`: created with its name as id, then given each listed condition with `add_condition` |
 
 ## Rules for test suites
 
