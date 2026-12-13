@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Changed
 
 - The project is now stonesong-sdk, at https://github.com/StoneSongInn/stonesong-sdk.
@@ -98,6 +100,7 @@ All notable changes to this project are documented here. The format follows
   strict Content-Security-Policy, now enforced by `make check`. New wiki page:
   Web Pages.
 
-[Unreleased]: https://github.com/StoneSongInn/stonesong-sdk/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/StoneSongInn/stonesong-sdk/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/StoneSongInn/stonesong-sdk/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/StoneSongInn/stonesong-sdk/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/StoneSongInn/stonesong-sdk/releases/tag/v0.1.0
