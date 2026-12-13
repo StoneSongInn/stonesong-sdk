@@ -6,7 +6,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./rng": "./src/rng/index.js",
+    "./dice": "./src/dice/index.js"
   },
   "files": [
     "src/"
@@ -15,7 +17,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test \"test/**/*.test.js\""
   },
   "repository": {
     "type": "git",

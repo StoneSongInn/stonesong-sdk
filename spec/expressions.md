@@ -79,8 +79,8 @@ identifier followed by `(` is an `unknown_function` error.
 
 Evaluation takes an optional map from identifier to integer. A variable missing
 from the map fails with `unknown_variable`. Values must be integers within
-`[-(2^53 - 1), 2^53 - 1]`; implementations reject any other value when
-evaluation is requested (an argument error, not a positional one). Dice notation from players usually
+`[-(2^53 - 1), 2^53 - 1]`; implementations reject any other value with
+`invalid_variable`, which has no position, before evaluating anything. Dice notation from players usually
 has no variables.
 
 ### Dice
