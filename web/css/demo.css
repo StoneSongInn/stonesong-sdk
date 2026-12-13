@@ -1,0 +1,122 @@
+/* Layout for the demo pages in web/; components come from tabletopsdk.css. */
+
+body {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: var(--tt-bg);
+  color: var(--tt-text);
+  font-family: var(--tt-font);
+  line-height: 1.5;
+}
+
+a {
+  color: var(--tt-accent);
+}
+
+nav {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+form,
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+  color: var(--tt-muted);
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius);
+  background: var(--tt-die-bg);
+  color: var(--tt-text);
+}
+
+input[name="expression"] {
+  min-width: 16rem;
+  font-family: var(--tt-font-mono);
+}
+
+button {
+  cursor: pointer;
+  background: var(--tt-accent);
+  border-color: var(--tt-accent);
+  color: var(--tt-bg);
+  font-weight: 600;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--tt-accent);
+}
+
+.error {
+  color: var(--tt-failure);
+}
+
+.log {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log > li {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius);
+  background: var(--tt-surface);
+}
+
+.log > li:first-child {
+  border-color: var(--tt-accent);
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.examples button {
+  background: var(--tt-surface);
+  border-color: var(--tt-border);
+  color: var(--tt-text);
+  font-family: var(--tt-font-mono);
+  font-weight: 400;
+}
+
+.arena {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.arena h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--tt-muted);
+}
+
+.attribution {
+  margin-top: 2rem;
+  font-size: 0.8rem;
+  color: var(--tt-muted);
+}

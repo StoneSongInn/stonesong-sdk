@@ -18,6 +18,10 @@ specific to any game.
 | L4    | `rulesets` | `Ruleset` interface, registry, and configuration loading; the `core` and `srd52` rulesets |
 | L5    | overlays   | Optional or homebrew rules stacked on a base ruleset                   |
 
+On top, JavaScript only: `js/src/html/` renders results and units as HTML
+(escaped element trees; stat block layouts are data), styled by
+`web/css/tabletopsdk.css` ([ADR-0009](adr/0009-html-rendering.md)).
+
 ### Resolution pipelines
 
 Every check and every damage roll passes through named stages:
@@ -88,7 +92,7 @@ Names match across languages, adjusted only for each language's casing rules.
 Core modules use only language built-ins (`Math`, `JSON`, classes, and
 `crypto.getRandomValues`), so the same files run in browsers and in Node. Code
 that needs a host environment lives in separate modules. For example,
-`js/src/html/` renders HTML strings (escaped) or DOM elements. `make check`
+`js/src/html/` renders escaped HTML strings or DOM elements. `make check`
 enforces this boundary.
 
 ## Decision records

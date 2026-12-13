@@ -7,7 +7,7 @@ and more. The same toolkit is available in **Python**, **Go**, and
 
 > **Status:** early development. Dice, formulas, modifiers, stats, checks,
 > units, rulesets, and the fifth edition rules (SRD 5.2.1) work in all three
-> languages; web rendering is next. See the [[Roadmap]].
+> languages, and JavaScript renders them as web pages. See the [[Roadmap]].
 
 ## Why this exists
 
@@ -40,6 +40,7 @@ carefully, so new tools can be assembled from them.
 | Use bonuses, stats, and checks           | [[Modifiers and Checks]]      |
 | Build creatures and choose a ruleset     | [[Units and Rulesets]]        |
 | Play by the fifth edition rules          | [[Fifth Edition]]             |
+| Show rolls and stat blocks on a web page | [[Web Pages]]                 |
 | Learn why there are no dependencies      | [[Security and Dependencies]] |
 | Help build it                            | [[Contributing]]              |
 | See what is planned                      | [[Roadmap]]                   |

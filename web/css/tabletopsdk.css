@@ -1,0 +1,327 @@
+/*
+ * tabletopsdk components: styles for the markup made by js/src/html/.
+ * Every class is prefixed `tt-`; the class list is in web/README.md.
+ * Theme by overriding the custom properties on `:root` or any ancestor.
+ */
+
+:root {
+  --tt-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tt-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --tt-bg: #fdfcf9;
+  --tt-surface: #f4f1ea;
+  --tt-text: #1f1d1a;
+  --tt-muted: #6b665d;
+  --tt-border: #d9d3c7;
+  --tt-accent: #7a2e1f;
+  --tt-success: #2f6b3a;
+  --tt-failure: #9b2c2c;
+  --tt-die-bg: #ffffff;
+  --tt-radius: 6px;
+  --tt-gap: 0.5rem;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tt-bg: #1b1a18;
+    --tt-surface: #252320;
+    --tt-text: #ece8e1;
+    --tt-muted: #a39d92;
+    --tt-border: #3d3a35;
+    --tt-accent: #e08a6d;
+    --tt-success: #7fc48b;
+    --tt-failure: #f08b8b;
+    --tt-die-bg: #2f2c28;
+  }
+}
+
+/* -- Rolls ------------------------------------------------------------------ */
+
+.tt-roll {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tt-gap);
+  font-family: var(--tt-font);
+  color: var(--tt-text);
+}
+
+.tt-label {
+  font-weight: 600;
+}
+
+.tt-expression {
+  font-family: var(--tt-font-mono);
+  font-size: 0.9em;
+  color: var(--tt-muted);
+}
+
+.tt-dice,
+.tt-term {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.tt-dice {
+  gap: 0.6rem;
+}
+
+.tt-die {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8em;
+  height: 1.8em;
+  padding: 0 0.2em;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius);
+  background: var(--tt-die-bg);
+  font-family: var(--tt-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-die.tt-max {
+  border-color: var(--tt-success);
+  color: var(--tt-success);
+  font-weight: 700;
+}
+
+.tt-die.tt-min {
+  border-color: var(--tt-failure);
+  color: var(--tt-failure);
+}
+
+.tt-die.tt-dropped {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.tt-total {
+  font-size: 1.25em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-total::before {
+  content: "= ";
+  font-weight: 400;
+  color: var(--tt-muted);
+}
+
+/* -- Checks, damage, and damage taken ------------------------------------- */
+
+.tt-check,
+.tt-damage,
+.tt-intake {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tt-gap);
+  font-family: var(--tt-font);
+}
+
+.tt-target {
+  color: var(--tt-muted);
+}
+
+.tt-outcome {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.85em;
+}
+
+.tt-success .tt-outcome {
+  color: var(--tt-success);
+}
+
+.tt-failure .tt-outcome {
+  color: var(--tt-failure);
+}
+
+.tt-tags,
+.tt-parts,
+.tt-instances,
+.tt-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tt-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tt-tag {
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: var(--tt-surface);
+  border: 1px solid var(--tt-border);
+  font-size: 0.8em;
+}
+
+.tt-tag[data-tag="critical_hit"] {
+  border-color: var(--tt-success);
+  color: var(--tt-success);
+}
+
+.tt-tag[data-tag="automatic_miss"] {
+  border-color: var(--tt-failure);
+  color: var(--tt-failure);
+}
+
+.tt-part,
+.tt-instance,
+.tt-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.tt-part .tt-roll .tt-total {
+  display: none;
+}
+
+.tt-amount {
+  font-weight: 700;
+}
+
+.tt-damage-type {
+  color: var(--tt-muted);
+  text-transform: capitalize;
+}
+
+.tt-requested {
+  color: var(--tt-muted);
+}
+
+.tt-action-result {
+  display: grid;
+  gap: var(--tt-gap);
+}
+
+.tt-action-result .tt-damage .tt-tags,
+.tt-action-result .tt-intake .tt-instance:not(.tt-adjusted),
+.tt-action-result .tt-intake > .tt-total {
+  display: none;
+}
+
+/* -- Stat blocks ------------------------------------------------------------ */
+
+.tt-statblock {
+  max-width: 28rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--tt-border);
+  border-top: 4px solid var(--tt-accent);
+  border-radius: var(--tt-radius);
+  background: var(--tt-surface);
+  color: var(--tt-text);
+  font-family: var(--tt-font);
+  line-height: 1.4;
+}
+
+.tt-statblock > * + * {
+  margin-top: 0.75rem;
+}
+
+.tt-name {
+  margin: 0;
+  color: var(--tt-accent);
+  font-size: 1.4rem;
+}
+
+.tt-subtitle {
+  margin: 0.1rem 0 0;
+  font-style: italic;
+  color: var(--tt-muted);
+}
+
+.tt-properties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--tt-border);
+}
+
+.tt-properties > div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.tt-properties dt {
+  font-weight: 700;
+  color: var(--tt-accent);
+}
+
+.tt-properties dd {
+  margin: 0;
+}
+
+.tt-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-table th,
+.tt-table td {
+  padding: 0.15rem 0.3rem;
+  border-bottom: 1px solid var(--tt-border);
+}
+
+.tt-table thead th {
+  font-size: 0.8em;
+  color: var(--tt-muted);
+  font-weight: 600;
+}
+
+.tt-table tbody th {
+  text-align: left;
+  color: var(--tt-accent);
+}
+
+.tt-list {
+  margin: 0;
+}
+
+.tt-list strong {
+  color: var(--tt-accent);
+}
+
+.tt-actions h4 {
+  margin: 0 0 0.35rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--tt-accent);
+  color: var(--tt-accent);
+  font-variant: small-caps;
+  font-size: 1.1rem;
+}
+
+.tt-actions dl {
+  margin: 0;
+}
+
+.tt-action + .tt-action {
+  margin-top: 0.4rem;
+}
+
+.tt-action dt {
+  display: inline;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.tt-action dt::after {
+  content: ". ";
+}
+
+.tt-action dd {
+  display: inline;
+  margin: 0;
+}
+
+.tt-action-check {
+  font-style: italic;
+}

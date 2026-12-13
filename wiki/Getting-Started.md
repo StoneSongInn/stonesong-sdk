@@ -81,6 +81,9 @@ python3 -m http.server
 # then open http://localhost:8000/ in a browser
 ```
 
+To show whole results (dice, checks, attacks, and stat blocks) as styled page
+elements, see [[Web Pages]].
+
 ## JavaScript in Node (22 or newer)
 
 ```js

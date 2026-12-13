@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stat blocks · tabletopsdk</title>
+  <link rel="stylesheet" href="css/tabletopsdk.css">
+  <link rel="stylesheet" href="css/demo.css">
+  <script type="module" src="scripts/statblocks.js"></script>
+</head>
+<body>
+  <nav><a href="index.html">Demos</a></nav>
+  <h1>Stat blocks</h1>
+  <div class="controls">
+    <label>Attacker <select id="attacker"></select></label>
+    <label>Target <select id="target"></select></label>
+    <label>Roll <select id="mode">
+      <option value="">Normal</option>
+      <option value="advantage">Advantage</option>
+      <option value="disadvantage">Disadvantage</option>
+    </select></label>
+    <label>Seed (optional) <input id="seed" inputmode="numeric" pattern="[0-9]*" size="8" autocomplete="off"></label>
+    <button type="button" class="secondary" id="reset">Reset hit points</button>
+  </div>
+  <div class="controls" id="actions" aria-label="Attacker actions"></div>
+  <div class="arena">
+    <section><h2>Attacker</h2><div id="attacker-block"></div></section>
+    <section><h2>Target</h2><div id="target-block"></div></section>
+    <section><h2>Log</h2><ol class="log" id="log" aria-live="polite"></ol></section>
+  </div>
+  <p class="attribution">Monsters adapted from the System Reference Document 5.2.1, licensed under
+  <a href="https://creativecommons.org/licenses/by/4.0/legalcode">CC-BY-4.0</a>; see
+  <a href="../rulesets/srd52/ATTRIBUTION.md">ATTRIBUTION.md</a> for the full attribution and the changes made.</p>
+</body>
+</html>

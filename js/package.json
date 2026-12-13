@@ -11,7 +11,8 @@
     "./dice": "./src/dice/index.js",
     "./engine": "./src/engine/index.js",
     "./units": "./src/units/index.js",
-    "./rulesets": "./src/rulesets/index.js"
+    "./rulesets": "./src/rulesets/index.js",
+    "./html": "./src/html/index.js"
   },
   "files": [
     "src/"
