@@ -13,7 +13,7 @@ the implementation is wrong. The spec is versioned with the repository
 | [`units.md`](units.md) | Unit templates, units, resolution, resources, checks, actions, taking damage, and pipelines |
 | [`rulesets.md`](rulesets.md) | Ruleset documents, composition and overlays, registry, bundling, configuration |
 | [`srd52.md`](srd52.md) | The fifth edition ruleset (SRD 5.2.1): names, template, hooks, ready-made units (v0 draft) |
-| [`characters.md`](characters.md) | Fifth edition character sheets: from choices to numbers. Implemented by Tome and scribe, not the libraries (v0 draft) |
+| [`characters.md`](characters.md) | Fifth edition character sheets: from choices to numbers. Not yet in the libraries; Tome and scribe test against it (v0 draft) |
 | [`grammar/expression.ebnf`](grammar/expression.ebnf) | Formal grammar for expressions |
 | [`schemas/`](schemas/) | JSON Schemas for serialized types |
 | [`conformance/`](conformance/) | Shared test vectors run by every implementation |

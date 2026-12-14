@@ -4,9 +4,9 @@ Status: v0 (draft). Conformance vectors:
 [`conformance/characters/srd52.json`](conformance/characters/srd52.json).
 
 How the choices that make up a player character become the numbers on its
-sheet. The libraries here don't implement this yet. It is the contract for the
-tools that do, Tome and scribe, so that they agree
-([ADR-0012](../docs/adr/0012-contracts-for-sheet-tools.md)).
+sheet. The libraries here don't implement this yet: they will in milestone M9.
+Until then, Tome and scribe test their own code against it
+([ADR-0012](../docs/adr/0012-game-rules-live-here.md)).
 
 The SRD's text is the authority on the rules. Sections are named in quotes.
 

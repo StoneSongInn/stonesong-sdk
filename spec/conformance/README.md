@@ -26,7 +26,7 @@ directory and run every case.
 | `rulesets/config.json` | optional `explicit`, `environment`, `file` → effective configuration; or `error` |
 | `rulesets/bundled.json` | `base`, `overlays` (from the default registry), `unit` → `components`, `template`, `resolution` |
 | `rulesets/srd52/*.json` | The fifth edition ruleset composed from the default registry; see `spec/srd52.md` for each file. Results listing `variables` compare only the listed stats. A ready-made unit is `{"ready_made": name, "conditions"?: [names]}`: created with its name as id, then given each listed condition with `add_condition` |
-| `characters/srd52.json` | `character` → every number in `spec/characters.md`. Run by Tome and scribe, not by the libraries here ([ADR-0012](../../docs/adr/0012-contracts-for-sheet-tools.md)) |
+| `characters/srd52.json` | `character` → every number in `spec/characters.md`. Run by Tome and scribe, and by the libraries from milestone M9 ([ADR-0012](../../docs/adr/0012-game-rules-live-here.md)) |
 
 ## Rules for test suites
 

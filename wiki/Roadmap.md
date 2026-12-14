@@ -12,14 +12,18 @@ Work is organized into milestones, each delivered as one pull request.
 | M5 | Fifth edition (SRD 5.2.1) | Abilities, proficiency, skills, saves, attacks, advantage, critical hits, damage types, sample SRD monsters | Done |
 | M6 | Web              | HTML rendering, shared stylesheet, a dice roller and stat block demo  | Done        |
 | M7 | Fifth edition: saves and conditions | Actions that call for a saving throw against a DC (with half damage on a success), conditions such as Poisoned and Prone, and monster traits such as Undead Fortitude | Done |
+| M8 | Ready for apps   | One JavaScript file that a web page can include, and the rules data of [srd-data](https://github.com/StoneSongInn/srd-data) readable in all three languages | Planned |
+| M9 | Player characters | Every number on a character sheet, worked out from the character's choices. The [rules and test cases](https://github.com/StoneSongInn/stonesong-sdk/blob/main/spec/characters.md) are written | Planned |
+| M10 | Characters in play | Exhaustion, effects that last a while, casting spells, rests, and the odds of a roll | Planned |
+| M11 | Making and levelling characters | A new character from a player's choices, and levelling up | Planned |
+
+M8 to M11 move the rules that [Tome](https://github.com/StoneSongInn/tome) and
+scribe have of their own into the SDK, so that both can use it instead.
 
 Ideas for later milestones, not yet scheduled:
 
 - **More monsters** from the SRD 5.2.1, with a script that checks each stat
   block against the SRD text.
-- **Player characters:** classes, species, and levels. The numbers on a
-  character sheet are already specified, with test cases that Tome and scribe
-  share.
 - **HTML in Python and Go**, for static site generators.
 
 ## Releases

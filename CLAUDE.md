@@ -14,7 +14,8 @@ implementations. Public repository: keep history and docs clean.
   package, lockfile, CDN link, or unpinned action. See `docs/adr/0002-zero-dependency-policy.md`.
 - **Spec first**: shared behavior is defined in `spec/` (grammar, schemas,
   conformance vectors) and implemented in all three languages in the same change.
-  Exception: `spec/characters.md`, which Tome and scribe implement (ADR-0012).
+  Exception until M9: `spec/characters.md` (ADR-0012).
+- **Game rules live here**, not in Tome, scribe or other StoneSongInn projects (ADR-0012).
 - **Rules as data** in `rulesets/`; lower layers never depend on a specific ruleset.
 - **Legal compliance** (`LEGAL.md`): openly licensed game content only (fifth
   edition: SRD 5.2.1, CC-BY-4.0); every `rulesets/<id>/` needs `ATTRIBUTION.md`.
