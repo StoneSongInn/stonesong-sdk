@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `spec/characters.md`: how a fifth edition character's choices become the
+  numbers on its sheet, with test cases that Tome and scribe run. The
+  libraries don't implement it yet.
+- ADR-0012: game rules live in this project, player characters included.
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed

@@ -1,0 +1,3056 @@
+{
+  "description": "Work out the numbers on a fifth edition character sheet from the character's choices. Classes and equipment are named as in the SRD 5.2.1 and have its numbers. See spec/characters.md.",
+  "cases": [
+    {
+      "name": "heavy armor, a Shield, and a Versatile weapon in one hand",
+      "character": {
+        "classes": [
+          {
+            "class": "Fighter",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 16,
+          "dex": 14,
+          "con": 14,
+          "int": 8,
+          "wis": 10,
+          "cha": 12
+        },
+        "saves": [
+          "str",
+          "con"
+        ],
+        "skills": {
+          "athletics": 1,
+          "perception": 1
+        },
+        "equipped": [
+          "Chain Mail",
+          "Shield",
+          "Longsword",
+          "Javelin"
+        ],
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 3,
+          "dex": 2,
+          "con": 2,
+          "int": -1,
+          "wis": 0,
+          "cha": 1
+        },
+        "saves": {
+          "str": 5,
+          "dex": 2,
+          "con": 4,
+          "int": -1,
+          "wis": 0,
+          "cha": 1
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": -1,
+          "athletics": 5,
+          "deception": 1,
+          "history": -1,
+          "insight": 0,
+          "intimidation": 1,
+          "investigation": -1,
+          "medicine": 0,
+          "nature": -1,
+          "perception": 2,
+          "performance": 1,
+          "persuasion": 1,
+          "religion": -1,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 12,
+        "armor_class": 18,
+        "hit_dice": [
+          {
+            "die": 10,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Longsword",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "1d8+3",
+            "damage_type": "slashing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Javelin",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "1d6+3",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Javelin",
+            "mode": "thrown",
+            "attack_bonus": 5,
+            "damage": "1d6+3",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a Versatile weapon in two hands, and a bow with low Dexterity",
+      "character": {
+        "classes": [
+          {
+            "class": "Fighter",
+            "subclass": "",
+            "level": 5
+          }
+        ],
+        "abilities": {
+          "str": 18,
+          "dex": 8,
+          "con": 14,
+          "int": 10,
+          "wis": 10,
+          "cha": 10
+        },
+        "equipped": [
+          "Plate Armor",
+          "Longsword",
+          "Greatsword",
+          "Longbow"
+        ],
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 5,
+        "proficiency_bonus": 3,
+        "ability_modifiers": {
+          "str": 4,
+          "dex": -1,
+          "con": 2,
+          "int": 0,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": 4,
+          "dex": -1,
+          "con": 2,
+          "int": 0,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": -1,
+          "animal_handling": 0,
+          "arcana": 0,
+          "athletics": 4,
+          "deception": 0,
+          "history": 0,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 0,
+          "nature": 0,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": -1,
+          "stealth": -1,
+          "survival": 0
+        },
+        "initiative": -1,
+        "passive_perception": 10,
+        "armor_class": 18,
+        "hit_dice": [
+          {
+            "die": 10,
+            "total": 5,
+            "left": 5
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Longsword",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "1d8+4",
+            "damage_type": "slashing",
+            "two_handed_damage": "1d10+4"
+          },
+          {
+            "name": "Greatsword",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "2d6+4",
+            "damage_type": "slashing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Longbow",
+            "mode": "ranged",
+            "attack_bonus": 2,
+            "damage": "1d8-1",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "5",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "no armor, and an Unarmed Strike that deals 0 damage",
+      "character": {
+        "classes": [
+          {
+            "class": "Wizard",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 8,
+          "dex": 14,
+          "con": 12,
+          "int": 16,
+          "wis": 10,
+          "cha": 10
+        },
+        "saves": [
+          "int",
+          "wis"
+        ],
+        "weapon_proficiencies": [
+          "simple"
+        ],
+        "equipped": [
+          "Dagger",
+          "Quarterstaff"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": -1,
+          "dex": 2,
+          "con": 1,
+          "int": 3,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": -1,
+          "dex": 2,
+          "con": 1,
+          "int": 5,
+          "wis": 2,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": 3,
+          "athletics": -1,
+          "deception": 0,
+          "history": 3,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 3,
+          "medicine": 0,
+          "nature": 3,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 3,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 12,
+        "hit_dice": [
+          {
+            "die": 6,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Wizard",
+            "ability": "int",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Dagger",
+            "mode": "melee",
+            "attack_bonus": 4,
+            "damage": "1d4+2",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Dagger",
+            "mode": "thrown",
+            "attack_bonus": 4,
+            "damage": "1d4+2",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Quarterstaff",
+            "mode": "melee",
+            "attack_bonus": 1,
+            "damage": "1d6-1",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": "1d8-1"
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 1,
+            "damage": "0",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "an Unarmed Strike never deals less than 0 damage",
+      "character": {
+        "classes": [
+          {
+            "class": "Wizard",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 6,
+          "dex": 10,
+          "con": 10,
+          "int": 15,
+          "wis": 10,
+          "cha": 10
+        }
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": -2,
+          "dex": 0,
+          "con": 0,
+          "int": 2,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": -2,
+          "dex": 0,
+          "con": 0,
+          "int": 2,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 0,
+          "animal_handling": 0,
+          "arcana": 2,
+          "athletics": -2,
+          "deception": 0,
+          "history": 2,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 2,
+          "medicine": 0,
+          "nature": 2,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 2,
+          "sleight_of_hand": 0,
+          "stealth": 0,
+          "survival": 0
+        },
+        "initiative": 0,
+        "passive_perception": 10,
+        "armor_class": 10,
+        "hit_dice": [
+          {
+            "die": 6,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Wizard",
+            "ability": "int",
+            "save_dc": 12,
+            "attack_bonus": 4
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 0,
+            "damage": "0",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a Shield without training gives no AC, but still takes a hand",
+      "character": {
+        "classes": [
+          {
+            "class": "Wizard",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 12,
+          "dex": 14,
+          "con": 12,
+          "int": 16,
+          "wis": 10,
+          "cha": 10
+        },
+        "weapon_proficiencies": [
+          "simple"
+        ],
+        "equipped": [
+          "Shield",
+          "Quarterstaff"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 1,
+          "dex": 2,
+          "con": 1,
+          "int": 3,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": 1,
+          "dex": 2,
+          "con": 1,
+          "int": 3,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": 3,
+          "athletics": 1,
+          "deception": 0,
+          "history": 3,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 3,
+          "medicine": 0,
+          "nature": 3,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 3,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 12,
+        "hit_dice": [
+          {
+            "die": 6,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Wizard",
+            "ability": "int",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Quarterstaff",
+            "mode": "melee",
+            "attack_bonus": 3,
+            "damage": "1d6+1",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 3,
+            "damage": "2",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "armor without training still gives its AC",
+      "character": {
+        "classes": [
+          {
+            "class": "Wizard",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 10,
+          "dex": 14,
+          "con": 12,
+          "int": 16,
+          "wis": 10,
+          "cha": 10
+        },
+        "equipped": [
+          "Scale Mail"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 0,
+          "dex": 2,
+          "con": 1,
+          "int": 3,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": 0,
+          "dex": 2,
+          "con": 1,
+          "int": 3,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": 3,
+          "athletics": 0,
+          "deception": 0,
+          "history": 3,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 3,
+          "medicine": 0,
+          "nature": 3,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 3,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 16,
+        "hit_dice": [
+          {
+            "die": 6,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Wizard",
+            "ability": "int",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 2,
+            "damage": "1",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Light armor, Expertise, and weapons known by a property",
+      "character": {
+        "classes": [
+          {
+            "class": "Rogue",
+            "subclass": "",
+            "level": 5
+          }
+        ],
+        "abilities": {
+          "str": 12,
+          "dex": 18,
+          "con": 12,
+          "int": 10,
+          "wis": 14,
+          "cha": 10
+        },
+        "saves": [
+          "dex",
+          "int"
+        ],
+        "skills": {
+          "stealth": 2,
+          "perception": 2,
+          "acrobatics": 1
+        },
+        "armor_training": [
+          "light"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "Martial weapons that have the Finesse or Light property"
+        ],
+        "equipped": [
+          "Studded Leather Armor",
+          "Rapier",
+          "Shortsword",
+          "Greatsword",
+          "Shortbow"
+        ]
+      },
+      "result": {
+        "level": 5,
+        "proficiency_bonus": 3,
+        "ability_modifiers": {
+          "str": 1,
+          "dex": 4,
+          "con": 1,
+          "int": 0,
+          "wis": 2,
+          "cha": 0
+        },
+        "saves": {
+          "str": 1,
+          "dex": 7,
+          "con": 1,
+          "int": 3,
+          "wis": 2,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 7,
+          "animal_handling": 2,
+          "arcana": 0,
+          "athletics": 1,
+          "deception": 0,
+          "history": 0,
+          "insight": 2,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 2,
+          "nature": 0,
+          "perception": 8,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 4,
+          "stealth": 10,
+          "survival": 2
+        },
+        "initiative": 4,
+        "passive_perception": 18,
+        "armor_class": 16,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 5,
+            "left": 5
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Rapier",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "1d8+4",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Shortsword",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "1d6+4",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Greatsword",
+            "mode": "melee",
+            "attack_bonus": 1,
+            "damage": "2d6+1",
+            "damage_type": "slashing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Shortbow",
+            "mode": "ranged",
+            "attack_bonus": 7,
+            "damage": "1d6+4",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 4,
+            "damage": "2",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Medium armor adds at most 2 from Dexterity",
+      "character": {
+        "classes": [
+          {
+            "class": "Cleric",
+            "subclass": "",
+            "level": 3
+          }
+        ],
+        "abilities": {
+          "str": 14,
+          "dex": 16,
+          "con": 12,
+          "int": 10,
+          "wis": 16,
+          "cha": 10
+        },
+        "armor_training": [
+          "light",
+          "medium",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple"
+        ],
+        "equipped": [
+          "Scale Mail",
+          "Shield",
+          "Mace"
+        ],
+        "spell_slots_used": {
+          "1": 3
+        }
+      },
+      "result": {
+        "level": 3,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 2,
+          "dex": 3,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "saves": {
+          "str": 2,
+          "dex": 3,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 3,
+          "animal_handling": 3,
+          "arcana": 0,
+          "athletics": 2,
+          "deception": 0,
+          "history": 0,
+          "insight": 3,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 3,
+          "nature": 0,
+          "perception": 3,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 3,
+          "stealth": 3,
+          "survival": 3
+        },
+        "initiative": 3,
+        "passive_perception": 13,
+        "armor_class": 18,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 3,
+            "left": 3
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 4,
+            "used": 3
+          },
+          "2": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Cleric",
+            "ability": "wis",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Mace",
+            "mode": "melee",
+            "attack_bonus": 4,
+            "damage": "1d6+2",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 4,
+            "damage": "3",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Medium armor takes all of a low Dexterity",
+      "character": {
+        "classes": [
+          {
+            "class": "Cleric",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 14,
+          "dex": 8,
+          "con": 12,
+          "int": 10,
+          "wis": 16,
+          "cha": 10
+        },
+        "armor_training": [
+          "light",
+          "medium",
+          "shield"
+        ],
+        "equipped": [
+          "Hide Armor"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 2,
+          "dex": -1,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "saves": {
+          "str": 2,
+          "dex": -1,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": -1,
+          "animal_handling": 3,
+          "arcana": 0,
+          "athletics": 2,
+          "deception": 0,
+          "history": 0,
+          "insight": 3,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 3,
+          "nature": 0,
+          "perception": 3,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": -1,
+          "stealth": -1,
+          "survival": 3
+        },
+        "initiative": -1,
+        "passive_perception": 13,
+        "armor_class": 11,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Cleric",
+            "ability": "wis",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 4,
+            "damage": "3",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a Barbarian's Unarmored Defense, with a Shield",
+      "character": {
+        "classes": [
+          {
+            "class": "Barbarian",
+            "subclass": "",
+            "level": 5
+          }
+        ],
+        "abilities": {
+          "str": 18,
+          "dex": 14,
+          "con": 16,
+          "int": 8,
+          "wis": 10,
+          "cha": 10
+        },
+        "equipped": [
+          "Shield",
+          "Handaxe"
+        ],
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 5,
+        "proficiency_bonus": 3,
+        "ability_modifiers": {
+          "str": 4,
+          "dex": 2,
+          "con": 3,
+          "int": -1,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": 4,
+          "dex": 2,
+          "con": 3,
+          "int": -1,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": -1,
+          "athletics": 4,
+          "deception": 0,
+          "history": -1,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": -1,
+          "medicine": 0,
+          "nature": -1,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": -1,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 17,
+        "hit_dice": [
+          {
+            "die": 12,
+            "total": 5,
+            "left": 5
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Handaxe",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "1d6+4",
+            "damage_type": "slashing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Handaxe",
+            "mode": "thrown",
+            "attack_bonus": 7,
+            "damage": "1d6+4",
+            "damage_type": "slashing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "5",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unarmored Defense isn't used if it's worse",
+      "character": {
+        "classes": [
+          {
+            "class": "Barbarian",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 16,
+          "dex": 14,
+          "con": 8,
+          "int": 10,
+          "wis": 10,
+          "cha": 10
+        },
+        "equipped": [
+          "Greataxe"
+        ],
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 3,
+          "dex": 2,
+          "con": -1,
+          "int": 0,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": 3,
+          "dex": 2,
+          "con": -1,
+          "int": 0,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": 0,
+          "athletics": 3,
+          "deception": 0,
+          "history": 0,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 0,
+          "nature": 0,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 12,
+        "hit_dice": [
+          {
+            "die": 12,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Greataxe",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "1d12+3",
+            "damage_type": "slashing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Unarmored Defense stops in armor",
+      "character": {
+        "classes": [
+          {
+            "class": "Barbarian",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 16,
+          "dex": 14,
+          "con": 18,
+          "int": 10,
+          "wis": 10,
+          "cha": 10
+        },
+        "equipped": [
+          "Leather Armor"
+        ],
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 3,
+          "dex": 2,
+          "con": 4,
+          "int": 0,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": 3,
+          "dex": 2,
+          "con": 4,
+          "int": 0,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": 0,
+          "athletics": 3,
+          "deception": 0,
+          "history": 0,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 0,
+          "nature": 0,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 13,
+        "hit_dice": [
+          {
+            "die": 12,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Martial Arts at level 1",
+      "character": {
+        "classes": [
+          {
+            "class": "Monk",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 10,
+          "dex": 16,
+          "con": 12,
+          "int": 10,
+          "wis": 15,
+          "cha": 10
+        },
+        "weapon_proficiencies": [
+          "simple",
+          "Martial weapons that have the Light property"
+        ],
+        "equipped": [
+          "Quarterstaff",
+          "Dagger",
+          "Longsword",
+          "Shortbow"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 0,
+          "dex": 3,
+          "con": 1,
+          "int": 0,
+          "wis": 2,
+          "cha": 0
+        },
+        "saves": {
+          "str": 0,
+          "dex": 3,
+          "con": 1,
+          "int": 0,
+          "wis": 2,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 3,
+          "animal_handling": 2,
+          "arcana": 0,
+          "athletics": 0,
+          "deception": 0,
+          "history": 0,
+          "insight": 2,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 2,
+          "nature": 0,
+          "perception": 2,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 3,
+          "stealth": 3,
+          "survival": 2
+        },
+        "initiative": 3,
+        "passive_perception": 12,
+        "armor_class": 15,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Quarterstaff",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "1d6+3",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": "1d8+3"
+          },
+          {
+            "name": "Dagger",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "1d6+3",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Dagger",
+            "mode": "thrown",
+            "attack_bonus": 5,
+            "damage": "1d6+3",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Longsword",
+            "mode": "melee",
+            "attack_bonus": 0,
+            "damage": "1d8",
+            "damage_type": "slashing",
+            "two_handed_damage": "1d10"
+          },
+          {
+            "name": "Shortbow",
+            "mode": "ranged",
+            "attack_bonus": 5,
+            "damage": "1d6+3",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "1d6+3",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Martial Arts' die grows past a weapon's",
+      "character": {
+        "classes": [
+          {
+            "class": "Monk",
+            "subclass": "",
+            "level": 5
+          }
+        ],
+        "abilities": {
+          "str": 10,
+          "dex": 18,
+          "con": 12,
+          "int": 10,
+          "wis": 16,
+          "cha": 10
+        },
+        "weapon_proficiencies": [
+          "simple",
+          "Martial weapons that have the Light property"
+        ],
+        "equipped": [
+          "Spear",
+          "Scimitar"
+        ]
+      },
+      "result": {
+        "level": 5,
+        "proficiency_bonus": 3,
+        "ability_modifiers": {
+          "str": 0,
+          "dex": 4,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "saves": {
+          "str": 0,
+          "dex": 4,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 4,
+          "animal_handling": 3,
+          "arcana": 0,
+          "athletics": 0,
+          "deception": 0,
+          "history": 0,
+          "insight": 3,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 3,
+          "nature": 0,
+          "perception": 3,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 4,
+          "stealth": 4,
+          "survival": 3
+        },
+        "initiative": 4,
+        "passive_perception": 13,
+        "armor_class": 17,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 5,
+            "left": 5
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Spear",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "1d8+4",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Spear",
+            "mode": "thrown",
+            "attack_bonus": 7,
+            "damage": "1d8+4",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Scimitar",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "1d8+4",
+            "damage_type": "slashing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "1d8+4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Martial Arts with more Strength than Dexterity, by Monk level",
+      "character": {
+        "classes": [
+          {
+            "class": "Monk",
+            "subclass": "",
+            "level": 11
+          },
+          {
+            "class": "Fighter",
+            "subclass": "",
+            "level": 6
+          }
+        ],
+        "abilities": {
+          "str": 18,
+          "dex": 14,
+          "con": 12,
+          "int": 10,
+          "wis": 16,
+          "cha": 10
+        },
+        "equipped": [
+          "Mace"
+        ],
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 17,
+        "proficiency_bonus": 6,
+        "ability_modifiers": {
+          "str": 4,
+          "dex": 2,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "saves": {
+          "str": 4,
+          "dex": 2,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 3,
+          "arcana": 0,
+          "athletics": 4,
+          "deception": 0,
+          "history": 0,
+          "insight": 3,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 3,
+          "nature": 0,
+          "perception": 3,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 3
+        },
+        "initiative": 2,
+        "passive_perception": 13,
+        "armor_class": 15,
+        "hit_dice": [
+          {
+            "die": 10,
+            "total": 6,
+            "left": 6
+          },
+          {
+            "die": 8,
+            "total": 11,
+            "left": 11
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Mace",
+            "mode": "melee",
+            "attack_bonus": 10,
+            "damage": "1d10+4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 10,
+            "damage": "1d10+4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Martial Arts at level 17",
+      "character": {
+        "classes": [
+          {
+            "class": "Monk",
+            "subclass": "",
+            "level": 17
+          }
+        ],
+        "abilities": {
+          "str": 10,
+          "dex": 20,
+          "con": 12,
+          "int": 10,
+          "wis": 18,
+          "cha": 10
+        }
+      },
+      "result": {
+        "level": 17,
+        "proficiency_bonus": 6,
+        "ability_modifiers": {
+          "str": 0,
+          "dex": 5,
+          "con": 1,
+          "int": 0,
+          "wis": 4,
+          "cha": 0
+        },
+        "saves": {
+          "str": 0,
+          "dex": 5,
+          "con": 1,
+          "int": 0,
+          "wis": 4,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 5,
+          "animal_handling": 4,
+          "arcana": 0,
+          "athletics": 0,
+          "deception": 0,
+          "history": 0,
+          "insight": 4,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 4,
+          "nature": 0,
+          "perception": 4,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 5,
+          "stealth": 5,
+          "survival": 4
+        },
+        "initiative": 5,
+        "passive_perception": 14,
+        "armor_class": 19,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 17,
+            "left": 17
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 11,
+            "damage": "1d12+5",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a Shield stops a Monk's Unarmored Defense and Martial Arts",
+      "character": {
+        "classes": [
+          {
+            "class": "Monk",
+            "subclass": "",
+            "level": 5
+          }
+        ],
+        "abilities": {
+          "str": 10,
+          "dex": 18,
+          "con": 12,
+          "int": 10,
+          "wis": 16,
+          "cha": 10
+        },
+        "armor_training": [
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "Martial weapons that have the Light property"
+        ],
+        "equipped": [
+          "Shield",
+          "Spear",
+          "Dagger"
+        ]
+      },
+      "result": {
+        "level": 5,
+        "proficiency_bonus": 3,
+        "ability_modifiers": {
+          "str": 0,
+          "dex": 4,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "saves": {
+          "str": 0,
+          "dex": 4,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 4,
+          "animal_handling": 3,
+          "arcana": 0,
+          "athletics": 0,
+          "deception": 0,
+          "history": 0,
+          "insight": 3,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 3,
+          "nature": 0,
+          "perception": 3,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 4,
+          "stealth": 4,
+          "survival": 3
+        },
+        "initiative": 4,
+        "passive_perception": 13,
+        "armor_class": 16,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 5,
+            "left": 5
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Spear",
+            "mode": "melee",
+            "attack_bonus": 3,
+            "damage": "1d6",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Spear",
+            "mode": "thrown",
+            "attack_bonus": 3,
+            "damage": "1d6",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Dagger",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "1d4+4",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Dagger",
+            "mode": "thrown",
+            "attack_bonus": 7,
+            "damage": "1d4+4",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 3,
+            "damage": "1",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "armor stops a Monk's Unarmored Defense and Martial Arts",
+      "character": {
+        "classes": [
+          {
+            "class": "Monk",
+            "subclass": "",
+            "level": 5
+          }
+        ],
+        "abilities": {
+          "str": 10,
+          "dex": 18,
+          "con": 12,
+          "int": 10,
+          "wis": 16,
+          "cha": 10
+        },
+        "weapon_proficiencies": [
+          "simple",
+          "Martial weapons that have the Light property"
+        ],
+        "equipped": [
+          "Leather Armor",
+          "Quarterstaff"
+        ]
+      },
+      "result": {
+        "level": 5,
+        "proficiency_bonus": 3,
+        "ability_modifiers": {
+          "str": 0,
+          "dex": 4,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "saves": {
+          "str": 0,
+          "dex": 4,
+          "con": 1,
+          "int": 0,
+          "wis": 3,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 4,
+          "animal_handling": 3,
+          "arcana": 0,
+          "athletics": 0,
+          "deception": 0,
+          "history": 0,
+          "insight": 3,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 3,
+          "nature": 0,
+          "perception": 3,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 4,
+          "stealth": 4,
+          "survival": 3
+        },
+        "initiative": 4,
+        "passive_perception": 13,
+        "armor_class": 15,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 5,
+            "left": 5
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Quarterstaff",
+            "mode": "melee",
+            "attack_bonus": 3,
+            "damage": "1d6",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": "1d8"
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 3,
+            "damage": "1",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Draconic Resilience",
+      "character": {
+        "classes": [
+          {
+            "class": "Sorcerer",
+            "subclass": "Draconic Sorcery",
+            "level": 3
+          }
+        ],
+        "abilities": {
+          "str": 8,
+          "dex": 14,
+          "con": 14,
+          "int": 10,
+          "wis": 10,
+          "cha": 16
+        }
+      },
+      "result": {
+        "level": 3,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": -1,
+          "dex": 2,
+          "con": 2,
+          "int": 0,
+          "wis": 0,
+          "cha": 3
+        },
+        "saves": {
+          "str": -1,
+          "dex": 2,
+          "con": 2,
+          "int": 0,
+          "wis": 0,
+          "cha": 3
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": 0,
+          "athletics": -1,
+          "deception": 3,
+          "history": 0,
+          "insight": 0,
+          "intimidation": 3,
+          "investigation": 0,
+          "medicine": 0,
+          "nature": 0,
+          "perception": 0,
+          "performance": 3,
+          "persuasion": 3,
+          "religion": 0,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 15,
+        "hit_dice": [
+          {
+            "die": 6,
+            "total": 3,
+            "left": 3
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 4,
+            "used": 0
+          },
+          "2": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Sorcerer",
+            "ability": "cha",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 1,
+            "damage": "0",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Draconic Resilience needs its subclass",
+      "character": {
+        "classes": [
+          {
+            "class": "Sorcerer",
+            "subclass": "",
+            "level": 3
+          }
+        ],
+        "abilities": {
+          "str": 8,
+          "dex": 14,
+          "con": 14,
+          "int": 10,
+          "wis": 10,
+          "cha": 16
+        }
+      },
+      "result": {
+        "level": 3,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": -1,
+          "dex": 2,
+          "con": 2,
+          "int": 0,
+          "wis": 0,
+          "cha": 3
+        },
+        "saves": {
+          "str": -1,
+          "dex": 2,
+          "con": 2,
+          "int": 0,
+          "wis": 0,
+          "cha": 3
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": 0,
+          "athletics": -1,
+          "deception": 3,
+          "history": 0,
+          "insight": 0,
+          "intimidation": 3,
+          "investigation": 0,
+          "medicine": 0,
+          "nature": 0,
+          "perception": 0,
+          "performance": 3,
+          "persuasion": 3,
+          "religion": 0,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 12,
+        "hit_dice": [
+          {
+            "die": 6,
+            "total": 3,
+            "left": 3
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 4,
+            "used": 0
+          },
+          "2": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Sorcerer",
+            "ability": "cha",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 1,
+            "damage": "0",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Finesse takes the higher of Strength and Dexterity, and damage without dice",
+      "character": {
+        "classes": [
+          {
+            "class": "Fighter",
+            "subclass": "",
+            "level": 3
+          }
+        ],
+        "abilities": {
+          "str": 16,
+          "dex": 12,
+          "con": 14,
+          "int": 10,
+          "wis": 10,
+          "cha": 10
+        },
+        "equipped": [
+          "Dart",
+          "Rapier",
+          "Blowgun"
+        ],
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 3,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 3,
+          "dex": 1,
+          "con": 2,
+          "int": 0,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": 3,
+          "dex": 1,
+          "con": 2,
+          "int": 0,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 1,
+          "animal_handling": 0,
+          "arcana": 0,
+          "athletics": 3,
+          "deception": 0,
+          "history": 0,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 0,
+          "medicine": 0,
+          "nature": 0,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 0,
+          "sleight_of_hand": 1,
+          "stealth": 1,
+          "survival": 0
+        },
+        "initiative": 1,
+        "passive_perception": 10,
+        "armor_class": 11,
+        "hit_dice": [
+          {
+            "die": 10,
+            "total": 3,
+            "left": 3
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Dart",
+            "mode": "ranged",
+            "attack_bonus": 5,
+            "damage": "1d4+3",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Rapier",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "1d8+3",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Blowgun",
+            "mode": "ranged",
+            "attack_bonus": 3,
+            "damage": "2",
+            "damage_type": "piercing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a weapon known by its name",
+      "character": {
+        "classes": [
+          {
+            "class": "Wizard",
+            "subclass": "",
+            "level": 4
+          }
+        ],
+        "abilities": {
+          "str": 16,
+          "dex": 10,
+          "con": 14,
+          "int": 16,
+          "wis": 10,
+          "cha": 10
+        },
+        "weapon_proficiencies": [
+          "simple",
+          "Longsword"
+        ],
+        "equipped": [
+          "Longsword",
+          "Greatsword"
+        ]
+      },
+      "result": {
+        "level": 4,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 3,
+          "dex": 0,
+          "con": 2,
+          "int": 3,
+          "wis": 0,
+          "cha": 0
+        },
+        "saves": {
+          "str": 3,
+          "dex": 0,
+          "con": 2,
+          "int": 3,
+          "wis": 0,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 0,
+          "animal_handling": 0,
+          "arcana": 3,
+          "athletics": 3,
+          "deception": 0,
+          "history": 3,
+          "insight": 0,
+          "intimidation": 0,
+          "investigation": 3,
+          "medicine": 0,
+          "nature": 3,
+          "perception": 0,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 3,
+          "sleight_of_hand": 0,
+          "stealth": 0,
+          "survival": 0
+        },
+        "initiative": 0,
+        "passive_perception": 10,
+        "armor_class": 10,
+        "hit_dice": [
+          {
+            "die": 6,
+            "total": 4,
+            "left": 4
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 4,
+            "used": 0
+          },
+          "2": {
+            "total": 3,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Wizard",
+            "ability": "int",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Longsword",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "1d8+3",
+            "damage_type": "slashing",
+            "two_handed_damage": "1d10+3"
+          },
+          {
+            "name": "Greatsword",
+            "mode": "melee",
+            "attack_bonus": 3,
+            "damage": "2d6+3",
+            "damage_type": "slashing",
+            "two_handed_damage": null
+          },
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "bonuses for what isn't covered",
+      "character": {
+        "classes": [
+          {
+            "class": "Fighter",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 16,
+          "dex": 14,
+          "con": 14,
+          "int": 8,
+          "wis": 10,
+          "cha": 12
+        },
+        "equipped": [
+          "Chain Mail"
+        ],
+        "armor_class_bonus": 1,
+        "initiative_bonus": 3,
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 3,
+          "dex": 2,
+          "con": 2,
+          "int": -1,
+          "wis": 0,
+          "cha": 1
+        },
+        "saves": {
+          "str": 3,
+          "dex": 2,
+          "con": 2,
+          "int": -1,
+          "wis": 0,
+          "cha": 1
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": -1,
+          "athletics": 3,
+          "deception": 1,
+          "history": -1,
+          "insight": 0,
+          "intimidation": 1,
+          "investigation": -1,
+          "medicine": 0,
+          "nature": -1,
+          "perception": 0,
+          "performance": 1,
+          "persuasion": 1,
+          "religion": -1,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 5,
+        "passive_perception": 10,
+        "armor_class": 17,
+        "hit_dice": [
+          {
+            "die": 10,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {},
+        "pact_slots": null,
+        "spellcasting": [],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "half casters round up one by one, and Hit Point Dice add up",
+      "character": {
+        "classes": [
+          {
+            "class": "Paladin",
+            "subclass": "",
+            "level": 3
+          },
+          {
+            "class": "Ranger",
+            "subclass": "",
+            "level": 3
+          },
+          {
+            "class": "Rogue",
+            "subclass": "",
+            "level": 4
+          }
+        ],
+        "abilities": {
+          "str": 16,
+          "dex": 13,
+          "con": 14,
+          "int": 8,
+          "wis": 13,
+          "cha": 15
+        },
+        "hit_dice_used": {
+          "10": 9,
+          "8": 1
+        },
+        "armor_training": [
+          "light",
+          "medium",
+          "heavy",
+          "shield"
+        ],
+        "weapon_proficiencies": [
+          "simple",
+          "martial"
+        ]
+      },
+      "result": {
+        "level": 10,
+        "proficiency_bonus": 4,
+        "ability_modifiers": {
+          "str": 3,
+          "dex": 1,
+          "con": 2,
+          "int": -1,
+          "wis": 1,
+          "cha": 2
+        },
+        "saves": {
+          "str": 3,
+          "dex": 1,
+          "con": 2,
+          "int": -1,
+          "wis": 1,
+          "cha": 2
+        },
+        "skills": {
+          "acrobatics": 1,
+          "animal_handling": 1,
+          "arcana": -1,
+          "athletics": 3,
+          "deception": 2,
+          "history": -1,
+          "insight": 1,
+          "intimidation": 2,
+          "investigation": -1,
+          "medicine": 1,
+          "nature": -1,
+          "perception": 1,
+          "performance": 2,
+          "persuasion": 2,
+          "religion": -1,
+          "sleight_of_hand": 1,
+          "stealth": 1,
+          "survival": 1
+        },
+        "initiative": 1,
+        "passive_perception": 11,
+        "armor_class": 11,
+        "hit_dice": [
+          {
+            "die": 10,
+            "total": 6,
+            "left": 0
+          },
+          {
+            "die": 8,
+            "total": 4,
+            "left": 3
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 4,
+            "used": 0
+          },
+          "2": {
+            "total": 3,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Paladin",
+            "ability": "cha",
+            "save_dc": 14,
+            "attack_bonus": 6
+          },
+          {
+            "class": "Ranger",
+            "ability": "wis",
+            "save_dc": 13,
+            "attack_bonus": 5
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 7,
+            "damage": "4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a half caster has slots from level 1",
+      "character": {
+        "classes": [
+          {
+            "class": "Paladin",
+            "subclass": "",
+            "level": 1
+          }
+        ],
+        "abilities": {
+          "str": 16,
+          "dex": 10,
+          "con": 14,
+          "int": 8,
+          "wis": 12,
+          "cha": 15
+        }
+      },
+      "result": {
+        "level": 1,
+        "proficiency_bonus": 2,
+        "ability_modifiers": {
+          "str": 3,
+          "dex": 0,
+          "con": 2,
+          "int": -1,
+          "wis": 1,
+          "cha": 2
+        },
+        "saves": {
+          "str": 3,
+          "dex": 0,
+          "con": 2,
+          "int": -1,
+          "wis": 1,
+          "cha": 2
+        },
+        "skills": {
+          "acrobatics": 0,
+          "animal_handling": 1,
+          "arcana": -1,
+          "athletics": 3,
+          "deception": 2,
+          "history": -1,
+          "insight": 1,
+          "intimidation": 2,
+          "investigation": -1,
+          "medicine": 1,
+          "nature": -1,
+          "perception": 1,
+          "performance": 2,
+          "persuasion": 2,
+          "religion": -1,
+          "sleight_of_hand": 0,
+          "stealth": 0,
+          "survival": 1
+        },
+        "initiative": 0,
+        "passive_perception": 11,
+        "armor_class": 10,
+        "hit_dice": [
+          {
+            "die": 10,
+            "total": 1,
+            "left": 1
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 2,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Paladin",
+            "ability": "cha",
+            "save_dc": 12,
+            "attack_bonus": 4
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "4",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "Pact Magic stays apart from other slots",
+      "character": {
+        "classes": [
+          {
+            "class": "Warlock",
+            "subclass": "",
+            "level": 5
+          },
+          {
+            "class": "Bard",
+            "subclass": "",
+            "level": 4
+          }
+        ],
+        "abilities": {
+          "str": 8,
+          "dex": 14,
+          "con": 12,
+          "int": 10,
+          "wis": 10,
+          "cha": 18
+        },
+        "spell_slots_used": {
+          "1": 2,
+          "2": 9
+        },
+        "pact_slots_used": 1
+      },
+      "result": {
+        "level": 9,
+        "proficiency_bonus": 4,
+        "ability_modifiers": {
+          "str": -1,
+          "dex": 2,
+          "con": 1,
+          "int": 0,
+          "wis": 0,
+          "cha": 4
+        },
+        "saves": {
+          "str": -1,
+          "dex": 2,
+          "con": 1,
+          "int": 0,
+          "wis": 0,
+          "cha": 4
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 0,
+          "arcana": 0,
+          "athletics": -1,
+          "deception": 4,
+          "history": 0,
+          "insight": 0,
+          "intimidation": 4,
+          "investigation": 0,
+          "medicine": 0,
+          "nature": 0,
+          "perception": 0,
+          "performance": 4,
+          "persuasion": 4,
+          "religion": 0,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 0
+        },
+        "initiative": 2,
+        "passive_perception": 10,
+        "armor_class": 12,
+        "hit_dice": [
+          {
+            "die": 8,
+            "total": 9,
+            "left": 9
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 4,
+            "used": 2
+          },
+          "2": {
+            "total": 3,
+            "used": 3
+          }
+        },
+        "pact_slots": {
+          "level": 3,
+          "total": 2,
+          "used": 1
+        },
+        "spellcasting": [
+          {
+            "class": "Warlock",
+            "ability": "cha",
+            "save_dc": 16,
+            "attack_bonus": 8
+          },
+          {
+            "class": "Bard",
+            "ability": "cha",
+            "save_dc": 16,
+            "attack_bonus": 8
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 3,
+            "damage": "0",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a level 20 caster",
+      "character": {
+        "classes": [
+          {
+            "class": "Wizard",
+            "subclass": "",
+            "level": 20
+          }
+        ],
+        "abilities": {
+          "str": 8,
+          "dex": 14,
+          "con": 14,
+          "int": 20,
+          "wis": 12,
+          "cha": 10
+        }
+      },
+      "result": {
+        "level": 20,
+        "proficiency_bonus": 6,
+        "ability_modifiers": {
+          "str": -1,
+          "dex": 2,
+          "con": 2,
+          "int": 5,
+          "wis": 1,
+          "cha": 0
+        },
+        "saves": {
+          "str": -1,
+          "dex": 2,
+          "con": 2,
+          "int": 5,
+          "wis": 1,
+          "cha": 0
+        },
+        "skills": {
+          "acrobatics": 2,
+          "animal_handling": 1,
+          "arcana": 5,
+          "athletics": -1,
+          "deception": 0,
+          "history": 5,
+          "insight": 1,
+          "intimidation": 0,
+          "investigation": 5,
+          "medicine": 1,
+          "nature": 5,
+          "perception": 1,
+          "performance": 0,
+          "persuasion": 0,
+          "religion": 5,
+          "sleight_of_hand": 2,
+          "stealth": 2,
+          "survival": 1
+        },
+        "initiative": 2,
+        "passive_perception": 11,
+        "armor_class": 12,
+        "hit_dice": [
+          {
+            "die": 6,
+            "total": 20,
+            "left": 20
+          }
+        ],
+        "spell_slots": {
+          "1": {
+            "total": 4,
+            "used": 0
+          },
+          "2": {
+            "total": 3,
+            "used": 0
+          },
+          "3": {
+            "total": 3,
+            "used": 0
+          },
+          "4": {
+            "total": 3,
+            "used": 0
+          },
+          "5": {
+            "total": 3,
+            "used": 0
+          },
+          "6": {
+            "total": 2,
+            "used": 0
+          },
+          "7": {
+            "total": 2,
+            "used": 0
+          },
+          "8": {
+            "total": 1,
+            "used": 0
+          },
+          "9": {
+            "total": 1,
+            "used": 0
+          }
+        },
+        "pact_slots": null,
+        "spellcasting": [
+          {
+            "class": "Wizard",
+            "ability": "int",
+            "save_dc": 19,
+            "attack_bonus": 11
+          }
+        ],
+        "attacks": [
+          {
+            "name": "Unarmed Strike",
+            "mode": "melee",
+            "attack_bonus": 5,
+            "damage": "0",
+            "damage_type": "bludgeoning",
+            "two_handed_damage": null
+          }
+        ]
+      }
+    }
+  ]
+}
