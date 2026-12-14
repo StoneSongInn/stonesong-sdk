@@ -1,0 +1,31 @@
+# Starts a milestone: Actions > New milestone > Run workflow.
+name: New milestone
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Short name, such as "Phone layout". Its number is added.
+        required: true
+      outcome:
+        description: What works when it's done
+        required: true
+      tasks:
+        description: Issues to create, separated by semicolons
+      due:
+        description: Due date (YYYY-MM-DD)
+
+permissions:
+  contents: read
+
+jobs:
+  milestone:
+    permissions:
+      contents: read
+      issues: write
+    uses: StoneSongInn/workflows/.github/workflows/milestone.yml@be1dd855dda00331484fe0f940754398bd7a2a95 # v0.2.0
+    with:
+      name: ${{ inputs.name }}
+      outcome: ${{ inputs.outcome }}
+      tasks: ${{ inputs.tasks }}
+      due: ${{ inputs.due }}

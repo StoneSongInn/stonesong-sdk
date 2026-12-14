@@ -1,0 +1,14 @@
+# How GitHub groups pull requests in generated release notes. The triage
+# workflow sets these labels from each pull request's title.
+changelog:
+  categories:
+    - title: Breaking changes
+      labels: [breaking]
+    - title: New
+      labels: [enhancement]
+    - title: Fixed
+      labels: [bug]
+    - title: Documentation
+      labels: [documentation]
+    - title: Everything else
+      labels: ["*"]

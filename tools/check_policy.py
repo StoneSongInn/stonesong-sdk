@@ -239,7 +239,7 @@ def check_web() -> Problems:
 USES = re.compile(r"^\s*(?:-\s*)?uses:\s*['\"]?([^\s'\"#]+)", re.MULTILINE)
 PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
 # Official actions, and the shared workflows that run no third-party code (ADR-0011).
-ALLOWED = re.compile(r"^(?:actions/|StoneSongInn/workflows/\.github/workflows/(?:make|release|standards|wiki)\.yml@)")
+ALLOWED = re.compile(r"^(?:actions/|StoneSongInn/workflows/\.github/workflows/(?:make|milestone|release|standards|triage|wiki)\.yml@)")
 
 
 def check_workflows() -> Problems:

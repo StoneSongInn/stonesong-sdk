@@ -1,7 +1,7 @@
 # ADR-0011: Use the organization's shared workflows
 
 - **Status:** Accepted
-- **Date:** 2026-12-13
+- **Date:** 2026-12-13 (`triage.yml` and `milestone.yml` added the same day)
 - **Amends:** [ADR-0002](0002-zero-dependency-policy.md) (the CI rule)
 
 ## Context
@@ -18,7 +18,7 @@ ADR-0001 asks every repository to use it. ADR-0002 allows only official
 - The rest of ADR-0002 applies to what those workflows run: only `actions/*`
   actions, and no third-party tools.
 - This repository may use `standards.yml`, `make.yml` (with `uv` off),
-  `release.yml` (with `uv` off) and `wiki.yml`.
+  `release.yml` (with `uv` off), `wiki.yml`, `triage.yml` and `milestone.yml`.
 - It does not use `security.yml`, which runs third-party scanners.
 
 ## Consequences
