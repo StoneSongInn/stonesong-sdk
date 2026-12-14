@@ -11,7 +11,8 @@ are made so the history and the cross-language contracts stay clean.
 2. **Spec first.** A behavior shared across languages is specified in `spec/`
    (with conformance vectors) before or alongside its implementation. A
    change to a contract must update all three implementations in the same
-   pull request.
+   pull request. [ADR-0012](docs/adr/0012-contracts-for-sheet-tools.md) lists
+   the exception: contracts for tools in other repositories.
 3. **Rules as data.** Prefer expressing game rules in `rulesets/` JSON over
    code. Code is for behavior that data cannot express.
 4. **Openly licensed game content only.** Game content must come from a source

@@ -23,6 +23,7 @@ import sys
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import characters_reference as characters  # noqa: E402
 import engine_reference as eng  # noqa: E402
 import spec_reference as ref  # noqa: E402
 import srd52_reference as srd  # noqa: E402
@@ -2155,6 +2156,156 @@ def srd_damage_vectors() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+# ---------------------------------------------------------------------------
+# characters/srd52.json
+# ---------------------------------------------------------------------------
+
+
+def PC(classes: str, scores: tuple[int, ...], **fields: Any) -> dict[str, Any]:
+    """A character: PC("Paladin 3 / Rogue 4", (16, 10, 14, 8, 12, 15), ...)."""
+    parts = []
+    for text in classes.split(" / "):
+        text, _, subclass = text.partition(":")
+        name, level = text.split()
+        parts.append({"class": name, "subclass": subclass, "level": int(level)})
+    return {"classes": parts, "abilities": dict(zip(ABBRS, scores)), **fields}
+
+
+def ATK(name: str, mode: str, bonus: int, damage: str, kind: str, two_handed: str | None = None) -> dict[str, Any]:
+    return {"name": name, "mode": mode, "attack_bonus": bonus, "damage": damage, "damage_type": kind, "two_handed_damage": two_handed}
+
+
+def FIST(bonus: int, damage: str) -> dict[str, Any]:
+    return ATK("Unarmed Strike", "melee", bonus, damage, "bludgeoning")
+
+
+def SL(*totals: int, **used: int) -> dict[str, Any]:
+    return {str(i): {"total": n, "used": used.get(f"u{i}", 0)} for i, n in enumerate(totals, 1)}
+
+
+ALL_ARMOR = ["light", "medium", "heavy", "shield"]
+WARRIOR = {"armor_training": ALL_ARMOR, "weapon_proficiencies": ["simple", "martial"]}
+MONK_WEAPONS = ["simple", "Martial weapons that have the Light property"]
+ROGUE_WEAPONS = ["simple", "Martial weapons that have the Finesse or Light property"]
+
+CHARACTER_CASES: list[tuple[str, dict, dict]] = [
+    # name, character, the numbers the case is about (worked out by hand from the SRD 5.2.1)
+    ("heavy armor, a Shield, and a Versatile weapon in one hand",
+     PC("Fighter 1", (16, 14, 14, 8, 10, 12), saves=["str", "con"], skills={"athletics": 1, "perception": 1},
+        equipped=["Chain Mail", "Shield", "Longsword", "Javelin"], **WARRIOR),
+     {"level": 1, "proficiency_bonus": 2, "armor_class": 18, "initiative": 2, "passive_perception": 12,
+      "saves": {"str": 5, "dex": 2, "con": 4, "int": -1, "wis": 0, "cha": 1},
+      "hit_dice": [{"die": 10, "total": 1, "left": 1}], "spell_slots": {}, "pact_slots": None, "spellcasting": [],
+      "attacks": [ATK("Longsword", "melee", 5, "1d8+3", "slashing"), ATK("Javelin", "melee", 5, "1d6+3", "piercing"),
+                  ATK("Javelin", "thrown", 5, "1d6+3", "piercing"), FIST(5, "4")]}),
+    ("a Versatile weapon in two hands, and a bow with low Dexterity",
+     PC("Fighter 5", (18, 8, 14, 10, 10, 10), equipped=["Plate Armor", "Longsword", "Greatsword", "Longbow"], **WARRIOR),
+     {"armor_class": 18, "initiative": -1,
+      "attacks": [ATK("Longsword", "melee", 7, "1d8+4", "slashing", "1d10+4"), ATK("Greatsword", "melee", 7, "2d6+4", "slashing"),
+                  ATK("Longbow", "ranged", 2, "1d8-1", "piercing"), FIST(7, "5")]}),
+    ("no armor, and an Unarmed Strike that deals 0 damage",
+     PC("Wizard 1", (8, 14, 12, 16, 10, 10), saves=["int", "wis"], weapon_proficiencies=["simple"], equipped=["Dagger", "Quarterstaff"]),
+     {"armor_class": 12, "spell_slots": SL(2), "spellcasting": [{"class": "Wizard", "ability": "int", "save_dc": 13, "attack_bonus": 5}],
+      "attacks": [ATK("Dagger", "melee", 4, "1d4+2", "piercing"), ATK("Dagger", "thrown", 4, "1d4+2", "piercing"),
+                  ATK("Quarterstaff", "melee", 1, "1d6-1", "bludgeoning", "1d8-1"), FIST(1, "0")]}),
+    ("an Unarmed Strike never deals less than 0 damage",
+     PC("Wizard 1", (6, 10, 10, 15, 10, 10)), {"armor_class": 10, "attacks": [FIST(0, "0")]}),
+    ("a Shield without training gives no AC, but still takes a hand",
+     PC("Wizard 1", (12, 14, 12, 16, 10, 10), weapon_proficiencies=["simple"], equipped=["Shield", "Quarterstaff"]),
+     {"armor_class": 12, "attacks": [ATK("Quarterstaff", "melee", 3, "1d6+1", "bludgeoning"), FIST(3, "2")]}),
+    ("armor without training still gives its AC",
+     PC("Wizard 1", (10, 14, 12, 16, 10, 10), equipped=["Scale Mail"]), {"armor_class": 16}),
+    ("Light armor, Expertise, and weapons known by a property",
+     PC("Rogue 5", (12, 18, 12, 10, 14, 10), saves=["dex", "int"], skills={"stealth": 2, "perception": 2, "acrobatics": 1},
+        armor_training=["light"], weapon_proficiencies=ROGUE_WEAPONS,
+        equipped=["Studded Leather Armor", "Rapier", "Shortsword", "Greatsword", "Shortbow"]),
+     {"proficiency_bonus": 3, "armor_class": 16, "passive_perception": 18,
+      "attacks": [ATK("Rapier", "melee", 7, "1d8+4", "piercing"), ATK("Shortsword", "melee", 7, "1d6+4", "piercing"),
+                  ATK("Greatsword", "melee", 1, "2d6+1", "slashing"), ATK("Shortbow", "ranged", 7, "1d6+4", "piercing"), FIST(4, "2")]}),
+    ("Medium armor adds at most 2 from Dexterity",
+     PC("Cleric 3", (14, 16, 12, 10, 16, 10), armor_training=["light", "medium", "shield"], weapon_proficiencies=["simple"],
+        equipped=["Scale Mail", "Shield", "Mace"], spell_slots_used={"1": 3}),
+     {"armor_class": 18, "initiative": 3, "spell_slots": SL(4, 2, u1=3),
+      "attacks": [ATK("Mace", "melee", 4, "1d6+2", "bludgeoning"), FIST(4, "3")]}),
+    ("Medium armor takes all of a low Dexterity",
+     PC("Cleric 1", (14, 8, 12, 10, 16, 10), armor_training=["light", "medium", "shield"], equipped=["Hide Armor"]), {"armor_class": 11}),
+    ("a Barbarian's Unarmored Defense, with a Shield",
+     PC("Barbarian 5", (18, 14, 16, 8, 10, 10), equipped=["Shield", "Handaxe"], **WARRIOR),
+     {"armor_class": 17, "attacks": [ATK("Handaxe", "melee", 7, "1d6+4", "slashing"), ATK("Handaxe", "thrown", 7, "1d6+4", "slashing"), FIST(7, "5")]}),
+    ("Unarmored Defense isn't used if it's worse",
+     PC("Barbarian 1", (16, 14, 8, 10, 10, 10), equipped=["Greataxe"], **WARRIOR),
+     {"armor_class": 12, "attacks": [ATK("Greataxe", "melee", 5, "1d12+3", "slashing"), FIST(5, "4")]}),
+    ("Unarmored Defense stops in armor",
+     PC("Barbarian 1", (16, 14, 18, 10, 10, 10), equipped=["Leather Armor"], **WARRIOR), {"armor_class": 13}),
+    ("Martial Arts at level 1",
+     PC("Monk 1", (10, 16, 12, 10, 15, 10), weapon_proficiencies=MONK_WEAPONS, equipped=["Quarterstaff", "Dagger", "Longsword", "Shortbow"]),
+     {"armor_class": 15,
+      "attacks": [ATK("Quarterstaff", "melee", 5, "1d6+3", "bludgeoning", "1d8+3"), ATK("Dagger", "melee", 5, "1d6+3", "piercing"),
+                  ATK("Dagger", "thrown", 5, "1d6+3", "piercing"), ATK("Longsword", "melee", 0, "1d8", "slashing", "1d10"),
+                  ATK("Shortbow", "ranged", 5, "1d6+3", "piercing"), FIST(5, "1d6+3")]}),
+    ("Martial Arts' die grows past a weapon's",
+     PC("Monk 5", (10, 18, 12, 10, 16, 10), weapon_proficiencies=MONK_WEAPONS, equipped=["Spear", "Scimitar"]),
+     {"armor_class": 17,
+      "attacks": [ATK("Spear", "melee", 7, "1d8+4", "piercing"), ATK("Spear", "thrown", 7, "1d8+4", "piercing"),
+                  ATK("Scimitar", "melee", 7, "1d8+4", "slashing"), FIST(7, "1d8+4")]}),
+    ("Martial Arts with more Strength than Dexterity, by Monk level",
+     PC("Monk 11 / Fighter 6", (18, 14, 12, 10, 16, 10), equipped=["Mace"], **WARRIOR),
+     {"proficiency_bonus": 6, "attacks": [ATK("Mace", "melee", 10, "1d10+4", "bludgeoning"), FIST(10, "1d10+4")]}),
+    ("Martial Arts at level 17", PC("Monk 17", (10, 20, 12, 10, 18, 10)), {"armor_class": 19, "attacks": [FIST(11, "1d12+5")]}),
+    ("a Shield stops a Monk's Unarmored Defense and Martial Arts",
+     PC("Monk 5", (10, 18, 12, 10, 16, 10), armor_training=["shield"], weapon_proficiencies=MONK_WEAPONS, equipped=["Shield", "Spear", "Dagger"]),
+     {"armor_class": 16,
+      "attacks": [ATK("Spear", "melee", 3, "1d6", "piercing"), ATK("Spear", "thrown", 3, "1d6", "piercing"),
+                  ATK("Dagger", "melee", 7, "1d4+4", "piercing"), ATK("Dagger", "thrown", 7, "1d4+4", "piercing"), FIST(3, "1")]}),
+    ("armor stops a Monk's Unarmored Defense and Martial Arts",
+     PC("Monk 5", (10, 18, 12, 10, 16, 10), weapon_proficiencies=MONK_WEAPONS, equipped=["Leather Armor", "Quarterstaff"]),
+     {"armor_class": 15, "attacks": [ATK("Quarterstaff", "melee", 3, "1d6", "bludgeoning", "1d8"), FIST(3, "1")]}),
+    ("Draconic Resilience", PC("Sorcerer 3:Draconic Sorcery", (8, 14, 14, 10, 10, 16)), {"armor_class": 15, "spell_slots": SL(4, 2)}),
+    ("Draconic Resilience needs its subclass", PC("Sorcerer 3", (8, 14, 14, 10, 10, 16)), {"armor_class": 12}),
+    ("Finesse takes the higher of Strength and Dexterity, and damage without dice",
+     PC("Fighter 3", (16, 12, 14, 10, 10, 10), equipped=["Dart", "Rapier", "Blowgun"], **WARRIOR),
+     {"attacks": [ATK("Dart", "ranged", 5, "1d4+3", "piercing"), ATK("Rapier", "melee", 5, "1d8+3", "piercing"),
+                  ATK("Blowgun", "ranged", 3, "2", "piercing"), FIST(5, "4")]}),
+    ("a weapon known by its name",
+     PC("Wizard 4", (16, 10, 14, 16, 10, 10), weapon_proficiencies=["simple", "Longsword"], equipped=["Longsword", "Greatsword"]),
+     {"attacks": [ATK("Longsword", "melee", 5, "1d8+3", "slashing", "1d10+3"), ATK("Greatsword", "melee", 3, "2d6+3", "slashing"), FIST(5, "4")]}),
+    ("bonuses for what isn't covered",
+     PC("Fighter 1", (16, 14, 14, 8, 10, 12), equipped=["Chain Mail"], armor_class_bonus=1, initiative_bonus=3, **WARRIOR),
+     {"armor_class": 17, "initiative": 5}),
+    ("half casters round up one by one, and Hit Point Dice add up",
+     PC("Paladin 3 / Ranger 3 / Rogue 4", (16, 13, 14, 8, 13, 15), hit_dice_used={"10": 9, "8": 1}, **WARRIOR),
+     {"level": 10, "proficiency_bonus": 4, "spell_slots": SL(4, 3), "pact_slots": None,
+      "hit_dice": [{"die": 10, "total": 6, "left": 0}, {"die": 8, "total": 4, "left": 3}],
+      "spellcasting": [{"class": "Paladin", "ability": "cha", "save_dc": 14, "attack_bonus": 6},
+                       {"class": "Ranger", "ability": "wis", "save_dc": 13, "attack_bonus": 5}]}),
+    ("a half caster has slots from level 1", PC("Paladin 1", (16, 10, 14, 8, 12, 15)), {"spell_slots": SL(2)}),
+    ("Pact Magic stays apart from other slots",
+     PC("Warlock 5 / Bard 4", (8, 14, 12, 10, 10, 18), spell_slots_used={"1": 2, "2": 9}, pact_slots_used=1),
+     {"spell_slots": SL(4, 3, u1=2, u2=3), "pact_slots": {"level": 3, "total": 2, "used": 1},
+      "spellcasting": [{"class": "Warlock", "ability": "cha", "save_dc": 16, "attack_bonus": 8},
+                       {"class": "Bard", "ability": "cha", "save_dc": 16, "attack_bonus": 8}]}),
+    ("a level 20 caster", PC("Wizard 20", (8, 14, 14, 20, 12, 10)),
+     {"proficiency_bonus": 6, "spell_slots": SL(4, 3, 3, 3, 3, 2, 2, 1, 1),
+      "spellcasting": [{"class": "Wizard", "ability": "int", "save_dc": 19, "attack_bonus": 11}]}),
+]
+
+
+def character_vectors() -> dict[str, Any]:
+    cases = []
+    for name, character, expected in CHARACTER_CASES:
+        result = characters.numbers(character)
+        got = {k: result[k] for k in expected}
+        assert got == expected, f"{name}: reference gives {got}, expected {expected}"
+        cases.append({"name": name, "character": character, "result": result})
+    return {
+        "description": (
+            "Work out the numbers on a fifth edition character sheet from the character's choices. Classes "
+            "and equipment are named as in the SRD 5.2.1 and have its numbers. See spec/characters.md."
+        ),
+        "cases": cases,
+    }
+
+
 FILES = {
     "rng/xoshiro128starstar.json": xoshiro_vectors,
     "rng/int-between.json": int_between_vectors,
@@ -2181,6 +2332,7 @@ FILES = {
     "rulesets/srd52/actions.json": srd_action_vectors,
     "rulesets/srd52/damage.json": srd_damage_vectors,
     "rulesets/srd52/conditions.json": srd_condition_vectors,
+    "characters/srd52.json": character_vectors,
 }
 
 

@@ -17,7 +17,9 @@ Ideas for later milestones, not yet scheduled:
 
 - **More monsters** from the SRD 5.2.1, with a script that checks each stat
   block against the SRD text.
-- **Player characters:** classes, species, and levels.
+- **Player characters:** classes, species, and levels. The numbers on a
+  character sheet are already specified, with test cases that Tome and scribe
+  share.
 - **HTML in Python and Go**, for static site generators.
 
 ## Releases

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `spec/characters.md`: how a fifth edition character's choices become the
+  numbers on its sheet, with shared test cases for Tome and scribe. The
+  libraries don't implement it.
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed
