@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows
   numbers on its sheet, with test cases that Tome and scribe run. The
   libraries don't implement it yet.
 - ADR-0012: game rules live in this project, player characters included.
+- The JavaScript library as one script, `stonesong-sdk.js`, for pages that
+  can't load modules: it defines `StoneSongSDK`. Built by `tools/build_js.py`
+  (`make dist`) and attached to each release with its SHA-256. The JavaScript
+  tests also run against it.
 
 ## [0.3.0] - 2026-12-13
 

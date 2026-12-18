@@ -21,7 +21,8 @@ go-ahead for steps 4 and 5.
    `git tag -a vX.Y.Z -m "stonesong-sdk X.Y.Z"`,
    `git tag -a go/vX.Y.Z -m "stonesong-sdk X.Y.Z (Go module)"`, then
    `git push origin vX.Y.Z go/vX.Y.Z`.
-5. `gh release create vX.Y.Z --title "stonesong-sdk X.Y.Z" --notes-file <file>`,
-   with that version's changelog section as the notes. Attach no build
-   artifacts: packages are not published to registries.
+5. From the tagged commit, `make dist`, then
+   `gh release create vX.Y.Z dist/stonesong-sdk.js dist/SHA256SUMS --title "stonesong-sdk X.Y.Z" --notes-file <file>`,
+   with that version's changelog section as the notes. Attach nothing else:
+   packages are not published to registries.
 6. Publish the wiki (the `sync-wiki` skill).

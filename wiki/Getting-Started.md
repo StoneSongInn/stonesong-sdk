@@ -81,6 +81,20 @@ python3 -m http.server
 # then open http://localhost:8000/ in a browser
 ```
 
+A page that has to work from disk, or whose security policy allows only
+scripts written into the page, can use the one-file build instead. Each
+release has `stonesong-sdk.js` attached (or run `make dist`). It is an ordinary
+script that defines `StoneSongSDK`, with everything the modules export:
+
+```html
+<script src="stonesong-sdk.js"></script>  <!-- or paste its text inside <script> -->
+<script>
+  document.querySelector("#out").textContent = "You rolled " + StoneSongSDK.roll("4d6kh3").total;
+</script>
+```
+
+It leaves out the HTML module.
+
 To show whole results (dice, checks, attacks, and stat blocks) as styled page
 elements, see [[Web Pages]].
 
