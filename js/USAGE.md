@@ -9,7 +9,8 @@ Human-oriented documentation lives in the wiki (`wiki/`).
 |----------|-------------------------------------------------------------------|
 | Package  | `stonesong-sdk`, ES modules, entry `src/index.js`; `private` (not published) |
 | Runtime  | Modern browsers and Node >= 22; no dependencies, no build step    |
-| Tests    | `make test-js` (`node --test`, files `test/*.test.js`)            |
+| One file | `tools/build_js.py` joins core (not `html/`) into one classic script defining global `StoneSongSDK` (the root's names); attached to releases as `stonesong-sdk.js` |
+| Tests    | `make test-js` (`node --test`, files `test/*.test.js`); runs `make test-bundle` first: the same tests, except html, package and bundle, against the built file (`test/bundle/hooks.js`) |
 | Lint     | `make lint-js` (`node --check`); types via `// @ts-check` + JSDoc |
 
 ## Layout
@@ -22,12 +23,18 @@ src/
                      the only place host APIs are allowed
 test/
   <layer>.test.js    unit tests and conformance-vector runners
+  bundle.test.js     the one-file build itself
+  bundle/            hooks that point js/src imports at the built file
 ```
 
 ## Portability rule (enforced by `make check`)
 
 Core modules (everything in `src/` except `src/html/`) use only language
 built-ins: no `document`, `window`, `process`, `require`, or `node:` imports.
+For the one-file build, imports and exports use only the static forms in
+`src/` today (named, default, `* as`, `export {…} from`, `export * as`);
+`tools/build_js.py` stops on anything else, on import cycles, on `eval`, and
+on text that would end an inline `<script>`.
 Randomness comes from `globalThis.crypto.getRandomValues`, which exists in both
 browsers and Node. Tests may use `node:` modules.
 
