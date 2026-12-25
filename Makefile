@@ -7,7 +7,7 @@ NODE   ?= node
 export GOTOOLCHAIN := local
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: all test test-py test-go test-js lint lint-py lint-go lint-js fmt check vectors bundle wiki-diff wiki-publish adr
+.PHONY: all test test-py test-go test-js test-bundle dist lint lint-py lint-go lint-js fmt check vectors bundle wiki-diff wiki-publish adr
 
 all: check lint test
 
@@ -19,8 +19,21 @@ test-py:
 test-go:
 	cd go && $(GO) test ./...
 
-test-js:
+test-js: test-bundle
 	cd js && $(NODE) --test "test/**/*.test.js"
+
+# The JavaScript tests again, against the one-file build (tools/build_js.py).
+# html/ isn't in it, and package.test.js and bundle.test.js are about js/src.
+BUNDLE_TESTS = $(filter-out test/html.test.js test/package.test.js test/bundle.test.js,$(patsubst js/%,%,$(wildcard js/test/*.test.js)))
+
+test-bundle:
+	$(PYTHON) tools/build_js.py build/stonesong-sdk.js
+	cd js && STONESONG_SDK_BUNDLE=../build/stonesong-sdk.js $(NODE) --import ./test/bundle/register.js --test $(BUNDLE_TESTS)
+
+# What a release attaches: the one-file build and its SHA-256.
+dist:
+	$(PYTHON) tools/build_js.py dist/stonesong-sdk.js
+	cd dist && sha256sum stonesong-sdk.js > SHA256SUMS
 
 lint: lint-py lint-go lint-js
 
