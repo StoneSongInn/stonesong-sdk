@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: StoneSongInn/workflows/.github/workflows/milestone.yml@be1dd855dda00331484fe0f940754398bd7a2a95 # v0.2.0
+    uses: StoneSongInn/workflows/.github/workflows/milestone.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
     with:
       name: ${{ inputs.name }}
       outcome: ${{ inputs.outcome }}
