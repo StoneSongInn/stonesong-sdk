@@ -8,7 +8,7 @@ and more. The same toolkit is available in **Python**, **Go**, and
 > **Status:** early development. Dice, formulas, modifiers, stats, checks,
 > units, rulesets, and the fifth edition rules (SRD 5.2.1) work in all three
 > languages, and JavaScript renders them as web pages. The current version is
-> 0.3.0. See the [[Roadmap]].
+> 0.4.0. See the [[Roadmap]].
 
 ## Why this exists
 
