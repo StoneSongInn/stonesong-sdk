@@ -34,6 +34,7 @@ each. Changes are listed in the
 
 | Version | Date       | Contents |
 |---------|------------|----------|
+| 0.4.0   | 2026-12-25 | One-script JavaScript build for web pages; the character sheet spec, with shared test cases |
 | 0.3.0   | 2026-12-13 | Renamed to stonesong-sdk, in its new home at StoneSongInn/stonesong-sdk |
 | 0.2.0   | 2026-12-13 | M7: saving throws against a DC, conditions, Undead Fortitude, two more monsters |
 | 0.1.0   | 2026-12-13 | M0 to M6: dice, engine, units, rulesets, fifth edition, web |

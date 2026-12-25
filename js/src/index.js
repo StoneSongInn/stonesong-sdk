@@ -11,7 +11,7 @@
  */
 
 /** The shared stonesong-sdk version. Must match the repository VERSION file. */
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 
 export { ErrorCode, SpecError } from "./errors.js";
 export { MAX_SAFE_INTEGER, RandomSource, SystemRandom, Xoshiro128StarStar } from "./rng/index.js";
