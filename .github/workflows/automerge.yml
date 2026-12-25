@@ -1,0 +1,19 @@
+# Lets Dependabot's patch and minor updates merge themselves once CI passes.
+# Needs branch rules that require a check, which private repositories on
+# GitHub Free can't have.
+name: Auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  automerge:
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: StoneSongInn/workflows/.github/workflows/automerge.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
