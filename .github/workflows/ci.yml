@@ -22,11 +22,11 @@ concurrency:
 jobs:
   standards:
     name: Standards
-    uses: StoneSongInn/workflows/.github/workflows/standards.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/standards.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
 
   policy:
     name: Policy checks
-    uses: StoneSongInn/workflows/.github/workflows/make.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       targets: check
       python: "3.14"
@@ -37,7 +37,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ["3.11", "3.14"]
-    uses: StoneSongInn/workflows/.github/workflows/make.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       targets: lint-py test-py
       python: ${{ matrix.version }}
@@ -48,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ["1.22", "stable"]
-    uses: StoneSongInn/workflows/.github/workflows/make.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       targets: lint-go test-go
       go: ${{ matrix.version }}
@@ -59,7 +59,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ["22", "lts/*"]
-    uses: StoneSongInn/workflows/.github/workflows/make.yml@1a20b4c16d0cb68e0547ee3591967306e318b769 # v0.3.0
+    uses: StoneSongInn/workflows/.github/workflows/make.yml@7c9e162a9ad3d2692d40991f9919bdd9c53ae8c7 # v0.4.0
     with:
       targets: lint-js test-js
       node: ${{ matrix.version }}
